@@ -49,6 +49,8 @@ export default async function ArticlePage({ params }: Props) {
   const others = relatedArticles(a, ARTICLES, 6);
   // ссылки в тексте: [текст](/ru/…) и автоссылки на статьи и разделы каталога
   const linkify = makeLinker(`/ru/guide/${a.slug}`);
+  // в «советах» без автоссылок: короткий блок, ссылки в нём мешают читать
+  const tipLink = makeLinker(`/ru/guide/${a.slug}`, { auto: false });
   const city = articleCity(a);
   const cityOk = isCity(city) ? city : null;
   const topicCats = (a.cats ?? []).filter((c) => CATEGORIES.some((x) => x.id === c)).slice(0, 4);
@@ -130,7 +132,22 @@ export default async function ArticlePage({ params }: Props) {
                 {b.table.caption && <figcaption className="mt-1.5 text-[12.5px] text-muted">{b.table.caption}</figcaption>}
               </figure>
             );
-          if ("tip" in b) return <p key={i} className="rounded-2xl border border-[#f0d58a] bg-[#fff8e6] p-4 text-[15px]">💡 {linkify(b.tip)}</p>;
+          if ("tip" in b) {
+            // «Коротко:\n• факт\n• факт» → заголовок и аккуратный список
+            const lines = b.tip.split("\n").map((x) => x.trim()).filter(Boolean);
+            const items = lines.filter((x) => /^[•\-–]\s*/.test(x)).map((x) => x.replace(/^[•\-–]\s*/, ""));
+            const head = lines.filter((x) => !/^[•\-–]\s*/.test(x)).join(" ");
+            if (items.length >= 2)
+              return (
+                <div key={i} className="rounded-2xl border border-[#f0d58a] bg-[#fff8e6] p-4 text-[15px]">
+                  {head && <p className="font-bold">💡 {tipLink(head)}</p>}
+                  <ul className={`${head ? "mt-2 " : ""}space-y-1.5 pl-5 [&>li]:list-disc [&>li]:marker:text-[#c9a227]`}>
+                    {items.map((x, j) => <li key={j}>{tipLink(x)}</li>)}
+                  </ul>
+                </div>
+              );
+            return <p key={i} className="whitespace-pre-line rounded-2xl border border-[#f0d58a] bg-[#fff8e6] p-4 text-[15px]">💡 {tipLink(b.tip)}</p>;
+          }
           if ("phones" in b)
             return (
               <div key={i} className="rounded-2xl bg-cream p-4">
