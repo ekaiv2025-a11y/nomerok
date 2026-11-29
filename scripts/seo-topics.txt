@@ -11,7 +11,7 @@
 [x] Клининг в Тбилиси 2026: сколько стоит уборка квартиры, генеральная и после ремонта | tbilisi | cleaning | home | klining-tbilisi-ceny-2026
 [x] Клининг в Кутаиси: цены на уборку квартиры и дома | kutaisi | cleaning | home | klining-kutaisi-ceny-2026
 [x] Клининг в Рустави: сколько стоит уборка квартиры | rustavi | cleaning | home | klining-rustavi-ceny-2026
-[ ] Химчистка дивана, матраса и ковров в Тбилиси: цены на дом | tbilisi | cleaning | home
+[x] Химчистка дивана, матраса и ковров в Тбилиси: цены на дом | tbilisi | cleaning | home | himchistka-divana-matrasa-kovrov-tbilisi-2026
 [ ] Химчистка дивана, матраса и ковров в Батуми: цены на дом | batumi | cleaning | home
 [ ] Уборка квартиры после арендаторов и посуточной сдачи в Тбилиси: что входит и цена | tbilisi | cleaning | home
 [ ] Уборка квартиры после арендаторов и посуточной сдачи в Батуми: что входит и цена | batumi | cleaning | home
