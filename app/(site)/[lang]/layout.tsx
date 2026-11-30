@@ -6,9 +6,9 @@ import { VisitTracker } from "@/components/VisitTracker";
 import { FunnelTracker } from "@/components/FunnelTracker";
 import { getDict, LOCALES, OG_LOCALE } from "@/lib/i18n";
 import { langOf, type LangParams } from "@/lib/i18n/page";
-import { SITE_NAME } from "@/lib/site";
+import { ADSENSE_CLIENT, SITE_NAME } from "@/lib/site";
 import { Analytics } from "@vercel/analytics/next";
-import { AdsLoader, ADSENSE_CLIENT } from "@/components/SiteScripts";
+import { AdsLoader } from "@/components/SiteScripts";
 import { HtmlLang } from "@/components/HtmlLang";
 
 // Счётчики: номер Яндекс Метрики и идентификатор Google Analytics 4 (G-…) — задаются в Vercel → Settings → Environment Variables

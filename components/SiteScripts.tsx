@@ -2,8 +2,8 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { ADSENSE_CLIENT } from "@/lib/site";
 
-export const ADSENSE_CLIENT = "ca-pub-5576253699234226";
 
 // Реклама только на страницах с содержанием: не на входе, в кабинетах, формах и «моих» страницах (правила AdSense)
 const NO_ADS = /^\/(ru|en|ka)\/(login|cabinet|my|favorites|request|join|review|complaint|recommend|orders|realty\/(add|my|dev))(\/|$)/;
