@@ -14,7 +14,7 @@
 [x] Химчистка дивана, матраса и ковров в Тбилиси: цены на дом | tbilisi | cleaning | home | himchistka-divana-matrasa-kovrov-tbilisi-2026
 [x] Химчистка дивана, матраса и ковров в Батуми: цены на дом | batumi | cleaning | home | himchistka-divana-matrasa-kovrov-batumi-2026
 [x] Уборка квартиры после арендаторов и посуточной сдачи в Тбилиси: что входит и цена | tbilisi | cleaning | home | uborka-posle-arendatorov-tbilisi-2026
-[ ] Уборка квартиры после арендаторов и посуточной сдачи в Батуми: что входит и цена | batumi | cleaning | home
+[x] Уборка квартиры после арендаторов и посуточной сдачи в Батуми: что входит и цена | batumi | cleaning | home | uborka-posle-arendatorov-batumi-2026
 [ ] Ремонт ванной комнаты под ключ в Тбилиси: цены на плитку, сантехнику и работу | tbilisi | repair | home
 [ ] Ремонт ванной комнаты под ключ в Батуми: цены на плитку, сантехнику и работу | batumi | repair | home
 [ ] Ремонт квартиры в новостройке Тбилиси (белый и чёрный каркас): сколько стоит | tbilisi | repair | home
