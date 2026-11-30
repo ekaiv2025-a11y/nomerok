@@ -1,3 +1,4 @@
+import { indexableProfile } from "@/lib/seo-quality";
 import { registryPhones } from "@/lib/registry-import";
 import { listingsOf } from "@/lib/realty-db";
 import { ListingCard } from "@/components/ListingCard";
@@ -56,7 +57,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const base = pageMeta(lang, `/master/${m.slug}`, title, `${services}. ${priceText(m, lang)}.`);
   return {
     ...base,
-    ...(m.demo || m.away ? { robots: { index: false } } : {}),
+    ...(!indexableProfile(m) ? { robots: { index: false, follow: true } } : {}),
     openGraph: { ...base.openGraph, images: m.photo_url ? [m.photo_url.split("#")[0]] : undefined },
   };
 }

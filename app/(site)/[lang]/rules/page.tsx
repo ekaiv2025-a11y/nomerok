@@ -27,6 +27,11 @@ export default async function RulesPage({ params }: LangParams) {
       <ul>{t.forbidden.map((s, i) => <li key={i}>{s}</li>)}</ul>
       <h2 id="privacy" className="scroll-mt-24">{PRIVACY[lang].title}</h2>
       <ul>{PRIVACY[lang].items.map((s, i) => <li key={i}>{s}</li>)}</ul>
+      <p>
+        <Link href={href(lang, "/privacy")} className="font-semibold text-brand underline">
+          {{ ru: "Полная политика конфиденциальности и cookie →", en: "Full privacy and cookie policy →", ka: "კონფიდენციალურობის სრული პოლიტიკა →" }[lang]}
+        </Link>
+      </p>
       <p className="mt-6 rounded-xl bg-cream p-4 text-[14px]">{t.note}</p>
       <div className="mt-8 flex flex-wrap gap-2">
         <Link href={href(lang, "/how")} className="btn-ghost">{d.nav.how}</Link>

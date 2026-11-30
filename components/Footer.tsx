@@ -11,6 +11,7 @@ import { seoCategoryIds } from "@/lib/seo-categories";
 
 const IN_CITY = { ru: "в Батуми", en: "in Batumi", ka: "ბათუმში" } as const;
 
+import { LEGAL_NAV } from "./LegalDoc";
 export function Footer({ lang }: { lang: Locale }) {
   const t = getDict(lang).footer;
   const L = ({ to, children }: { to: string; children: React.ReactNode }) => (
@@ -57,8 +58,10 @@ export function Footer({ lang }: { lang: Locale }) {
         <div>
           <h4 className="mb-3 text-[13px] font-semibold">{t.company}</h4>
           <ul className="space-y-2 text-[13px] text-muted">
+            <L to="/about">{LEGAL_NAV[lang].about}</L>
             <L to="/contacts">{t.contacts}</L>
             <L to="/rules">{t.rules}</L>
+            <L to="/privacy">{LEGAL_NAV[lang].privacy}</L>
           </ul>
         </div>
       </div>

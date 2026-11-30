@@ -1,3 +1,4 @@
+import { indexableProfile } from "@/lib/seo-quality";
 import { CITIES } from "@/lib/cities";
 import { SUBCATS, subcatsOf } from "@/lib/subcats";
 import { upcomingEvents } from "@/lib/events-db";
@@ -26,6 +27,8 @@ const PAGES: { path: string; priority: number }[] = [
   { path: "/how", priority: 0.4 },
   { path: "/contacts", priority: 0.4 },
   { path: "/rules", priority: 0.2 },
+  { path: "/about", priority: 0.4 },
+  { path: "/privacy", priority: 0.2 },
 ];
 
 function entry(path: string, priority: number, lastModified?: string): MetadataRoute.Sitemap {
@@ -73,6 +76,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...seoCategoryIds().flatMap((c) =>
       (SUBCATS[c] ?? []).filter((s) => masters.some((m) => !m.demo && (m.city ?? "batumi") === "batumi" && subcatsOf(m, c).includes(s.id))).flatMap((s) => entry(`/services/${c}/${s.id}`, 0.7)),
     ),
-    ...masters.filter((m) => !m.demo).flatMap((m) => entry(`/master/${m.slug}`, 0.7, m.updated_at)),
+    // анкеты без своего текста и отзывов — не в карту сайта (у них noindex, см. lib/seo-quality.ts)
+    ...masters.filter((m) => indexableProfile(m)).flatMap((m) => entry(`/master/${m.slug}`, 0.7, m.updated_at)),
   ];
 }
