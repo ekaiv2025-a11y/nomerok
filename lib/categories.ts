@@ -2,13 +2,14 @@ import type { Locale } from "./i18n/config";
 
 type L = Record<Locale, string>;
 
-export const CATEGORY_GROUPS = ["home", "kids", "health", "beauty", "business", "other"] as const;
+export const CATEGORY_GROUPS = ["home", "kids", "health", "pets", "beauty", "business", "other"] as const;
 export type CategoryGroup = (typeof CATEGORY_GROUPS)[number];
 
 export const GROUP_LABELS: Record<CategoryGroup, L> = {
   home: { ru: "Дом и ремонт", ka: "სახლი და რემონტი", en: "Home & repair" },
   kids: { ru: "Дети и обучение", ka: "ბავშვები და განათლება", en: "Kids & education" },
   health: { ru: "Здоровье", ka: "ჯანმრთელობა", en: "Health" },
+  pets: { ru: "Животные", ka: "ცხოველები", en: "Pets" },
   beauty: { ru: "Красота и спорт", ka: "სილამაზე და სპორტი", en: "Beauty & sport" },
   business: { ru: "Дела и документы", ka: "საქმეები და დოკუმენტები", en: "Business & documents" },
   other: { ru: "Другое", ka: "სხვა", en: "Other" },
@@ -36,7 +37,10 @@ export const CATEGORIES = [
   { id: "dentist", group: "health", label: { ru: "Стоматолог", ka: "სტომატოლოგი", en: "Dentist" }, plural: { ru: "Стоматологи", ka: "სტომატოლოგები", en: "Dentists" } },
   { id: "psychologist", group: "health", label: { ru: "Психолог", ka: "ფსიქოლოგი", en: "Psychologist" }, plural: { ru: "Психологи", ka: "ფსიქოლოგები", en: "Psychologists" } },
   { id: "massage", group: "health", label: { ru: "Массаж", ka: "მასაჟი", en: "Massage" }, plural: { ru: "Массаж", ka: "მასაჟი", en: "Massage" } },
-  { id: "vet", group: "health", label: { ru: "Ветеринар", ka: "ვეტერინარი", en: "Vet" }, plural: { ru: "Ветеринары", ka: "ვეტერინარები", en: "Vets" } },
+  { id: "vet", group: "pets", label: { ru: "Ветеринар", ka: "ვეტერინარი", en: "Vet" }, plural: { ru: "Ветеринары", ka: "ვეტერინარები", en: "Vets" } },
+  { id: "petsitter", group: "pets", label: { ru: "Петситтер и выгул собак", ka: "პეტსიტერი და ძაღლის გასეირნება", en: "Pet sitting & dog walking" }, plural: { ru: "Петситтеры и выгул собак", ka: "პეტსიტერები", en: "Pet sitters & dog walkers" } },
+  { id: "groomer", group: "pets", label: { ru: "Груминг", ka: "გრუმინგი", en: "Pet grooming" }, plural: { ru: "Груминг", ka: "გრუმინგი", en: "Pet groomers" } },
+  { id: "dogtrainer", group: "pets", label: { ru: "Дрессировка и зоопсихолог", ka: "წვრთნა და ზოოფსიქოლოგი", en: "Pet training & behaviour" }, plural: { ru: "Дрессировка и зоопсихологи", ka: "წვრთნა და ზოოფსიქოლოგები", en: "Pet trainers & behaviourists" } },
   { id: "beauty", group: "beauty", label: { ru: "Красота", ka: "სილამაზე", en: "Beauty" }, plural: { ru: "Красота", ka: "სილამაზე", en: "Beauty" } },
   { id: "tattoo", group: "beauty", label: { ru: "Тату", ka: "ტატუ", en: "Tattoo" }, plural: { ru: "Тату-мастера", ka: "ტატუ-ოსტატები", en: "Tattoo artists" } },
   { id: "fitness", group: "beauty", label: { ru: "Спорт и тренеры", ka: "სპორტი და მწვრთნელები", en: "Sports & coaches" }, plural: { ru: "Спорт и тренеры", ka: "სპორტი და მწვრთნელები", en: "Sports & coaches" } },

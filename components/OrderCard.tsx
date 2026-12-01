@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CATEGORIES, categoryLabel } from "@/lib/categories";
 
-const GROUP_EMOJI: Record<string, string> = { home: "🔧", kids: "📚", health: "🩺", beauty: "💅", business: "💼", other: "✨" };
+const GROUP_EMOJI: Record<string, string> = { home: "🔧", kids: "📚", health: "🩺", pets: "🐾", beauty: "💅", business: "💼", other: "✨" };
 import { cityLabel } from "@/lib/cities";
 import { href, type Locale } from "@/lib/i18n";
 import { ORD } from "@/lib/orders-text";
