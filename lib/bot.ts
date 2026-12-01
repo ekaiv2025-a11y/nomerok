@@ -1427,7 +1427,7 @@ export async function notifyReviewPublished(rv: Review) {
   if (m?.tg_chat_id) {
     const b = botDict(m.lang);
     await sendTo(m.tg_chat_id, b.reviewPublishedMaster("★".repeat(rv.rating) + "☆".repeat(5 - rv.rating)), [
-      [{ text: b.btnCabinet, url: `${siteUrl()}/${m.lang}/cabinet` }],
+      [await cabinetButton(m)],
     ]);
   }
   if (m) await sendTo(rv.author_chat_id, botDict(m.lang).reviewPublishedClient(esc(m.name)));
