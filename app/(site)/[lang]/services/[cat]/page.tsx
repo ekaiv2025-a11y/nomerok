@@ -90,7 +90,10 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     const n = (await listPublishedMasters().catch(() => [])).filter((x) => !x.demo && inScope(x.city, city) && (x.category === cat || x.extra_categories.includes(cat))).length;
     return n >= 3 ? m : { ...m, robots: { index: false, follow: true } };
   }
-  return pageMeta(lang, `/services/${cat}`, t.title, t.description);
+  const base = pageMeta(lang, `/services/${cat}`, t.title, t.description);
+  // Направление, где в Батуми пока нет ни одной анкеты, — пустая страница: не отдаём её в поиск
+  const nb = (await listPublishedMasters().catch(() => [])).filter((x) => !x.demo && (x.city ?? "batumi") === "batumi" && (x.category === cat || x.extra_categories.includes(cat))).length;
+  return nb > 0 ? base : { ...base, robots: { index: false, follow: true } };
 }
 
 export default async function ServicePage({ params, searchParams }: Props) {

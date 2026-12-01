@@ -38,6 +38,8 @@ function entry(path: string, priority: number, lastModified?: string): MetadataR
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const masters = await listPublishedMasters().catch(() => []);
+  const catCount = (c: string, batumiOnly: boolean) =>
+    masters.filter((m) => !m.demo && (!batumiOnly || (m.city ?? "batumi") === "batumi") && (m.category === c || m.extra_categories.includes(c))).length;
   const ARTICLES = await journalArticles();
   const [pc, pl, ls] = await Promise.all([placeCounts().catch(() => ({}) as Record<string, number>), indexablePlaces().catch(() => []), indexableListings().catch(() => [])]);
   return [
@@ -59,9 +61,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...ARTICLES.map((a) => ({ url: `${SITE_URL}/ru/guide/${a.slug}`, priority: 0.7, lastModified: a.date })),
     // Главная по городам (без ?city= — вся Грузия)
     ...CITIES.filter((c) => masters.some((m) => !m.demo && (m.city ?? "batumi") === c.id)).flatMap((c) => entry(`?city=${c.id}`, 0.9)),
-    ...seoCategoryIds().flatMap((c) => entry(`/services/${c}`, 0.9)),
+    // направления: только где есть анкеты (пустые страницы закрыты от поиска — см. services/[cat])
+    ...seoCategoryIds().filter((c) => catCount(c, true) > 0).flatMap((c) => entry(`/services/${c}`, 0.9)),
     // направления по всей Грузии
-    ...seoCategoryIds().flatMap((c) => entry(`/services/${c}?city=all`, 0.7)),
+    ...seoCategoryIds().filter((c) => catCount(c, false) >= 3).flatMap((c) => entry(`/services/${c}?city=all`, 0.7)),
     // Места города: раздел, категории, карточки с описанием
     ...entry("/places", 0.7),
     ...Object.keys(pc).filter((c) => pc[c] > 0).flatMap((c) => entry(`/places/c/${c}`, 0.6)),
