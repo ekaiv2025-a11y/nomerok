@@ -820,7 +820,8 @@ export async function adminListResponses(): Promise<RequestResponse[]> {
 /** Ссылка для входа в кабинет: действует 24 часа. */
 export async function createLoginToken(masterId: string): Promise<string> {
   const token = newToken() + newToken();
-  const expires_at = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
+  // Кнопки «Мой кабинет» приходят и в еженедельных сводках — ссылка живёт 14 дней, а не сутки (раньше старые кнопки выдавали «ссылка устарела»)
+  const expires_at = new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString();
   const sb = supabase();
   if (sb) {
     await sb.from("login_tokens").delete().lt("expires_at", new Date().toISOString());
