@@ -7,6 +7,8 @@ export type RequestStatus = "new" | "sent" | "taken" | "in_work" | "done" | "spa
 export type WorkMode = "at_client" | "at_place" | "both" | "online";
 /** Фото работы; sec — раздел портфолио (вид работ из lib/subcats, например «interior»). */
 export type PortfolioItem = { url: string; caption: string; sec?: string };
+/** Дополнительный адрес, где принимает специалист */
+export type PlacePoint = { address: string; lat: number; lng: number };
 export type DocKind = "diploma" | "certificate" | "license" | "other";
 export type DocStatus = "pending" | "verified" | "rejected";
 /** Документ специалиста. path — путь в закрытом хранилище (открывается по временной ссылке). */
@@ -94,6 +96,8 @@ export type Master = {
   place_address: string;
   place_lat: number | null;
   place_lng: number | null;
+  /** Второй адрес (сейчас до одного), см. lib/extra-places.ts */
+  extra_places: PlacePoint[];
   /** Районы выезда */
   service_area: string;
   work_hours: string;
@@ -134,6 +138,7 @@ export type PublicMaster = Pick<
   | "place_address"
   | "place_lat"
   | "place_lng"
+  | "extra_places"
   | "service_area"
   | "work_hours"
   | "city"
@@ -182,7 +187,7 @@ export type RequestResponse = { id: number; request_id: string; master_id: strin
 
 export type NewMaster = Omit<
   Master,
-  "id" | "slug" | "created_at" | "updated_at" | "admin_note" | "tg_chat_id" | "tg_username" | "tg_link_token" | "phone_verified_at" | "notify_requests" | "lang" | "extra_categories" | "is_away" | "away_until" | "last_active_at" | "inactive_warned_at" | "inactive_nudges" | "archived_at" | "archived_reason" | "missed_direct" | "portfolio" | "work_mode" | "place_address" | "place_lat" | "place_lng" | "service_area" | "work_hours" | "documents" | "stats_sent_at" | "city" | "links"
+  "id" | "slug" | "created_at" | "updated_at" | "admin_note" | "tg_chat_id" | "tg_username" | "tg_link_token" | "phone_verified_at" | "notify_requests" | "lang" | "extra_categories" | "is_away" | "away_until" | "last_active_at" | "inactive_warned_at" | "inactive_nudges" | "archived_at" | "archived_reason" | "missed_direct" | "portfolio" | "work_mode" | "place_address" | "place_lat" | "place_lng" | "extra_places" | "service_area" | "work_hours" | "documents" | "stats_sent_at" | "city" | "links"
 > & {
   admin_note?: string;
   lang?: Locale;

@@ -1,4 +1,5 @@
 import { cleanSlots, type Slot } from "./slots";
+import { cleanExtraPlaces } from "./extra-places";
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { promises as fs } from "fs";
@@ -147,6 +148,7 @@ export async function healthCheck() {
           ["0059 объявления от всех", "listings", "poster_kind"],
           ["0060 кабинет застройщика", "dev_projects", "mod_status"],
           ["0061 история цен и уведомления", "re_alerts", "token"],
+          ["0063 второй адрес специалиста", "masters", "extra_places"],
         ];
         const res: Record<string, string> = {};
         for (const [name, table, col] of probes) {
@@ -277,6 +279,7 @@ function toPublic(m: Master | PublicRow): PublicMaster {
     place_address: m.place_address ?? "",
     place_lat: m.place_lat ?? null,
     place_lng: m.place_lng ?? null,
+    extra_places: cleanExtraPlaces((m as { extra_places?: unknown }).extra_places),
     service_area: m.service_area ?? "",
     work_hours: m.work_hours ?? "",
     city: m.city ?? "batumi",
@@ -321,7 +324,8 @@ const COLUMNS_0017 = PUBLIC_COLUMNS + ",short,slots";
 const COLUMNS_0040 = COLUMNS_0017 + ",subcats";
 const COLUMNS_0048 = COLUMNS_0040 + ",source_url,imported_at";
 const COLUMNS_0050 = COLUMNS_0048 + ",price_list";
-const COLUMN_SETS = [COLUMNS_0050, COLUMNS_0048, COLUMNS_0040, COLUMNS_0017, PUBLIC_COLUMNS, COLUMNS_0009, COLUMNS_0007, COLUMNS_0006, COLUMNS_0005, COLUMNS_0004, BASE_COLUMNS];
+const COLUMNS_0063 = COLUMNS_0050 + ",extra_places";
+const COLUMN_SETS = [COLUMNS_0063, COLUMNS_0050, COLUMNS_0048, COLUMNS_0040, COLUMNS_0017, PUBLIC_COLUMNS, COLUMNS_0009, COLUMNS_0007, COLUMNS_0006, COLUMNS_0005, COLUMNS_0004, BASE_COLUMNS];
 
 /** Если миграция 0004 ещё не выполнена — читаем без новых колонок, чтобы сайт не падал. */
 function isMissingColumn(err: { message: string } | null): boolean {
@@ -529,6 +533,7 @@ export async function createMaster(input: NewMaster): Promise<Master> {
     place_address: "",
     place_lat: null,
     place_lng: null,
+    extra_places: [],
     service_area: "",
     work_hours: "",
     city: "batumi",

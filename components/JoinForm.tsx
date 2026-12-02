@@ -68,7 +68,7 @@ export function JoinForm({
   // Фото: своё (файл) или аватарка из Telegram
   const [file, setFile] = useState<File | null>(null);
   const [city, setCity] = useState("batumi");
-  const [where, setWhere] = useState<WhereValue>({ work_mode: "at_client", service_area: "", work_hours: "", place_address: "", place_lat: null, place_lng: null });
+  const [where, setWhere] = useState<WhereValue>({ work_mode: "at_client", service_area: "", work_hours: "", place_address: "", place_lat: null, place_lng: null, extra_places: [] });
   const [preview, setPreview] = useState<string | null>(null);
   const [useTgPhoto, setUseTgPhoto] = useState(!!prefill?.hasPhoto);
   const [photoError, setPhotoError] = useState("");

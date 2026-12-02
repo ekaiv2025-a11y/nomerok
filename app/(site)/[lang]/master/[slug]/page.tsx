@@ -1,3 +1,4 @@
+import { allPlaces } from "@/lib/extra-places";
 import { indexableProfile } from "@/lib/seo-quality";
 import { registryPhones } from "@/lib/registry-import";
 import { listingsOf } from "@/lib/realty-db";
@@ -282,38 +283,32 @@ export default async function MasterPage({ params, searchParams }: Props) {
                 <span className="text-muted">{t.workHours}</span> {m.work_hours}
               </p>
             )}
-            {m.place_lat != null && m.place_lng != null && (
-              <div className="mt-3">
-                {m.place_address && <p className="mb-2 text-[15px] font-semibold">📍 {m.place_address}</p>}
-                <Map height={260} points={[{ lat: m.place_lat, lng: m.place_lng }]} />
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <a
-                    href={`https://www.google.com/maps/dir/?api=1&destination=${m.place_lat},${m.place_lng}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-ghost h-10 px-4 text-[14px]"
-                  >
-                    🧭 {t.route}
-                  </a>
-                  <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${m.place_lat},${m.place_lng}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-ghost h-10 px-4 text-[14px]"
-                  >
-                    {t.openMap}
-                  </a>
-                  <a
-                    href={`https://yandex.ru/maps/?pt=${m.place_lng},${m.place_lat}&z=17&l=map`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-ghost h-10 px-4 text-[14px]"
-                  >
-                    {t.openYandex}
-                  </a>
+            {(() => {
+              // основной адрес + второй (если указан): у каждого — адрес и кнопки маршрута, на карте обе точки
+              const places = allPlaces(m);
+              if (!places.length) return null;
+              return (
+                <div className="mt-3">
+                  <Map height={260} points={places.map((p) => ({ lat: p.lat, lng: p.lng, title: p.address || undefined }))} />
+                  {places.map((p, i) => (
+                    <div key={i} className="mt-3">
+                      {p.address && <p className="mb-2 text-[15px] font-semibold">📍 {places.length > 1 ? `${i + 1}. ` : ""}{p.address}</p>}
+                      <div className="flex flex-wrap gap-2">
+                        <a href={`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`} target="_blank" rel="noopener noreferrer" className="btn-ghost h-10 px-4 text-[14px]">
+                          🧭 {t.route}
+                        </a>
+                        <a href={`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`} target="_blank" rel="noopener noreferrer" className="btn-ghost h-10 px-4 text-[14px]">
+                          {t.openMap}
+                        </a>
+                        <a href={`https://yandex.ru/maps/?pt=${p.lng},${p.lat}&z=17&l=map`} target="_blank" rel="noopener noreferrer" className="btn-ghost h-10 px-4 text-[14px]">
+                          {t.openYandex}
+                        </a>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </section>
 
           {m.about && (

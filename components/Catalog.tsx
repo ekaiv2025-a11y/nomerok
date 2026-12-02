@@ -8,7 +8,7 @@ import { Map, type MapPoint } from "./map/Map";
 import { getDict, href, type Locale } from "@/lib/i18n";
 import type { PublicMaster } from "@/lib/types";
 import { MasterCard } from "./MasterCard";
-import { masterPoint } from "./map/master-point";
+import { masterPoints } from "./map/master-point";
 import { useRouter } from "next/navigation";
 import { ALL_GEORGIA, CITIES, cityLabel, type CityScope } from "@/lib/cities";
 import { MapPin } from "lucide-react";
@@ -209,7 +209,7 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
 
   const mapPoints: MapPoint[] = filtered
     .filter((m) => m.place_lat != null && m.place_lng != null && (m.work_mode === "at_place" || m.work_mode === "both"))
-    .map((m) => masterPoint(m, lang));
+    .flatMap((m) => masterPoints(m, lang));
   const reqCat = cat !== "all" ? cat : intents[0]?.cat;
   const requestHref = href(
     lang,

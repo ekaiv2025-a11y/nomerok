@@ -226,6 +226,7 @@ export function demoPublicMasters(): PublicMaster[] {
     place_address: d.place?.address ?? "",
     place_lat: d.place?.lat ?? null,
     place_lng: d.place?.lng ?? null,
+    extra_places: [],
     service_area: d.area ?? "",
     work_hours: d.hours,
     city: "batumi",

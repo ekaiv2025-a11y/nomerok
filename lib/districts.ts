@@ -16,11 +16,11 @@ export function districtOf(id: string) {
   return DISTRICTS.find((d) => d.id === id) ?? null;
 }
 
-type M = { work_mode?: string; place_address?: string | null; service_area?: string | null };
+type M = { work_mode?: string; place_address?: string | null; service_area?: string | null; extra_places?: { address: string }[] };
 
 /** Работает ли специалист в районе: принимает там или явно выезжает туда (или «по всему Батуми»). */
 export function servesDistrict(m: M, d: District): "exact" | "city" | null {
-  const addr = m.place_address ?? "";
+  const addr = [m.place_address ?? "", ...(m.extra_places ?? []).map((p) => p.address)].join(" | ");
   const area = m.service_area ?? "";
   if ((m.work_mode === "at_place" || m.work_mode === "both") && d.re.test(addr)) return "exact";
   if ((m.work_mode === "at_client" || m.work_mode === "both") && d.re.test(area)) return "exact";

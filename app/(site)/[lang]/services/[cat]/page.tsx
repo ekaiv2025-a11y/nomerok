@@ -14,7 +14,7 @@ import { SITE_URL } from "@/lib/site";
 import { DISTRICTS } from "@/lib/districts";
 import { Catalog } from "@/components/Catalog";
 import { Map as MapView } from "@/components/map/Map";
-import { masterPoint } from "@/components/map/master-point";
+import { masterPoints } from "@/components/map/master-point";
 import { cityize, inScope, pageScopeOf, type CityScope } from "@/lib/cities";
 import type { SeoText } from "@/lib/seo-categories";
 
@@ -111,7 +111,7 @@ export default async function ServicePage({ params, searchParams }: Props) {
   const mapPoints = MAP_CATS.has(cat)
     ? masters
         .filter((m) => m.place_lat != null && m.place_lng != null && (m.work_mode === "at_place" || m.work_mode === "both"))
-        .map((m) => masterPoint(m, lang))
+        .flatMap((m) => masterPoints(m, lang))
     : [];
   // Цена «от» — только по настоящим специалистам, примеры не считаем
   const priced = masters

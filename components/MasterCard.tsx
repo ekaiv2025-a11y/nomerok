@@ -43,7 +43,8 @@ export function MasterCard({ m, lang }: { m: PublicMaster; lang: Locale }) {
   const line = subcatLine(m, lang) ?? categoryLabel(m.category, lang);
   // Город — всегда на карточке: в «Вся Грузия» и в общих списках иначе непонятно, откуда специалист
   const city = cityLabel(m.city ?? "batumi", lang);
-  const where = atPlace && addr ? `${city}, ${addr}` : city;
+  const more = atPlace && addr && m.extra_places?.length ? ` ${{ ru: "+ ещё адрес", en: "+ another address", ka: "+ სხვა მისამართი" }[lang]}` : "";
+  const where = atPlace && addr ? `${city}, ${addr}${more}` : city;
   // Не повторяем под специальностью то же самое слово («Кардиолог» / «Кардиолог»)
   const norm = (x: string) => x.toLowerCase().replace(/[^a-zа-яёა-ჰ0-9]+/gi, " ").trim();
   const lineParts = new Set([norm(line), ...line.split(/[,()·]/).map(norm)].filter(Boolean));

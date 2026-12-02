@@ -1,3 +1,4 @@
+import { allPlaces } from "@/lib/extra-places";
 import { categoryLabel } from "@/lib/categories";
 import { href, type Locale } from "@/lib/i18n";
 import type { PublicMaster } from "@/lib/types";
@@ -12,13 +13,13 @@ const BONUS_KIND = {
 } as const;
 
 /** Специалист на карте: в подсказке и всплывающей карточке — фото, направление, рейтинг, цена, адрес и бонус. */
-export function masterPoint(m: PublicMaster, lang: Locale): MapPoint {
+export function masterPoint(m: PublicMaster, lang: Locale, place?: { lat: number; lng: number; address: string }): MapPoint {
   const bonus = m.bonus && m.bonusText && !m.away ? `${m.bonusText} · ${BONUS_KIND[m.bonusKind === "repost" ? "repost" : "ref"][lang]}` : null;
   return {
-    lat: m.place_lat!,
-    lng: m.place_lng!,
+    lat: place?.lat ?? m.place_lat!,
+    lng: place?.lng ?? m.place_lng!,
     title: m.name,
-    subtitle: m.place_address || undefined,
+    subtitle: (place ? place.address : m.place_address) || undefined,
     href: href(lang, `/master/${m.slug}`),
     photo: m.photo_url,
     card: {
@@ -31,4 +32,9 @@ export function masterPoint(m: PublicMaster, lang: Locale): MapPoint {
       cta: OPEN[lang],
     },
   };
+}
+
+/** Все точки специалиста на карте: основной адрес и второй (если есть). */
+export function masterPoints(m: PublicMaster, lang: Locale): MapPoint[] {
+  return allPlaces(m).map((p) => masterPoint(m, lang, p));
 }

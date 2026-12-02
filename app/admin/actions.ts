@@ -2,6 +2,8 @@
 
 import { cookies } from "next/headers";
 import { cityOf } from "@/lib/cities";
+import { parseExtraPlaces } from "@/lib/extra-places";
+import { geocodeAddress } from "@/lib/geocode";
 import { normalizeLinks } from "@/lib/links";
 import { readLinkFields } from "@/components/SocialLinks";
 import { redirect } from "next/navigation";
@@ -315,21 +317,52 @@ function parseMasterForm(formData: FormData) {
   };
 }
 
+/** Админка: «Где работает» — режим, районы, часы, основной и второй адрес. Без точки на карте пробуем найти адрес сами. */
+async function parseWhere(formData: FormData, city: string): Promise<Record<string, unknown> | null> {
+  if (formData.get("where_set") !== "1") return null;
+  const s = (k: string) => String(formData.get(k) ?? "").trim();
+  const mode = ["at_client", "at_place", "both", "online"].includes(s("work_mode")) ? s("work_mode") : "at_client";
+  const needsPlace = mode === "at_place" || mode === "both";
+  const point = async (address: string, latS: string, lngS: string) => {
+    const lat = Number(latS);
+    const lng = Number(lngS);
+    if (latS && lngS && Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng };
+    return address ? await geocodeAddress(address, city).catch(() => null) : null;
+  };
+  const main = needsPlace ? await point(s("place_address"), s("place_lat"), s("place_lng")) : null;
+  let extra: unknown = [];
+  try {
+    extra = JSON.parse(s("extra_places") || "[]");
+  } catch {
+    extra = [];
+  }
+  return {
+    work_mode: mode,
+    service_area: s("service_area").slice(0, 200),
+    work_hours: s("work_hours").slice(0, 120),
+    place_address: needsPlace ? s("place_address").slice(0, 200) : "",
+    place_lat: main ? Math.round(main.lat * 1e6) / 1e6 : null,
+    place_lng: main ? Math.round(main.lng * 1e6) / 1e6 : null,
+    extra_places: needsPlace ? parseExtraPlaces(extra) : [],
+  };
+}
+
 export async function saveMaster(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
   const { errors, data, city, links } = parseMasterForm(formData);
+  const where = await parseWhere(formData, city);
   const base = id ? `/admin/masters/${id}` : "/admin/masters/new";
   if (errors.length) redirect(`${base}?error=${encodeURIComponent("Проверьте: " + errors.join(", "))}`);
 
   if (id) {
-    await adminUpdateMaster(id, { ...data, city, links });
+    await adminUpdateMaster(id, { ...data, city, links, ...(where ?? {}) });
     refreshPublic(await adminGetMasterSlug(id));
     redirect(`${base}?saved=1`);
   } else {
     const status = String(formData.get("status")) === "published" ? "published" : "pending";
     const m = await createMaster({ ...data, status, consent_at: formData.get("consent") === "on" ? new Date().toISOString() : null });
-    await adminUpdateMaster(m.id, { city, links }).catch(() => {});
+    await adminUpdateMaster(m.id, { city, links, ...(where ?? {}) }).catch(() => {});
     refreshPublic(m.slug);
     redirect(`/admin/masters/${m.id}?saved=1`);
   }

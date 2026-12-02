@@ -1,3 +1,4 @@
+import { cleanExtraPlaces } from "@/lib/extra-places";
 import { DeleteProfile } from "@/components/DeleteProfile";
 import { listingsOf } from "@/lib/realty-db";
 import { SlotsEditor } from "@/components/SlotsEditor";
@@ -423,6 +424,7 @@ export default async function CabinetPage({ params, searchParams }: Props) {
                 place_address: m.place_address ?? "",
                 place_lat: m.place_lat ?? null,
                 place_lng: m.place_lng ?? null,
+                extra_places: cleanExtraPlaces((m as { extra_places?: unknown }).extra_places),
               },
             }}
           />

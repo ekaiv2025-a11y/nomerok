@@ -1,3 +1,4 @@
+import { parseExtraPlaces } from "@/lib/extra-places";
 import { NextResponse } from "next/server";
 import { masterApplicationSchema, firstErrors, langFromBody } from "@/lib/validation";
 import { adminUpdateMaster, createMaster, uploadPhoto } from "@/lib/db";
@@ -93,6 +94,8 @@ export async function POST(req: Request) {
     place_address: needsPlace ? String(body.place_address ?? "").trim().slice(0, 200) : "",
     place_lat: needsPlace ? Math.round(lat * 1e6) / 1e6 : null,
     place_lng: needsPlace ? Math.round(lng * 1e6) / 1e6 : null,
+    // второй адрес (необязательно) — только если принимает у себя
+    extra_places: needsPlace ? parseExtraPlaces(body.extra_places) : [],
   };
 
   const links = pullLinks(d, d.telegram ?? null, normalizeLinks(body.links));

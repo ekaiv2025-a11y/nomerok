@@ -6,6 +6,7 @@ import { CategoryOptions } from "./CategoryOptions";
 import { CityOptions } from "./CitySelect";
 import { LinkFields } from "./SocialLinks";
 import { saveMaster } from "@/app/admin/actions";
+import { AdminWhereFields } from "./AdminWhereFields";
 
 export function MasterEditForm({ m }: { m?: Master }) {
   const L = ({ label, children, hint }: { label: string; hint?: string; children: React.ReactNode }) => (
@@ -33,6 +34,18 @@ export function MasterEditForm({ m }: { m?: Master }) {
         </L>
       </div>
       <LinkFields lang="ru" initial={m?.links} />
+      <AdminWhereFields
+        city={m?.city ?? "batumi"}
+        initial={{
+          work_mode: m?.work_mode ?? "at_client",
+          service_area: m?.service_area ?? "",
+          work_hours: m?.work_hours ?? "",
+          place_address: m?.place_address ?? "",
+          place_lat: m?.place_lat ?? null,
+          place_lng: m?.place_lng ?? null,
+          extra_places: m?.extra_places ?? [],
+        }}
+      />
       <L label="Услуги" hint="Каждая с новой строки"><textarea name="services" rows={6} defaultValue={m?.services} className="field" /></L>
       <L label="О специалисте"><textarea name="about" rows={4} defaultValue={m?.about} className="field" /></L>
       <L label="Образование и документы" hint="Диплом, лицензия, место работы. Обязательно проверьте у врачей"><textarea name="credentials" rows={3} defaultValue={m?.credentials} className="field" /></L>
