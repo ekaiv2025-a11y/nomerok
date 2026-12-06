@@ -17,7 +17,7 @@ import { placeAddr, placeName } from "@/lib/places";
 import { QUICK } from "@/lib/phones";
 import { SITE_URL } from "@/lib/site";
 import { articleCity, relatedArticles } from "@/lib/related";
-import { makeLinker } from "@/lib/autolink";
+import { makeLinker, manualHrefs } from "@/lib/autolink";
 import { categoryLabel, CATEGORIES } from "@/lib/categories";
 import { cityIn, cityLabel, isCity } from "@/lib/cities";
 
@@ -50,7 +50,7 @@ export default async function ArticlePage({ params }: Props) {
   // ссылки в тексте: [текст](/ru/…) и автоссылки на статьи и разделы каталога
   const city = articleCity(a);
   const cityOk = isCity(city) ? city : null;
-  const linkify = makeLinker(`/ru/guide/${a.slug}`, { city: cityOk });
+  const linkify = makeLinker(`/ru/guide/${a.slug}`, { city: cityOk, reserved: manualHrefs([JSON.stringify(a.body)]) });
   // в «советах» и таблицах без автоссылок: короткие блоки, ссылки в них мешают читать
   const tipLink = makeLinker(`/ru/guide/${a.slug}`, { auto: false });
   const topicCats = (a.cats ?? []).filter((c) => CATEGORIES.some((x) => x.id === c)).slice(0, 4);

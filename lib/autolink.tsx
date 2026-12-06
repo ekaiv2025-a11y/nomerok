@@ -63,11 +63,19 @@ const RULES: Rule[] = [
   r(`(?:полезн${any} телефон${any}|экстренн${any} номер${any})`, "/ru/phones"),
 ];
 
+/** Все ручные ссылки [текст](/ru/…) из текстов статьи — для opts.reserved. */
+export function manualHrefs(texts: string[]): string[] {
+  const out: string[] = [];
+  for (const t of texts) for (const m of t.matchAll(MD)) out.push(m[2].replace(/^https:\/\/(www\.)?nomerok\.ge/, "") || "/");
+  return out;
+}
+
 const MD = /\[([^\]\n]{1,120})\]\(((?:\/[\w\-/?=&#.%]*)|(?:https:\/\/[^\s)]+))\)/g;
 const linkCls = "font-medium text-brand underline decoration-brand/40 underline-offset-2 hover:decoration-brand";
 
-export function makeLinker(selfHref: string, opts: { auto?: boolean; city?: string | null } = {}) {
-  const used = new Set<string>([selfHref]);
+export function makeLinker(selfHref: string, opts: { auto?: boolean; city?: string | null; reserved?: string[] } = {}) {
+  // reserved — ручные ссылки статьи: на эти страницы автоссылку не ставим, чтобы не было двух ссылок на одно и то же
+  const used = new Set<string>([selfHref, ...(opts.reserved ?? [])]);
   const city = opts.city ?? null;
   // статьи о Батуми не подсовываем в тексты про другие города; каталог — с фильтром по городу статьи
   const rules = RULES.filter((x) => !(x.batumi && city && city !== "batumi"));
