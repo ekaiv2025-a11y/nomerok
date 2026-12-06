@@ -31,8 +31,8 @@
 [ ] Грузчики и переезд в Батуми: сколько стоит перевезти квартиру | batumi | moving | home
 [ ] Мастер на час в Тбилиси: какие работы делает и сколько стоит | tbilisi | handyman | home
 [ ] Мастер на час в Батуми: какие работы делает и сколько стоит | batumi | handyman | home
-[ ] Ремонт стиральной машины и холодильника в Тбилиси: цены и сроки | tbilisi | appliances | home
-[ ] Ремонт стиральной машины и холодильника в Батуми: цены и сроки | batumi | appliances | home
+[x] Ремонт стиральной машины и холодильника в Тбилиси: цены и сроки | tbilisi | appliances | home | remont-bytovoy-tehniki-tbilisi-ceny-2026
+[x] Ремонт стиральной машины и холодильника в Батуми: цены и сроки | batumi | appliances | home | remont-bytovoy-tehniki-batumi-ceny-2026
 [ ] Установка бойлера и котла в Тбилиси: цены и что выбрать | tbilisi | plumber | home
 [ ] Установка бойлера и котла в Батуми: цены и что выбрать | batumi | plumber | home
 [ ] Кухня и мебель на заказ в Тбилиси: цены и как заказать | tbilisi | furniture | home
