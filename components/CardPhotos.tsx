@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Avatar } from "./Avatar";
 import { Img } from "./Img";
-import { splitPhoto } from "@/lib/photo-pos";
+import { autoY, splitPhoto } from "@/lib/photo-pos";
 
 /**
  * Фото в карточке каталога: первое — фото специалиста, дальше — фото работ.
@@ -17,6 +17,7 @@ export function CardPhotos({ name, photo, works, href, labels }: { name: string;
   const all = [...(ph.src ? [ph.src] : []), ...works].filter((u) => !broken.has(u)).slice(0, 10);
   const ref = useRef<HTMLDivElement>(null);
   const [i, setI] = useState(0);
+  const [size, setSize] = useState<[number, number] | null>(null); // размер фото специалиста — для кадрирования
 
   const go = (d: number) => {
     const el = ref.current;
@@ -51,7 +52,8 @@ export function CardPhotos({ name, photo, works, href, labels }: { name: string;
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 300px"
               draggable={false}
               onError={() => setBroken((s) => new Set(s).add(u))}
-              style={k === 0 && u === ph.src ? { objectPosition: `50% ${ph.y}%` } : undefined}
+              style={k === 0 && u === ph.src ? { objectPosition: `50% ${autoY(ph, size?.[0], size?.[1])}%` } : undefined}
+              onLoadSize={k === 0 && u === ph.src && !ph.explicit ? (w, h) => setSize([w, h]) : undefined}
               className="select-none object-cover"
             />
           </Link>

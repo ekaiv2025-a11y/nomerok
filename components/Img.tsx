@@ -18,6 +18,7 @@ export function Img({
   onError,
   draggable,
   style,
+  onLoadSize,
 }: {
   src: string;
   alt: string;
@@ -27,6 +28,8 @@ export function Img({
   onError?: () => void;
   draggable?: boolean;
   style?: React.CSSProperties;
+  /** Размер исходного фото после загрузки — чтобы подобрать кадрирование */
+  onLoadSize?: (w: number, h: number) => void;
 }) {
   // Если сжатие картинок на хостинге недоступно (лимит, сбой) — показываем оригинал, а не пустоту
   const [raw, setRaw] = useState(false);
@@ -41,6 +44,7 @@ export function Img({
       className={className}
       priority={priority}
       onError={() => (canOptimize ? setRaw(true) : onError?.())}
+      onLoad={onLoadSize ? (e) => onLoadSize(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight) : undefined}
       draggable={draggable}
       style={style}
       unoptimized={!canOptimize}
