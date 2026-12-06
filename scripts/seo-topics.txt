@@ -57,8 +57,8 @@
 [ ] Ветеринарная клиника в Батуми: цены на приём, прививки, стерилизацию | batumi | vet | family
 [x] Няня в Тбилиси: сколько стоит в час и в месяц, как найти русскоязычную | tbilisi | nanny | family | nyanya-tbilisi-ceny-2026
 [x] Няня в Батуми: сколько стоит в час и в месяц, как найти русскоязычную | batumi | nanny | family | nyanya-batumi-ceny-2026
-[ ] Репетитор английского в Тбилиси: цены, онлайн или очно | tbilisi | tutor | family
-[ ] Репетитор английского в Батуми: цены, онлайн или очно | batumi | tutor | family
+[x] Репетитор английского в Тбилиси: цены, онлайн или очно | tbilisi | tutor | family | repetitor-tbilisi-ceny-2026
+[x] Репетитор английского в Батуми: цены, онлайн или очно | batumi | tutor | family | repetitor-batumi-ceny-2026
 [ ] Репетитор грузинского языка в Тбилиси: цены и курсы | tbilisi | languages | family
 [ ] Репетитор грузинского языка в Батуми: цены и курсы | batumi | languages | family
 [ ] Логопед в Тбилиси на русском: цены и когда идти | tbilisi | speech | family
