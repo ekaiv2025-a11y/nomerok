@@ -48,11 +48,11 @@ export default async function ArticlePage({ params }: Props) {
   let placeN = 0;
   const others = relatedArticles(a, ARTICLES, 6);
   // ссылки в тексте: [текст](/ru/…) и автоссылки на статьи и разделы каталога
-  const linkify = makeLinker(`/ru/guide/${a.slug}`);
-  // в «советах» без автоссылок: короткий блок, ссылки в нём мешают читать
-  const tipLink = makeLinker(`/ru/guide/${a.slug}`, { auto: false });
   const city = articleCity(a);
   const cityOk = isCity(city) ? city : null;
+  const linkify = makeLinker(`/ru/guide/${a.slug}`, { city: cityOk });
+  // в «советах» и таблицах без автоссылок: короткие блоки, ссылки в них мешают читать
+  const tipLink = makeLinker(`/ru/guide/${a.slug}`, { auto: false });
   const topicCats = (a.cats ?? []).filter((c) => CATEGORIES.some((x) => x.id === c)).slice(0, 4);
   // городская статья «Мастера и быт» для этого города — ссылка из новостей
   const cityGuide = cityOk ? ARTICLES.find((x) => x.slug === `mastera-i-byt-${cityOk}` && x.slug !== a.slug) : null;
@@ -123,7 +123,7 @@ export default async function ArticlePage({ params }: Props) {
                     {b.table.rows.map((r, j) => (
                       <tr key={j} className="border-b border-line last:border-0">
                         {r.map((c, k) => (
-                          <td key={k} className={`px-3 py-2 align-top ${k === 0 ? "font-medium" : ""}`}>{linkify(c)}</td>
+                          <td key={k} className={`px-3 py-2 align-top ${k === 0 ? "font-medium" : ""}`}>{tipLink(c)}</td>
                         ))}
                       </tr>
                     ))}

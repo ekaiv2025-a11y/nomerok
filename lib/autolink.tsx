@@ -7,61 +7,58 @@ import type { ReactNode } from "react";
  * 2) Автоссылки по словарю: первое упоминание темы ведёт на статью или раздел каталога.
  *    Каждая цель — один раз на статью, всего не больше MAX_AUTO, на саму статью не ссылаемся.
  */
-const MAX_AUTO = 6;
+const MAX_AUTO = 5;
 const W = "(?<![\\p{L}\\p{N}])"; // начало слова
 const E = "(?![\\p{L}\\p{N}])"; // конец слова
 const any = "\\p{L}*"; // окончания: котёл, котла, котлом…
 
-type Rule = { re: RegExp; href: string };
-const r = (src: string, href: string, caseSensitive = false): Rule => ({ re: new RegExp(`${W}(?:${src})${E}`, caseSensitive ? "u" : "iu"), href });
+/*
+ * Правило: ссылка ставится только на понятную фразу, по которой ясно, куда она ведёт
+ * («найти сантехника», «чистка кондиционера»), а не на отдельное слово вроде «Тбилиси» или «юрист».
+ * batumi: true — статья только про Батуми, в статьях о других городах на неё не ссылаемся.
+ */
+type Rule = { re: RegExp; href: string; cat?: string; batumi?: boolean };
+const r = (src: string, href: string, o: { cat?: string; batumi?: boolean } = {}): Rule => ({ re: new RegExp(`${W}(?:${src})${E}`, "iu"), href, ...o });
 const G = (slug: string) => `/ru/guide/${slug}`;
 const S = (cat: string) => `/ru/services/${cat}`;
 
-// Порядок важен: сначала длинные и точные фразы, потом общие слова
+// «найти / вызвать / нужен (хорошего) электрика», «электрик в Батуми»
+const WANT = `(?:найти|найд${any}|ищ${any}|поиск${any}|вызвать|вызов${any}|вызыва${any}|заказать|нуж(?:ен|на|ны|но))(?: \\p{L}+)?`;
+const TOWN = `(?:Батуми|Тбилиси|Кутаис${any}|Рустав${any}|Кобулет${any}|Зугдид${any})`;
+const want = (stem: string, cat: string) => r(`${WANT} ${stem}|${stem} в ${TOWN}`, S(cat), { cat });
+
+// Порядок важен: сначала длинные и точные фразы, потом общие
 const RULES: Rule[] = [
   // статьи журнала
   r(`газов${any} кот(?:ёл|ел|л${any})`, G("gazovyy-kotel-zima-gruziya")),
   r(`чистк${any} кондиционер${any}`, G("chistka-kondicionera")),
   r(`генеральн${any} уборк${any}`, G("generalnaya-uborka-chek-list")),
-  r(`(?:сн(?:ять|имать|имаете|имают)|аренд${any}) квартир${any}`, G("snyat-kvartiru-batumi-chek-list")),
+  r(`(?:сн(?:ять|имать|имаете|имают)|аренд${any}) квартир${any}`, G("snyat-kvartiru-batumi-chek-list"), { batumi: true }),
   r(`грузинск${any} язык${any}`, G("gruzinskiy-yazyk-s-nulya")),
-  r(`(?:оплат${any} коммунал${any}|коммуналк${any}|квитанци${any})`, G("kak-oplatit-kommunalku-gruziya")),
-  r(`(?:Telasi|Теласи|GWP|Energo-?Pro|Энерго-?Про|Tbilisi Energy|Тбилиси Энерджи)`, G("kommunalnye-sluzhby-gruzii")),
-  r(`(?:пропал${any} свет|отключени${any} (?:света|электричества))`, G("propal-svet-batumi")),
-  r(`(?:нет воды|отключени${any} воды|протечк${any}|теч(?:ёт|ет) труба)`, G("net-vody-batumi")),
-  r(`(?:плесен${any}|сырост${any})`, G("plesen-v-kvartire-batumi")),
-  r(`переезд${any}`, G("pereezd-bez-nervov")),
-  r(`новостройк${any}`, G("remont-novostroyki-batumi")),
-  r(`коворкинг${any}`, G("kovorkingi-batumi")),
-  r(`(?:хачапури|хинкали)`, G("hachapuri-i-hinkali-batumi")),
-  r(`ремонт${any} телефон${any}`, G("remont-telefonov-batumi")),
-  r(`репетитор${any}`, G("kak-vybrat-repetitora")),
-  r(`нян(?:я|ю|и|ей|ям|ями|ях|ь)`, G("kak-nayti-nyanyu-batumi")),
-  r(`психолог${any}`, G("kak-vybrat-psihologa")),
-  r(`ветеринар${any}`, G("kogda-srochno-k-veterinaru")),
-  // города → городской гид (с заглавной буквы, чтобы «гори» и «поти» в других значениях не путались)
-  r(`Тбилиси`, G("mastera-i-byt-tbilisi"), true),
-  r(`Кутаис${any}`, G("mastera-i-byt-kutaisi"), true),
-  r(`Рустав${any}`, G("mastera-i-byt-rustavi"), true),
-  r(`Кобулет${any}`, G("mastera-i-byt-kobuleti"), true),
-  r(`Зугдид${any}`, G("mastera-i-byt-zugdidi"), true),
-  r(`Поти`, G("mastera-i-byt-poti"), true),
-  r(`Гори`, G("mastera-i-byt-gori"), true),
-  r(`(?:Телав${any}|Кахети${any})`, G("mastera-i-byt-telavi"), true),
-  r(`Боржом${any}`, G("mastera-i-byt-borjomi"), true),
-  // разделы каталога
-  r(`электрик${any}`, S("electrician")),
-  r(`сантехник${any}`, S("plumber")),
-  r(`кондиционер${any}`, S("aircon")),
-  r(`(?:клининг${any}|уборк${any})`, S("cleaning")),
-  r(`грузчик${any}`, S("moving")),
-  r(`(?:юрист${any}|адвокат${any})`, S("lawyer")),
-  r(`переводчик${any}`, S("translator")),
-  r(`(?:риелтор${any}|риэлтор${any})`, S("realtor")),
-  r(`фотограф${any}`, S("photo")),
-  r(`стоматолог${any}`, S("dentist")),
-  r(`массаж${any}`, S("massage")),
-  r(`(?:маникюр${any}|педикюр${any})`, S("beauty")),
+  r(`(?:оплат${any} коммунал${any}|коммуналк${any})`, G("kak-oplatit-kommunalku-gruziya")),
+  r(`(?:пропал${any} свет|отключени${any} (?:света|электричества))`, G("propal-svet-batumi"), { batumi: true }),
+  r(`(?:нет воды|отключени${any} воды)`, G("net-vody-batumi"), { batumi: true }),
+  r(`(?:плесен${any}|сырост${any}) в квартир${any}`, G("plesen-v-kvartire-batumi"), { batumi: true }),
+  r(`ремонт${any} (?:в )?новостро${any}`, G("remont-novostroyki-batumi"), { batumi: true }),
+  r(`коворкинг${any} (?:в )?Батуми`, G("kovorkingi-batumi"), { batumi: true }),
+  r(`ремонт${any} телефон${any}`, G("remont-telefonov-batumi"), { batumi: true }),
+  r(`(?:выбрать|выбор${any}|найти|ищ${any}) репетитор${any}`, G("kak-vybrat-repetitora")),
+  r(`(?:выбрать|выбор${any}|найти|ищ${any}) нян(?:я|ю|и|ей|ям|ями|ях|ь)`, G("kak-nayti-nyanyu-batumi"), { batumi: true }),
+  r(`(?:выбрать|выбор${any}|найти|ищ${any}) психолог${any}`, G("kak-vybrat-psihologa")),
+  r(`(?:срочно )?к ветеринар${any}`, G("kogda-srochno-k-veterinaru")),
+  // разделы каталога — только фразы с намерением: «найти сантехника», «электрик в Тбилиси»
+  want(`электрик${any}`, "electrician"),
+  want(`сантехник${any}`, "plumber"),
+  want(`(?:мастер${any} по кондиционер${any}|кондиционерщик${any})`, "aircon"),
+  want(`(?:клинер${any}|уборщиц${any}|клининг${any})`, "cleaning"),
+  want(`грузчик${any}`, "moving"),
+  want(`(?:юрист${any}|адвокат${any})`, "lawyer"),
+  want(`бухгалтер${any}`, "accountant"),
+  want(`переводчик${any}`, "translator"),
+  want(`(?:риелтор${any}|риэлтор${any})`, "realtor"),
+  want(`фотограф${any}`, "photo"),
+  want(`стоматолог${any}`, "dentist"),
+  want(`массажист${any}`, "massage"),
   r(`(?:оставьте|оставить|разместите|разместить) заявк${any}`, "/ru/request"),
   r(`(?:полезн${any} телефон${any}|экстренн${any} номер${any})`, "/ru/phones"),
 ];
@@ -69,8 +66,12 @@ const RULES: Rule[] = [
 const MD = /\[([^\]\n]{1,120})\]\(((?:\/[\w\-/?=&#.%]*)|(?:https:\/\/[^\s)]+))\)/g;
 const linkCls = "font-medium text-brand underline decoration-brand/40 underline-offset-2 hover:decoration-brand";
 
-export function makeLinker(selfHref: string, opts: { auto?: boolean } = {}) {
+export function makeLinker(selfHref: string, opts: { auto?: boolean; city?: string | null } = {}) {
   const used = new Set<string>([selfHref]);
+  const city = opts.city ?? null;
+  // статьи о Батуми не подсовываем в тексты про другие города; каталог — с фильтром по городу статьи
+  const rules = RULES.filter((x) => !(x.batumi && city && city !== "batumi"));
+  const hrefOf = (x: Rule) => (x.cat && city && city !== "batumi" ? `${x.href}?city=${city}` : x.href);
   let auto = opts.auto === false ? MAX_AUTO : 0;
   let key = 0;
 
@@ -80,10 +81,11 @@ export function makeLinker(selfHref: string, opts: { auto?: boolean } = {}) {
     while (rest && auto < MAX_AUTO) {
       // ищем самое раннее совпадение среди ещё не использованных целей
       let best: { i: number; len: number; href: string } | null = null;
-      for (const rule of RULES) {
-        if (used.has(rule.href)) continue;
+      for (const rule of rules) {
+        const href = hrefOf(rule);
+        if (used.has(href)) continue;
         const m = rule.re.exec(rest);
-        if (m && (best === null || m.index < best.i)) best = { i: m.index, len: m[0].length, href: rule.href };
+        if (m && (best === null || m.index < best.i)) best = { i: m.index, len: m[0].length, href };
       }
       if (!best) break;
       if (best.i > 0) out.push(rest.slice(0, best.i));
