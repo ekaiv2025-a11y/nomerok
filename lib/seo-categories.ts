@@ -4,6 +4,7 @@ import { SEO_KIDS } from "./seo/kids";
 import { SEO_HEALTH } from "./seo/health";
 import { SEO_OTHER } from "./seo/other";
 import { SEO_PETS } from "./seo/pets";
+import { SEO_AUTO } from "./seo/auto";
 
 /*
  * Страницы-лендинги по направлениям (для поиска Google и Яндекса): /ru/services/plumber
@@ -145,7 +146,7 @@ const BASE: SeoContent = {
   },
 };
 
-export const SEO_CATEGORIES: SeoContent = { ...BASE, ...SEO_HOME, ...SEO_KIDS, ...SEO_HEALTH, ...SEO_PETS, ...SEO_OTHER };
+export const SEO_CATEGORIES: SeoContent = { ...BASE, ...SEO_HOME, ...SEO_KIDS, ...SEO_HEALTH, ...SEO_PETS, ...SEO_AUTO, ...SEO_OTHER };
 
 export function seoText(cat: string, lang: Locale): SeoText | null {
   return SEO_CATEGORIES[cat]?.[lang] ?? null;
