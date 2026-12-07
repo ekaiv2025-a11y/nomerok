@@ -15,6 +15,7 @@ import { MapPin } from "lucide-react";
 import { CategoryIcon } from "@/lib/category-icons";
 import { SUBCATS, subcatLabel, subcatsOf } from "@/lib/subcats";
 import { detectIntent } from "@/lib/search-intent";
+import { correctQuery, fuzzyHas, norm, words } from "@/lib/fuzzy";
 import { FREE_TEXT, freeDay } from "@/lib/slots";
 
 const F = {
@@ -132,7 +133,21 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
   const shownCats = allCats || visibleCats.length <= TOP_CATS + 2 ? visibleCats : visibleCats.filter((c, i) => i < TOP_CATS || c.id === cat);
   const hiddenCats = visibleCats.length - shownCats.length;
 
-  const intents = useMemo(() => detectIntent(q), [q]);
+  // Словарь для исправления опечаток: названия разделов и уточнений на трёх языках + слова из анкет
+  const vocab = useMemo(() => {
+    const set = new Set<string>();
+    const add = (t: string) => words(t).forEach((w) => w.length >= 4 && set.add(w));
+    for (const c of CATEGORIES) for (const l of ["ru", "ka", "en"] as Locale[]) add(categoryLabel(c.id, l));
+    for (const [c, subs] of Object.entries(SUBCATS)) for (const sb of subs) for (const l of ["ru", "ka", "en"] as Locale[]) add(subcatLabel(c, sb.id, l));
+    for (const m of all) add(`${m.name} ${m.services}`);
+    return [...set];
+  }, [all]);
+  // «репеьитор» → «репетиторы»: по исправленному запросу понимаем, кто нужен
+  const fixedQ = useMemo(() => (q.trim().length >= 4 ? correctQuery(q, vocab) : q), [q, vocab]);
+  const intents = useMemo(() => {
+    const direct = detectIntent(q);
+    return direct.length ? direct : detectIntent(fixedQ);
+  }, [q, fixedQ]);
   const { list: filtered, other: elsewhere } = useMemo(() => {
     const query = q.trim().toLowerCase();
     // Запрос понятен по смыслу («течёт кран» → сантехник) — показываем специалистов этого направления
@@ -152,8 +167,11 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
       // Ищем по названию категории на всех трёх языках — человек может писать на любом
       const catNames = [m.category, ...(m.extra_categories ?? [])].flatMap((id) => ["ru", "ka", "en"].map((l) => categoryLabel(id, l as Locale))).join(" ");
       const subNames = [m.category, ...(m.extra_categories ?? [])].flatMap((c) => subcatsOf(m, c).flatMap((id) => (["ru", "ka", "en"] as Locale[]).map((l) => subcatLabel(c, id, l)))).join(" ");
-      const hay = `${m.name} ${m.services} ${m.about} ${catNames} ${subNames}`.toLowerCase();
-      return byIntent(m) || query.split(/\s+/).every((w) => hay.includes(w));
+      const hay = norm(`${m.name} ${m.services} ${m.about} ${catNames} ${subNames}`);
+      if (byIntent(m)) return true;
+      // каждое слово запроса — в анкете точно или с опечаткой
+      const hayWords = words(hay);
+      return norm(query).split(/\s+/).every((w) => fuzzyHas(hay, hayWords, w));
     };
     const list = masters.filter(match);
     // В других городах — чтобы не говорить «никого нет», если специалист есть, но не здесь
