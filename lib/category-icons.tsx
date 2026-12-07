@@ -1,4 +1,5 @@
 import {
+  Wrench,
   Bath,
   Bone,
   Dog,
@@ -46,6 +47,7 @@ export const CATEGORY_ICON: Record<string, LucideIcon> = {
   art: Palette,
   events: PartyPopper,
   transfer: Car,
+  autoservice: Wrench,
   print: Printer,
   print3d: Box,
   tattoo: PenTool,

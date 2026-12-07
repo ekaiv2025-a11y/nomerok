@@ -50,6 +50,7 @@ export const CAT_PHOTO: Record<string, string> = {
   tutor: "child studying homework",
   languages: "language textbooks study",
   nanny: "children toys playroom",
+  autoservice: "car mechanic garage engine",
   vet: "veterinarian examining dog",
   petsitter: "dog walker with dogs park",
   groomer: "dog grooming salon",
