@@ -20,6 +20,8 @@ import { normalizeLinks } from "@/lib/links";
 import { currentAccount, mastersOfAccount } from "@/lib/account-auth";
 import { accountChatId, getAccount } from "@/lib/accounts";
 import { pullLinks } from "@/lib/extract-links";
+import { findMasterByPhone } from "@/lib/db";
+import { dailyQuota, isDisposableEmail, looksLikeTest } from "@/lib/spam-guard";
 
 const TG_REQUIRED = {
   ru: "Анкету можно создать только через Telegram — откройте страницу заново и нажмите «Зарегистрироваться через Telegram».",
@@ -35,6 +37,21 @@ const TOO_MANY = {
   ru: "У вас уже 3 анкеты. Откройте кабинет, чтобы изменить их.",
   en: "You already have 3 profiles. Open your dashboard to edit them.",
   ka: "უკვე გაქვთ 3 ანკეტა. გახსენით კაბინეტი მათ შესაცვლელად.",
+} as const;
+const BAD_EMAIL = {
+  ru: "Временная почта не подходит: на неё не дойдут заявки. Войдите через свою обычную почту, Google или Telegram.",
+  en: "Temporary email addresses can't be used — requests would never reach you. Sign in with your regular email, Google or Telegram.",
+  ka: "დროებითი ელფოსტა არ გამოდგება — განაცხადები ვერ მოვა. შედით ჩვეულებრივი ელფოსტით, Google-ით ან Telegram-ით.",
+} as const;
+const PHONE_TAKEN = {
+  ru: "Анкета с этим номером уже есть. Если это ваша анкета — войдите в кабинет через Telegram-бота NomerOk; если номер указан по ошибке — проверьте его.",
+  en: "A profile with this phone number already exists. If it's yours, log in via the NomerOk Telegram bot; otherwise check the number.",
+  ka: "ამ ნომრით ანკეტა უკვე არსებობს. თუ თქვენია — შედით NomerOk Telegram-ბოტით; თუ არა — შეამოწმეთ ნომერი.",
+} as const;
+const DAY_LIMIT = {
+  ru: "Слишком много новых анкет с этого устройства за сутки. Попробуйте завтра или напишите нам в Telegram-бот.",
+  en: "Too many new profiles from this device today. Please try tomorrow or message our Telegram bot.",
+  ka: "დღეს ამ მოწყობილობიდან ძალიან ბევრი ანკეტაა. სცადეთ ხვალ ან მოგვწერეთ Telegram-ბოტში.",
 } as const;
 const TG_EXPIRED = {
   ru: "Ссылка из бота устарела (действует 24 часа). Откройте бота NomerOk, нажмите «📱 Поделиться номером» ещё раз и получите новую ссылку.",
@@ -77,7 +94,18 @@ export async function POST(req: Request) {
   }
   const d = parsed.data;
   if (d.website || (d.startedAt && Date.now() - d.startedAt < 2500)) return NextResponse.json({ ok: true });
-  if (!rateLimit("master:" + (await clientIp()), 3)) return NextResponse.json({ ok: false, error: e.tooMany }, { status: 429 });
+  const ip = await clientIp();
+  if (!rateLimit("master:" + ip, 3)) return NextResponse.json({ ok: false, error: e.tooMany }, { status: 429 });
+  // Явно тестовые анкеты («Test Specialist», «Тестовая услуга») молча не сохраняем и не присылаем админу
+  if (looksLikeTest(d.name, d.services)) return NextResponse.json({ ok: true });
+  if (acc) {
+    // Вход через почту (номер не подтверждён): без одноразовых почт, без чужих номеров, не больше 3 анкет в сутки с одного адреса
+    if (isDisposableEmail(acc.email)) return NextResponse.json({ ok: false, error: BAD_EMAIL[lang] }, { status: 422 });
+    const same = await findMasterByPhone(d.phone).catch(() => null);
+    if (same && same.status !== "rejected" && (same as { account_id?: string | null }).account_id !== acc.id)
+      return NextResponse.json({ ok: false, fields: { phone: PHONE_TAKEN[lang] } }, { status: 422 });
+    if (!(await dailyQuota("joinip", ip, 3).catch(() => true))) return NextResponse.json({ ok: false, error: DAY_LIMIT[lang] }, { status: 429 });
+  }
 
   // Где работает (необязательно): при «у себя» нужна точка на карте
   const mode = ["at_client", "at_place", "both", "online"].includes(body.work_mode) ? (body.work_mode as "at_client" | "at_place" | "both" | "online") : "at_client";

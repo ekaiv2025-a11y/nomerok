@@ -6,6 +6,13 @@ import { applyCookies, asIntent, asLang, currentAccount, finishLogin, safeNext }
 import { mailEnabled, mailLayout, sendMail } from "@/lib/mail";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/request-info";
+import { isDisposableEmail } from "@/lib/spam-guard";
+
+const TEMP_MAIL = {
+  ru: "Временная почта не подходит — на неё не дойдут заявки и коды. Укажите свою обычную почту.",
+  en: "Temporary email addresses can't be used. Please enter your regular email.",
+  ka: "დროებითი ელფოსტა არ გამოდგება. მიუთითეთ თქვენი ჩვეულებრივი ელფოსტა.",
+} as const;
 
 /** Вход по почте: send — прислать код, verify — проверить код и войти. */
 export async function POST(req: Request) {
@@ -14,6 +21,7 @@ export async function POST(req: Request) {
   const t = AUTH[lang];
   const email = String(b.email ?? "").trim();
   if (!validEmail(email)) return NextResponse.json({ ok: false, error: t.badEmail }, { status: 422 });
+  if (isDisposableEmail(email)) return NextResponse.json({ ok: false, error: TEMP_MAIL[lang] }, { status: 422 });
   if (!mailEnabled()) return NextResponse.json({ ok: false, error: t.mailOff }, { status: 503 });
   const ip = await clientIp();
 
