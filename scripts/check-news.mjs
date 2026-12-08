@@ -18,7 +18,7 @@ if (!Array.isArray(list)) errors.push("auto.json должен быть масс�
 const libDir = new URL("../lib/", import.meta.url);
 const knownSlugs = new Set(list.map((n) => n?.slug));
 for (const f of fs.readdirSync(libDir)) if (/^articles.*\.ts$/.test(f)) for (const m of fs.readFileSync(new URL(f, libDir), "utf8").matchAll(/slug: "([a-z0-9-]+)"/g)) knownSlugs.add(m[1]);
-const PAGES = /^\/ru(\/(request|phones|places|realty|guide|orders|join)?(\?[\w=&-]*)?)?$|^\/ru\/services\/[a-z]+$|^\/ru\/guide\?[\w=&-]+$/;
+const PAGES = /^\/ru(\/(request|phones|places|realty|guide|orders|join)?(\?[\w=&-]*)?)?$|^\/ru\/services\/[a-z]+(\/[a-z-]+)?$|^\/ru\/guide\?[\w=&-]+$/;
 for (const [i, n] of list.entries()) {
   const at = `#${i} «${n?.slug}»`;
   if (!n || typeof n !== "object") { errors.push(`${at}: не объект`); continue; }
