@@ -179,6 +179,28 @@ export default async function ServicePage({ params, searchParams }: Props) {
       <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-[#3a3935]">
         {t.lead}
       </p>
+      {(() => {
+        // Короткая сводка по реальным анкетам: сколько специалистов, цены «от» в анкетах, отзывы
+        const live = masters.filter((m) => !m.demo);
+        const prices = live.map((m) => m.price_from).filter((p): p is number => typeof p === "number" && p > 0).sort((a, b) => a - b);
+        const reviews = live.reduce((a, m) => a + (m.reviews ?? 0), 0);
+        if (live.length < 2) return null;
+        const F = {
+          ru: { n: `${live.length} в каталоге`, p: (a: number, b: number) => (a === b ? `цены в анкетах — от ${a} ₾` : `цены в анкетах — от ${a} до ${b} ₾`), r: (n: number) => `отзывов: ${n}` },
+          en: { n: `${live.length} listed`, p: (a: number, b: number) => (a === b ? `prices from ${a} ₾` : `prices ${a}–${b} ₾`), r: (n: number) => `reviews: ${n}` },
+          ka: { n: `კატალოგში: ${live.length}`, p: (a: number, b: number) => (a === b ? `ფასები ${a} ₾-დან` : `ფასები ${a}–${b} ₾`), r: (n: number) => `შეფასებები: ${n}` },
+        }[lang];
+        const items = [F.n, prices.length >= 2 ? F.p(prices[0], prices[prices.length - 1]) : "", reviews > 0 ? F.r(reviews) : ""].filter(Boolean);
+        return (
+          <ul className="mt-3 flex flex-wrap gap-2 text-[13.5px]">
+            {items.map((x) => (
+              <li key={x} className="rounded-full bg-brand-soft px-3 py-1 font-semibold text-brand-dark">
+                {x}
+              </li>
+            ))}
+          </ul>
+        );
+      })()}
     </div>
 
     {/* Каталог с поиском, уточнениями и фильтрами — как на главной, направление уже выбрано */}

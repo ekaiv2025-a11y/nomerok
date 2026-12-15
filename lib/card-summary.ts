@@ -17,11 +17,27 @@ function clean(s: string): string {
     .trim();
 }
 
+/** КАПС из прайсов («СПИНА + ШВЗ») — в обычный регистр, иначе карточка «кричит». */
+function calm(l: string): string {
+  const letters = l.replace(/[^A-Za-zА-Яа-яЁё]/g, "");
+  return letters.length >= 6 && letters === letters.toUpperCase() ? l.charAt(0) + l.slice(1).toLowerCase() : l;
+}
+
+/** Обрывки прайса и рекламные фразы, которые в карточке выглядят мусором: «Мин», «Ч;1, 5ч;2ч», «+ лет опыта», «Устали от…?» */
+const junk = (l: string) =>
+  /\?$/.test(l) ||
+  /^\+/.test(l) ||
+  /лет опыта|опыт работы|прайс|price list|выберите то/i.test(l) ||
+  /\d\s*;|;\s*\d/.test(l) ||
+  /^(мин|минут[аы]?|ч|час[аов]*)$/i.test(l) ||
+  !/[A-Za-zА-Яа-яЁё\u10D0-\u10FF]{3,}/.test(l);
+
 export function cardSummary(services: string, about = ""): string {
   const lines = (services || "")
     .split(/\n+/)
     .map(clean)
-    .filter((l) => l.length >= 3 && !/[:：]$/.test(l) && !/адрес|жду вас|записат|запись|пишите|звоните|whatsapp|telegram|instagram|https?:/i.test(l) && !/^(мои услуги|услуги|оказываю услуги|прайс|цены)$/i.test(l));
+    .map(calm)
+    .filter((l) => l.length >= 3 && !junk(l) && !/[:：]$/.test(l) && !/адрес|жду вас|записат|запись|пишите|звоните|whatsapp|telegram|instagram|https?:/i.test(l) && !/^(мои услуги|услуги|оказываю услуги|прайс|цены)$/i.test(l));
   const short = lines.filter((l) => l.length <= 60);
   if (short.length >= 2) return short.slice(0, 3).join(" · ");
   const text = clean((lines.join(". ") || clean(about)).replace(/^(мои услуги|оказываю услуги|услуги)\s*:\s*/i, ""));

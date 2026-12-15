@@ -16,6 +16,17 @@ export const SUBCATS: Record<string, Sub[]> = {
     { id: "doors", label: { ru: "Двери и замки", en: "Doors & locks", ka: "კარები და საკეტები" }, re: /двер|замк|замок|личинк|вскрыти|door|lock|კარ|საკეტ/i },
     { id: "small-repair", label: { ru: "Мелкий ремонт", en: "Small repairs", ka: "მცირე შეკეთება" }, re: /мелк[а-яёa-z]* ремонт|мастер на час|муж на час|по дому|мелочи|handyman|small repair|წვრილმან/i },
   ],
+  // Массаж: виды — по тексту анкеты и прайсу
+  massage: [
+    { id: "back", label: { ru: "Спина и шея", en: "Back & neck", ka: "ზურგი და კისერი" }, re: /спин|швз|шейно|воротник|\bше[яи]\b|плеч|поясниц|back|neck|ზურგ|კისერ/i },
+    { id: "classic", label: { ru: "Классический", en: "Classic", ka: "კლასიკური" }, re: /классическ|общий массаж|массаж всего тела|classic|full body|კლასიკ/i },
+    { id: "therapy", label: { ru: "Лечебный", en: "Therapeutic", ka: "სამკურნალო" }, re: /лечебн|триггерн|медицинск|остеохондроз|грыж|therapeutic|trigger point|სამკურნალო/i },
+    { id: "sport", label: { ru: "Спортивный", en: "Sports", ka: "სპორტული" }, re: /спортивн|после тренир|sport|სპორტ/i },
+    { id: "relax", label: { ru: "Расслабляющий", en: "Relaxing", ka: "რელაქსაციის" }, re: /релакс|расслабл|антистресс|\bспа\b|\bspa\b|relax|რელაქს/i },
+    { id: "lymph", label: { ru: "Лимфодренажный", en: "Lymphatic drainage", ka: "ლიმფოდრენაჟი" }, re: /лимфодренаж|lymph|ლიმფოდრენაჟ/i },
+    { id: "anticellulite", label: { ru: "Антицеллюлитный", en: "Anti-cellulite", ka: "ანტიცელულიტური" }, re: /антицеллюлит|cellulite|ცელულიტ/i },
+    { id: "kids", label: { ru: "Детский", en: "For children", ka: "საბავშვო" }, re: /детск[а-яё]* массаж|для детей|младен|kids massage|baby massage|ბავშვ/i },
+  ],
   plumber: [
     { id: "faucet", label: { ru: "Смесители и краны", en: "Taps & faucets", ka: "ონკანები" }, re: /смесител|кран|faucet|tap|ონკან/i },
     { id: "toilet", label: { ru: "Унитазы и инсталляции", en: "Toilets", ka: "უნიტაზი" }, re: /унитаз|инсталляц|бачок|toilet|უნიტაზ/i },
