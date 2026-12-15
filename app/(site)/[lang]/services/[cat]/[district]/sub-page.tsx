@@ -115,7 +115,8 @@ export async function subMetadata({ params, searchParams }: Props): Promise<Meta
   const price = st ? t.priceRange(st.min, st.max, st.n).split(" · ")[0] : null;
   const m = pageMeta(lang, `/services/${cat}/${sub}${city !== "batumi" ? `?city=${city}` : ""}`, t.meta(label, cityIn(city, lang)), t.metaD(label, cityIn(city, lang), price));
   // пустые страницы в поиск не отдаём, пока не появятся анкеты
-  return matched.filter((x) => !x.demo).length ? m : { ...m, robots: { index: false, follow: true } };
+  // в поиск — подразделы, где хотя бы 2 специалиста, только русский оригинал
+  return matched.filter((x) => !x.demo).length >= 2 && lang === "ru" ? m : { ...m, robots: { index: false, follow: true } };
 }
 
 export async function SubPage({ params, searchParams }: Props) {

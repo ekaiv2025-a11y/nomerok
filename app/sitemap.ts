@@ -4,14 +4,15 @@ import { SUBCATS, subcatsOf } from "@/lib/subcats";
 import { upcomingEvents } from "@/lib/events-db";
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
-import { listPublishedMasters } from "@/lib/db";
+import { adminListMasters, listPublishedMasters } from "@/lib/db";
+import { indexArticle, MIN_DISTRICT, MIN_SUBCAT } from "@/lib/index-policy";
 import { LOCALES } from "@/lib/i18n/config";
 import { seoCategoryIds } from "@/lib/seo-categories";
 import { DISTRICTS, servesDistrict } from "@/lib/districts";
 import { journalArticles } from "@/lib/journal";
 import { indexablePlaces, placeCounts } from "@/lib/places-db";
 import { indexableListings } from "@/lib/realty-db";
-import { GEO, MONTHS } from "@/lib/geo";
+import { GEO } from "@/lib/geo";
 import { PROJECTS } from "@/lib/projects";
 import { allProjects } from "@/lib/projects-all";
 import { DEVELOPERS } from "@/lib/developers";
@@ -33,6 +34,9 @@ const PAGES: { path: string; priority: number }[] = [
   { path: "/privacy", priority: 0.2 },
 ];
 
+/** Только русская версия (подразделы, районы, места — там остальные языки переведены автоматически и закрыты от поиска). */
+const ruOnly = (path: string, priority: number, lastModified?: string): MetadataRoute.Sitemap => [{ url: `${SITE_URL}/ru${path}`, priority, lastModified }];
+
 function entry(path: string, priority: number, lastModified?: string): MetadataRoute.Sitemap {
   const languages = Object.fromEntries(LOCALES.map((l) => [l, `${SITE_URL}/${l}${path}`]));
   return LOCALES.map((l) => ({ url: `${SITE_URL}/${l}${path}`, priority, lastModified, alternates: { languages } }));
@@ -42,7 +46,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const masters = await listPublishedMasters().catch(() => []);
   const catCount = (c: string, batumiOnly: boolean) =>
     masters.filter((m) => !m.demo && (!batumiOnly || (m.city ?? "batumi") === "batumi") && (m.category === c || m.extra_categories.includes(c))).length;
-  const ARTICLES = await journalArticles();
+  // новости (пересказ других изданий) в карту сайта не кладём — у них noindex, см. lib/index-policy.ts
+  const ARTICLES = (await journalArticles()).filter(indexArticle);
+  // язык, на котором специалист сам написал анкету: в поиск идёт только он
+  const origLang = new Map((await adminListMasters().catch(() => [])).map((m) => [m.id, (["ru", "en", "ka"].includes(m.lang) ? m.lang : "ru") as string]));
   const [pc, pl, ls] = await Promise.all([placeCounts().catch(() => ({}) as Record<string, number>), indexablePlaces().catch(() => []), indexableListings().catch(() => [])]);
   return [
     ...PAGES.flatMap((p) => entry(p.path, p.priority)),
@@ -54,10 +61,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(await upcomingEvents().catch(() => [])).map((e) => ({ url: `${SITE_URL}/ru/afisha/${e.slug}`, priority: 0.5, lastModified: e.updated_at })),
     ...(await allProjects().catch(() => PROJECTS)).map((p) => ({ url: `${SITE_URL}/ru/novostroyki/${p.slug}`, priority: 0.7, lastModified: p.updated })),
     ...DEVELOPERS.map((d) => ({ url: `${SITE_URL}/ru/novostroyki/z/${d.slug}`, priority: 0.7, lastModified: d.updated })),
-    ...GEO.flatMap((g) => [
-      { url: `${SITE_URL}/ru/georgia/${g.id}`, priority: 0.8, lastModified: g.updated },
-      ...(g.climate ? [{ url: `${SITE_URL}/ru/georgia/${g.id}/weather`, priority: 0.6 }, ...MONTHS.map((m) => ({ url: `${SITE_URL}/ru/georgia/${g.id}/weather/${m.slug}`, priority: 0.6 }))] : []),
-    ]),
+    // города; страницы «погода по месяцам» — шаблонные, в поиск не отдаём (noindex)
+    ...GEO.map((g) => ({ url: `${SITE_URL}/ru/georgia/${g.id}`, priority: 0.8, lastModified: g.updated })),
     // Статьи — пока только на русском
     { url: `${SITE_URL}/ru/guide`, priority: 0.6 },
     { url: `${SITE_URL}/ru/ceny`, priority: 0.7 },
@@ -71,18 +76,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Места города: раздел, категории, карточки с описанием
     ...entry("/places", 0.7),
     ...Object.keys(pc).filter((c) => pc[c] > 0).flatMap((c) => entry(`/places/c/${c}`, 0.6)),
-    ...pl.flatMap((x) => entry(`/places/${x.slug}`, 0.5, x.updated_at)),
+    ...pl.flatMap((x) => ruOnly(`/places/${x.slug}`, 0.5, x.updated_at)),
     // «услуга + район» — только там, где реально есть специалисты в этом районе
     ...seoCategoryIds().flatMap((c) =>
-      DISTRICTS.filter((d) => masters.some((m) => !m.demo && m.city === "batumi" && (m.category === c || m.extra_categories.includes(c)) && servesDistrict(m, d) === "exact")).flatMap((d) =>
-        entry(`/services/${c}/${d.id}`, 0.6),
+      DISTRICTS.filter((d) => masters.filter((m) => !m.demo && m.city === "batumi" && (m.category === c || m.extra_categories.includes(c)) && servesDistrict(m, d) === "exact").length >= MIN_DISTRICT).flatMap((d) =>
+        ruOnly(`/services/${c}/${d.id}`, 0.6),
       ),
     ),
     // подразделы («Сборка мебели», «Педиатр») — только там, где есть настоящие анкеты в Батуми
     ...seoCategoryIds().flatMap((c) =>
-      (SUBCATS[c] ?? []).filter((s) => masters.some((m) => !m.demo && (m.city ?? "batumi") === "batumi" && subcatsOf(m, c).includes(s.id))).flatMap((s) => entry(`/services/${c}/${s.id}`, 0.7)),
+      (SUBCATS[c] ?? []).filter((s) => masters.filter((m) => !m.demo && (m.city ?? "batumi") === "batumi" && subcatsOf(m, c).includes(s.id)).length >= MIN_SUBCAT).flatMap((s) => ruOnly(`/services/${c}/${s.id}`, 0.7)),
     ),
     // анкеты без своего текста и отзывов — не в карту сайта (у них noindex, см. lib/seo-quality.ts)
-    ...masters.filter((m) => indexableProfile(m)).flatMap((m) => entry(`/master/${m.slug}`, 0.7, m.updated_at)),
+    ...masters.filter((m) => indexableProfile(m)).map((m) => ({ url: `${SITE_URL}/${origLang.get(m.id) ?? "ru"}/master/${m.slug}`, priority: 0.7, lastModified: m.updated_at })),
   ];
 }

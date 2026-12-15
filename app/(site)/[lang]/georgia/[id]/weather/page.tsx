@@ -16,7 +16,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, id } = await params;
   const g = geoPage(id);
   if (lang !== "ru" || !g?.climate) return {};
-  return pageMeta("ru", `/georgia/${g.id}/weather`, `Погода ${g.nameIn} по месяцам: температура воздуха и моря, дожди`, `Климат ${g.nameGen} по месяцам: средняя температура днём и ночью, море, осадки и солнечные часы. Когда ехать и когда купаться.`);
+  // таблица климата без своего текста — для поиска слишком тонкая (AdSense «бесполезный контент»)
+  return { ...pageMeta("ru", `/georgia/${g.id}/weather`, `Погода ${g.nameIn} по месяцам: температура воздуха и моря, дожди`, `Климат ${g.nameGen} по месяцам: средняя температура днём и ночью, море, осадки и солнечные часы. Когда ехать и когда купаться.`), robots: { index: false, follow: true } };
 }
 
 export default async function GeoWeather({ params }: Props) {

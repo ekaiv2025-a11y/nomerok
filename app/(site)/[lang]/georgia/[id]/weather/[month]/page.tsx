@@ -41,7 +41,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const m = g.climate.months[i];
   const t = `Погода ${g.nameIn} ${MONTHS[i].in}: температура воздуха${m.sea != null ? " и моря" : ""}, дожди, что надеть`;
   const d = `${cap(MONTHS[i].name)} ${g.nameIn}: днём около ${r(m.tmax)} °C, ночью ${r(m.tmin)} °C${m.sea != null ? `, море ${r(m.sea)} °C` : ""}, ${m.rainDays} дождливых дней. Чем заняться и что взять с собой.`;
-  return pageMeta("ru", `/georgia/${g.id}/weather/${month}`, t, d);
+  // страницы-шаблоны «погода в месяце» — не в поиск (одинаковый текст с подставленными числами)
+  return { ...pageMeta("ru", `/georgia/${g.id}/weather/${month}`, t, d), robots: { index: false, follow: true } };
 }
 
 export default async function GeoMonthPage({ params }: Props) {

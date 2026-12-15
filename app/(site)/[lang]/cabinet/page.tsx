@@ -14,6 +14,7 @@ import Link from "next/link";
 import { CabinetArticles } from "@/components/CabinetArticles";
 import { TgStoryButton } from "@/components/TgStoryButton";
 import { InviteColleague } from "@/components/InviteColleague";
+import { CabinetMerge } from "@/components/CabinetMerge";
 import Script from "next/script";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -220,6 +221,13 @@ export default async function CabinetPage({ params, searchParams }: Props) {
   // кабинет открыт внутри Telegram (кнопка меню бота) — показываем кнопку «В сторис»
   const inTelegram = (await cookies()).get("nm_in_tg")?.value === "1";
   const tab = (["home", "orders", "profile", "reviews", "promo", "events", "articles", ...(realtor ? (["realty"] as const) : [])] as const).find((x) => x === sp.tab) ?? "home";
+  // другие анкеты этого же человека — предложим объединить (студия + выезд и т. п.)
+  const twinRows = tab === "home" && !m.archived_at ? await import("@/lib/merge-masters").then((x) => x.ownTwins(m)).catch(() => []) : [];
+  const WM: Record<string, Record<string, string>> = { ru: { at_client: "выезд к клиенту", at_place: "у себя", both: "у себя и выезд", online: "онлайн" }, en: { at_client: "home visits", at_place: "at my place", both: "at my place + visits", online: "online" }, ka: { at_client: "გამოძახებით", at_place: "ადგილზე", both: "ადგილზე და გამოძახებით", online: "ონლაინ" } };
+  const reviewCount = async (mid: string) => (await import("@/lib/reviews-db").then((x) => x.listMasterReviews(mid)).catch(() => [])).length;
+  const asCard = async (x: typeof m) => ({ id: x.id, name: x.name, what: `${categoryLabel(x.category, lang)}, ${WM[lang]?.[x.work_mode] ?? ""}`, where: x.place_address ?? "", reviews: await reviewCount(x.id) });
+  const twinCards = twinRows.length ? await Promise.all(twinRows.map(asCard)) : [];
+  const meCard = twinRows.length ? await asCard(m) : null;
   const myEvents = tab === "events" ? await eventsOfMaster(m.id).catch(() => []) : [];
   const tabHref = (k: string) => `/${lang}/cabinet${k === "home" ? "" : `?tab=${k}`}`;
   const TABS: readonly (readonly [string, string])[] = realtor ? [CAB_TABS[lang][0], CAB_TABS[lang][1], ["realty", REALTY_TAB[lang]], ...CAB_TABS[lang].slice(2)] : CAB_TABS[lang];
@@ -272,6 +280,7 @@ export default async function CabinetPage({ params, searchParams }: Props) {
 
       {tab === "home" && (
         <div className="mt-4 space-y-4">
+          {meCard && twinCards.length > 0 && <CabinetMerge lang={lang} me={meCard} twins={twinCards} />}
           {realtor && !m.archived_at && (
             <div className="flex flex-col gap-3 rounded-2xl border-2 border-[#f0d58a] bg-[#fffaf0] p-5 sm:flex-row sm:items-center">
               <div className="grow">

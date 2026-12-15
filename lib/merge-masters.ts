@@ -106,3 +106,13 @@ export async function mergedTarget(slug: string): Promise<string | null> {
   const k = (r?.data?.[0] as { key: string } | undefined)?.key;
   return k ? k.split(":")[2] ?? null : null;
 }
+
+/** Другие анкеты того же человека (тот же Telegram или тот же аккаунт входа) — для «Объединить» в кабинете. */
+export async function ownTwins(m: Master): Promise<Master[]> {
+  const sb = supabase();
+  if (!sb) return [];
+  const or = [m.tg_chat_id ? `tg_chat_id.eq.${m.tg_chat_id}` : "", m.account_id ? `account_id.eq.${m.account_id}` : ""].filter(Boolean).join(",");
+  if (!or) return [];
+  const r = await sb.from("masters").select("*").or(or).limit(10);
+  return ((r.data ?? []) as Master[]).filter((x) => x.id !== m.id && !x.archived_at && x.status !== "rejected");
+}

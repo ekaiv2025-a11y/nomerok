@@ -60,7 +60,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const base = pageMeta(lang, `/master/${m.slug}`, title, `${services}. ${priceText(m, lang)}.`);
   return {
     ...base,
-    ...(!indexableProfile(m) ? { robots: { index: false, follow: true } } : {}),
+    // в поиск — только анкета на языке, на котором её написал специалист; автопереводы и копии — noindex
+    ...(!indexableProfile(m) || m.tr_from || (await adminGetMaster(m.id).catch(() => null))?.lang !== lang ? { robots: { index: false, follow: true } } : {}),
     openGraph: { ...base.openGraph, images: m.photo_url ? [m.photo_url.split("#")[0]] : undefined },
   };
 }

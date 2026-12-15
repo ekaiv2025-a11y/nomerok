@@ -37,7 +37,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const a = lang === "ru" ? await journalArticle(slug) : null;
   if (!a) return { robots: { index: false } };
   const base = pageMeta("ru", `/guide/${a.slug}`, a.title, a.description);
-  return { ...base, alternates: { canonical: `/ru/guide/${a.slug}` }, openGraph: { ...base.openGraph, type: "article" } };
+  const { indexArticle, noindex } = await import("@/lib/index-policy");
+  return { ...base, alternates: { canonical: `/ru/guide/${a.slug}` }, openGraph: { ...base.openGraph, type: "article" }, ...(indexArticle(a) ? {} : noindex()) };
 }
 
 export default async function ArticlePage({ params }: Props) {

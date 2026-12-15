@@ -61,7 +61,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return {
     ...pageMeta(lang, `/services/${cat}/${district}`, L[lang].title(c, r.d.inName[lang]), L[lang].desc(c, r.d.inName[lang])),
     // Страница без специалистов именно в этом районе — не отдаём поисковикам (иначе «пустые» страницы)
-    ...(r.exact.length ? {} : { robots: { index: false, follow: true } }),
+    // в поиск — только районы, где хотя бы 3 специалиста, и только русский оригинал (остальное — автоперевод)
+    ...(r.exact.length >= 3 && lang === "ru" ? {} : { robots: { index: false, follow: true } }),
   };
 }
 

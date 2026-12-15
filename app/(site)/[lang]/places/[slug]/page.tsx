@@ -60,7 +60,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const a0 = placeAddr(p, lang);
   const desc = placeDesc(p, lang) ?? `${subLabel(p.sub) || c.label[lang]}${a0 ? `, ${a0}` : ""}. ${PT[lang].h1}.`;
   const base = pageMeta(lang, `/places/${p.slug}`, `${name} — ${subLabel(p.sub) || c.label[lang]}, ${cityLabel(p.city ?? "batumi", lang)}`, desc.slice(0, 160));
-  return placeIndexable(p) ? base : { ...base, robots: { index: false, follow: true } };
+  // описания мест пишет редакция по-русски; переводы — автоматические, их в поиск не отдаём
+  return placeIndexable(p) && lang === "ru" ? base : { ...base, robots: { index: false, follow: true } };
 }
 
 const TEAM_T = {
