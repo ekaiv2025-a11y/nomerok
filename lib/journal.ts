@@ -4,7 +4,7 @@ import { ARTICLES, type Article } from "./articles";
 import { postToArticle, publishedPostBySlug, publishedPosts } from "./posts-db";
 import { AUTO_NEWS } from "./news-auto";
 import { CITY_PHOTO_QUERY, commonsPhotos, type CommonsPhoto } from "./commons";
-import { ARTICLE_PHOTO, CAT_PHOTO } from "./article-photos";
+import { ARTICLE_PHOTO, CAT_PHOTO, COVER_PICK } from "./article-photos";
 import { articleCity } from "./related";
 
 /**
@@ -70,7 +70,9 @@ async function settled(queries: string[], deadline: number): Promise<Map<string,
  * Обложки для ленты: у каждой статьи — своё фото. Идём от новых к старым; если первое найденное фото уже занято
  * другой статьёй, берём следующее по тому же запросу или по следующему запросу.
  */
-async function withPhotos(list: Article[], deadline: number): Promise<Article[]> {
+async function withPhotos(list0: Article[], deadline: number): Promise<Article[]> {
+  // вручную выбранные обложки — сразу, без поиска
+  const list = list0.map((a) => (!a.cover && COVER_PICK[a.slug] ? { ...a, cover: COVER_PICK[a.slug].url, coverCredit: { credit: COVER_PICK[a.slug].credit, license: COVER_PICK[a.slug].license, source: COVER_PICK[a.slug].source } } : a));
   const used = new Set(list.map((a) => a.cover).filter(Boolean) as string[]);
   const need = list.filter((a) => !a.cover);
   const found = await settled([...new Set(need.flatMap(photoQueries))], deadline);

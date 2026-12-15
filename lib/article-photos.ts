@@ -4,8 +4,6 @@
  * Нет строки — обложка подбирается по теме (cats) или городу статьи.
  */
 export const ARTICLE_PHOTO: Record<string, string> = {
-  // статья тренера о боли в пояснице: женщина за ноутбуком держится за поясницу (Shixart1985, CC BY 2.0)
-  "bol-v-poyasnitse-ne-vsegda-problema-poyasnitsy": "Feeling discomfort at home while working on a laptop during the day",
   "kommunalnye-sluzhby-gruzii": "electricity meters apartment building",
   "mastera-i-byt-tbilisi": "Tbilisi Sololaki street houses",
   "mastera-i-byt-kutaisi": "Kutaisi Colchis Fountain",
@@ -76,4 +74,15 @@ export const CAT_PHOTO: Record<string, string> = {
   notary: "notary stamp documents",
   accountant: "accounting calculator documents",
   translator: "dictionary books translation",
+};
+
+/** Обложка, выбранная вручную (точное фото с Commons, с автором и лицензией) — когда поиск по теме даёт не то. */
+export const COVER_PICK: Record<string, { url: string; credit: string; license: string; source: string }> = {
+  // статья тренера о боли в пояснице: женщина за ноутбуком держится за поясницу
+  "bol-v-poyasnitse-ne-vsegda-problema-poyasnitsy": {
+    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Feeling_discomfort_at_home_while_working_on_a_laptop_during_the_day.jpg/1280px-Feeling_discomfort_at_home_while_working_on_a_laptop_during_the_day.jpg",
+    credit: "Shixart1985",
+    license: "CC BY 2.0",
+    source: "https://commons.wikimedia.org/wiki/File:Feeling_discomfort_at_home_while_working_on_a_laptop_during_the_day.jpg",
+  },
 };
