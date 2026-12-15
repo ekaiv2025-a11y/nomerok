@@ -82,11 +82,8 @@ export function Header({ lang }: { lang: Locale }) {
               <Users className="h-5 w-5 text-brand" />
               <span className="hidden whitespace-nowrap xl:inline">{t.nav.allSpecialists}</span>
             </Link>
-            <Link href={href(lang, "/realty")} className="hidden h-10 items-center whitespace-nowrap px-3 text-[14px] font-medium text-muted hover:text-ink lg:inline-flex">
-              {lang === "ru" ? "Недвижимость" : lang === "en" ? "Property" : "უძრავი ქონება"}
-            </Link>
             {lang === "ru" && (
-              <Link href={href(lang, "/guide")} className="hidden h-10 items-center whitespace-nowrap px-3 text-[14px] font-medium text-muted hover:text-ink xl:inline-flex">
+              <Link href={href(lang, "/guide")} className="hidden h-10 items-center whitespace-nowrap px-3 text-[14px] font-medium text-muted hover:text-ink lg:inline-flex">
                 Журнал
               </Link>
             )}
