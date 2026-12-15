@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 
-type TgWebApp = { initData: string; initDataUnsafe?: { user?: { language_code?: string } }; ready: () => void; expand: () => void };
+type TgWebApp = { initData: string; initDataUnsafe?: { user?: { language_code?: string } }; ready: () => void; expand: () => void; checkHomeScreenStatus?: (cb: (s: string) => void) => void; addToHomeScreen?: () => void };
 
 const T = {
   ru: { wait: "Входим в NomerOk…", outside: "Эта страница открывается из бота NomerOk в Telegram: нажмите кнопку меню слева от поля сообщения.", fail: "Не получилось войти автоматически.", open: "Открыть сайт" },
@@ -33,7 +33,25 @@ export function TgWebAppLogin({ lang }: { lang: Locale }) {
         const l = lc === "ka" || lc === "en" ? lc : lc === "ru" ? "ru" : lang;
         const r = await fetch("/api/tg-webapp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData: app.initData, lang: l }) });
         const d = await r.json().catch(() => ({}));
-        if (d.ok && d.to) return void window.location.replace(d.to);
+        if (d.ok && d.to) {
+          const go = () => window.location.replace(d.to);
+          // один раз предлагаем значок на главном экране телефона (Telegram сам покажет системное окно)
+          let asked = "1";
+          try {
+            asked = localStorage.getItem("nm_hs_asked") ?? "";
+            localStorage.setItem("nm_hs_asked", "1");
+          } catch {}
+          if (!asked && app.checkHomeScreenStatus && app.addToHomeScreen) {
+            let done = false;
+            app.checkHomeScreenStatus((st) => {
+              if (st === "missing") app.addToHomeScreen?.();
+              done = true;
+              setTimeout(go, 400);
+            });
+            return void setTimeout(() => !done && go(), 1500);
+          }
+          return go();
+        }
       } catch {}
       setState("fail");
     };

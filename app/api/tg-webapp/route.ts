@@ -35,13 +35,17 @@ export async function POST(req: Request) {
 
   const masters = (await getMastersByChatId(user.id).catch(() => [])).filter((m) => m.status !== "rejected");
   const m = masters.find((x) => x.status === "published") ?? masters[0];
+  // метка «открыто внутри Telegram»: в кабинете появятся кнопки Telegram (сторис и т. п.)
+  const inTg = (res: NextResponse) => res.cookies.set("nm_in_tg", "1", { httpOnly: false, sameSite: "lax", path: "/", maxAge: 86400 });
   if (m) {
     const res = NextResponse.json({ ok: true, to: `/${lang}/cabinet` });
     setSpecCookies(res, m.id);
+    inTg(res);
     return res;
   }
   const c = clientCookieValue(user.id, user.first_name ?? "");
   const res = NextResponse.json({ ok: true, to: `/${lang}/my` });
   res.cookies.set(CLIENT_COOKIE, c.value, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: c.maxAge });
+  inTg(res);
   return res;
 }

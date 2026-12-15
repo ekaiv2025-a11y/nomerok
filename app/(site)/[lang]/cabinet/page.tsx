@@ -12,6 +12,9 @@ import { subcatsOf } from "@/lib/subcats";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CabinetArticles } from "@/components/CabinetArticles";
+import { TgStoryButton } from "@/components/TgStoryButton";
+import Script from "next/script";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { adminGetMaster, touchActive } from "@/lib/db";
 import { UnarchiveButton } from "@/components/UnarchiveButton";
@@ -213,6 +216,8 @@ export default async function CabinetPage({ params, searchParams }: Props) {
   const liveObjects = realtor ? (await listingsOf(m.id).catch(() => [])).filter((l) => l.status === "published").length : 0;
   // «Объявления» — только у риелторов; остальным показываем, как стать риелтором
   if (sp.tab === "realty" && !realtor) redirect(`/${lang}/realty/agents`);
+  // кабинет открыт внутри Telegram (кнопка меню бота) — показываем кнопку «В сторис»
+  const inTelegram = (await cookies()).get("nm_in_tg")?.value === "1";
   const tab = (["home", "orders", "profile", "reviews", "promo", "events", "articles", ...(realtor ? (["realty"] as const) : [])] as const).find((x) => x === sp.tab) ?? "home";
   const myEvents = tab === "events" ? await eventsOfMaster(m.id).catch(() => []) : [];
   const tabHref = (k: string) => `/${lang}/cabinet${k === "home" ? "" : `?tab=${k}`}`;
@@ -491,6 +496,16 @@ export default async function CabinetPage({ params, searchParams }: Props) {
       {tab === "articles" && <CabinetArticles m={m} lang={lang} edit={sp.edit} ok={sp.ok} err={sp.err} />}
       {tab === "promo" && (
         <div className="mt-4 space-y-4">
+          {inTelegram && m.status === "published" && (
+            <>
+              <Script src="https://telegram.org/js/telegram-web-app.js" strategy="afterInteractive" />
+              <TgStoryButton
+                media={`${SITE_URL}/api/card/${m.slug}?lang=${lang}&qr=1`}
+                text={`${m.name} — ${categoryLabel(m.category, lang)}. ${m.short ? `nomerok.ge/${m.short}` : `nomerok.ge/${lang}/master/${m.slug}`}`}
+                label={STORY_T[lang]}
+              />
+            </>
+          )}
           <ReferralEditor
             lang={lang}
             initial={refStatus?.offer ?? null}
@@ -530,3 +545,5 @@ export default async function CabinetPage({ params, searchParams }: Props) {
     </div>
   );
 }
+
+const STORY_T = { ru: "Выложить карточку в сторис Telegram", en: "Post your card to Telegram stories", ka: "ბარათის გაზიარება Telegram-ის სთორიში" } as const;
