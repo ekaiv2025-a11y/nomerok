@@ -31,6 +31,7 @@ const INTENT_HINT = { ru: "Похоже, вам нужен:", en: "Looks like yo
  * pageCat — каталог стоит на странице направления (/services/<cat>): оно выбрано сразу.
  * catPages — у каких направлений есть своя страница: чипы ведут на неё (отдельная страница с SEO-текстом), остальные фильтруют на месте.
  */
+const HERO_Q = { ru: (q: string) => `По запросу «${q}»`, en: (q: string) => `Results for “${q}”`, ka: (q: string) => `ძიება: „${q}“` } as const;
 const HERO_LIST = { ru: (w: string) => `Все специалисты ${w}`, en: (w: string) => `All specialists ${w}`, ka: (w: string) => `ყველა სპეციალისტი ${w}` } as const;
 
 export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages = [], hero = false }: { masters: PublicMaster[]; lang: Locale; city: CityScope; pageCat?: string; pageSub?: string; catPages?: string[]; /** над каталогом новая шапка главной: поиск, город и направления уже там */ hero?: boolean }) {
@@ -258,7 +259,7 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
     <section id="masters" className={`mx-auto max-w-6xl px-4 sm:px-6 ${hero ? "scroll-mt-20" : ""}`}>
       {hero && (
         <h2 className="pt-2 text-[22px] font-bold sm:text-[26px]">
-          {cat !== "all" ? `${categoryPlural(cat, lang)} ${cityIn(city, lang)}` : HERO_LIST[lang](cityIn(city, lang))}
+          {q.trim() ? HERO_Q[lang](q.trim()) : cat !== "all" ? `${categoryPlural(cat, lang)} ${cityIn(city, lang)}` : HERO_LIST[lang](cityIn(city, lang))}
         </h2>
       )}
       {/* В новой шапке поиск уже есть — здесь строка поиска появляется, когда запрос задан (чтобы уточнить или сбросить) */}

@@ -23,14 +23,15 @@ export type HeroCat = { id: string; label: string; count: number };
 const T = {
   ru: {
     who: "Кто нужен",
-    sub: "Мастера, репетиторы, врачи и другие специалисты. Выбираете по фото работ, ценам и отзывам — и пишете напрямую, без посредников.",
-    ph: "Что случилось? Например: течёт кран",
+    sub: "Мастера, репетиторы, врачи и другие специалисты: смотрите фото работ, цены и отзывы и пишете напрямую, без посредников.",
+    ph: "Например: течёт кран",
     go: "Найти",
     often: "Часто ищут",
     chips: ["Течёт кран", "Уборка квартиры", "Сборка мебели", "Чистка кондиционера", "Репетитор английского", "Маникюр", "Психолог", "Нотариус"],
     reqTitle: "Не хотите искать сами?",
     reqText: "Опишите задачу — её получат специалисты нужного направления, и свободные напишут вам сами.",
     reqBtn: "Разместить заявку",
+    reqShort: "Разместите заявку — свободные специалисты напишут сами",
     cats: "Направления",
     allCats: "Все направления",
     cityMenu: "Где ищем?",
@@ -38,13 +39,14 @@ const T = {
   en: {
     who: "Who do you need",
     sub: "Tradespeople, tutors, doctors and other specialists. Compare work photos, prices and reviews — and contact them directly, no middlemen.",
-    ph: "What's the problem? E.g. leaking tap",
+    ph: "E.g. leaking tap",
     go: "Search",
     often: "Popular",
     chips: ["Leaking tap", "Apartment cleaning", "Furniture assembly", "AC cleaning", "English tutor", "Manicure", "Psychologist", "Notary"],
     reqTitle: "Don't want to search?",
     reqText: "Describe the task — specialists in that field get it, and those who are free will message you.",
     reqBtn: "Post a request",
+    reqShort: "Post a request — free specialists will message you",
     cats: "Categories",
     allCats: "All categories",
     cityMenu: "Where?",
@@ -52,13 +54,14 @@ const T = {
   ka: {
     who: "ვინ გჭირდებათ",
     sub: "ხელოსნები, რეპეტიტორები, ექიმები და სხვა სპეციალისტები. აირჩიეთ ნამუშევრებით, ფასებითა და შეფასებებით — და დაუკავშირდით პირდაპირ.",
-    ph: "რა მოხდა? მაგ.: ონკანი ჟონავს",
+    ph: "მაგ.: ონკანი ჟონავს",
     go: "ძებნა",
     often: "ხშირად ეძებენ",
     chips: ["სანტექნიკოსი", "დალაგება", "ავეჯის აწყობა", "კონდიციონერი", "ინგლისურის რეპეტიტორი", "მანიკური", "ფსიქოლოგი", "ნოტარიუსი"],
     reqTitle: "არ გსურთ თავად ძებნა?",
     reqText: "აღწერეთ ამოცანა — მიიღებენ შესაბამისი სპეციალისტები და თავისუფლები თავად მოგწერენ.",
     reqBtn: "განაცხადის განთავსება",
+    reqShort: "განათავსეთ განაცხადი — თავისუფალი სპეციალისტები მოგწერენ",
     cats: "მიმართულებები",
     allCats: "ყველა მიმართულება",
     cityMenu: "სად ვეძებთ?",
@@ -103,8 +106,9 @@ export function HomeHero({ lang, city, cities, countLabel, cats, keep }: { lang:
     <section className="border-b border-line bg-cream">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 pb-8 pt-7 sm:px-6 sm:pb-10 sm:pt-12 lg:grid-cols-[1fr_300px] lg:gap-12">
         <div className="min-w-0">
-          <h1 className={`${manrope.className} text-[34px] font-extrabold leading-[1.04] tracking-[-0.03em] sm:text-[54px]`}>
+          <h1 className={`${manrope.className} text-[32px] font-extrabold leading-[1.04] tracking-[-0.03em] sm:text-[54px]`}>
             {t.who}{" "}
+            <span className="whitespace-nowrap">
             <span ref={menu} className="relative inline-block">
               <button
                 type="button"
@@ -135,7 +139,8 @@ export function HomeHero({ lang, city, cities, countLabel, cats, keep }: { lang:
                 </div>
               )}
             </span>
-            <span aria-hidden>?</span>
+            ?
+            </span>
           </h1>
           <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted sm:text-[17px]">{t.sub}</p>
 
@@ -181,7 +186,7 @@ export function HomeHero({ lang, city, cities, countLabel, cats, keep }: { lang:
           </p>
         </div>
 
-        <aside className="self-end rounded-2xl bg-brand p-5 text-white">
+        <aside className="hidden self-end rounded-2xl bg-brand p-5 text-white lg:block">
           <ClipboardList className="h-6 w-6 text-accent" aria-hidden />
           <p className="mt-3 text-[18px] font-bold leading-snug">{t.reqTitle}</p>
           <p className="mt-1.5 text-[14px] leading-relaxed text-[#cfe6da]">{t.reqText}</p>
@@ -192,7 +197,7 @@ export function HomeHero({ lang, city, cities, countLabel, cats, keep }: { lang:
       </div>
 
       {cats.length > 0 && (
-        <div className="mx-auto max-w-6xl px-4 pb-8 sm:px-6">
+        <div className="mx-auto max-w-6xl px-4 pb-4 sm:px-6 lg:pb-8">
           <h2 className="sr-only">{t.cats}</h2>
           <ul className="grid grid-cols-4 gap-2 lg:grid-cols-8">
             {cats.map((c) => (
@@ -225,6 +230,15 @@ export function HomeHero({ lang, city, cities, countLabel, cats, keep }: { lang:
           </ul>
         </div>
       )}
+      <div className="mx-auto max-w-6xl px-4 pb-6 lg:hidden">
+        <Link href={`/${lang}/request${city !== "all" ? `?city=${city}` : ""}`} className="flex items-center gap-3 rounded-2xl bg-brand px-4 py-3.5 text-white">
+          <ClipboardList className="h-6 w-6 shrink-0 text-accent" aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-bold leading-snug">{t.reqTitle}</span>
+            <span className="block text-[13px] leading-snug text-[#cfe6da]">{t.reqShort}</span>
+          </span>
+        </Link>
+      </div>
     </section>
   );
 }
