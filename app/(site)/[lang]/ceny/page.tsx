@@ -9,7 +9,7 @@ import { PriceDirectory, type PriceGroup } from "@/components/PriceDirectory";
 
 export const revalidate = 3600;
 
-const TITLE = "Цены на услуги в Батуми и Тбилиси (2026) — справочник NomerOk";
+const TITLE = "Цены на услуги в Батуми и Тбилиси (2026): справочник";
 const DESC = "Сколько стоят ремонт, уборка, сантехник, логопед, репетитор, нотариус, переводчик и другие услуги в Батуми и Тбилиси: цены из открытых прайсов с датой проверки.";
 
 export async function generateMetadata({ params }: LangParams): Promise<Metadata> {

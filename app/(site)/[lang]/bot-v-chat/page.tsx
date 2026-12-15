@@ -39,7 +39,7 @@ const T = {
 
 export async function generateMetadata({ params }: LangParams): Promise<Metadata> {
   const lang = await langOf(params);
-  return pageMeta(lang, "/bot-v-chat", `${T[lang].title} — NomerOk`, T[lang].desc);
+  return pageMeta(lang, "/bot-v-chat", T[lang].title, T[lang].desc);
 }
 
 export default async function BotForChat({ params }: LangParams) {

@@ -13,7 +13,7 @@ const T = {
 
 export async function generateMetadata({ params }: LangParams): Promise<Metadata> {
   const lang = await langOf(params);
-  return pageMeta(lang, "/napominaniya", `${T[lang].title} — NomerOk`, T[lang].desc);
+  return pageMeta(lang, "/napominaniya", T[lang].title, T[lang].desc);
 }
 
 export default async function RemindersPage({ params }: LangParams) {
