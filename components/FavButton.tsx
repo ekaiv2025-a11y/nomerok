@@ -21,7 +21,7 @@ export function writeFavs(list: string[]) {
 }
 
 /** Сердечко «В избранное». Хранится в браузере, без регистрации. */
-export function FavButton({ slug, lang, variant = "overlay" }: { slug: string; lang: Locale; variant?: "overlay" | "inline" }) {
+export function FavButton({ slug, lang, variant = "overlay" }: { slug: string; lang: Locale; variant?: "overlay" | "inline" | "block" }) {
   const t = SOCIAL[lang];
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -54,6 +54,12 @@ export function FavButton({ slug, lang, variant = "overlay" }: { slug: string; l
       />
     </svg>
   );
+  if (variant === "block")
+    return (
+      <button type="button" onClick={toggle} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-white text-[14px] font-semibold hover:bg-cream" aria-pressed={on}>
+        {heart} {on ? t.favRemove : t.favAdd}
+      </button>
+    );
   if (variant === "inline")
     return (
       <button type="button" onClick={toggle} className="btn-ghost h-10 px-4 text-[14px]" aria-pressed={on}>

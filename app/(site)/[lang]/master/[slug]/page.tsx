@@ -32,7 +32,7 @@ import { cityIn, cityLabel } from "@/lib/cities";
 import { ContactReveal } from "@/components/ContactReveal";
 import { StickyContactBar } from "@/components/StickyContactBar";
 import { ViewTracker } from "@/components/ViewTracker";
-import { ShareButtons } from "@/components/ShareButtons";
+import { ProfileShare } from "@/components/ProfileShare";
 import { DemoBadge, MasterCard, PL, VerifiedBadge, priceText } from "@/components/MasterCard";
 import { RatingLine, Stars } from "@/components/Stars";
 import { formatDay } from "@/lib/availability";
@@ -95,6 +95,39 @@ export default async function MasterPage({ params, searchParams }: Props) {
   const docs = m.docs_verified ? await publicDocuments((await adminGetMaster(m.id).catch(() => null))?.documents) : [];
   const bot = m.demo ? null : await botUsername();
   const dateFmt = new Intl.DateTimeFormat(lang === "ka" ? "ka-GE" : lang === "en" ? "en-GB" : "ru-RU", { day: "numeric", month: "long", year: "numeric" });
+  const reviewBody = (r: (typeof reviews)[number], i: number) => (
+                      <>
+                        <div className="flex items-start gap-3">
+                          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[15px] font-bold ${AVA[i % AVA.length]}`} aria-hidden>
+                            {(r.author_name.trim().match(/[\p{L}\d]/u)?.[0] ?? "★").toUpperCase()}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                              <span className="font-semibold">{r.author_name}</span>
+                              <span className="text-[12.5px] text-muted">{dateFmt.format(new Date(r.created_at))}</span>
+                            </div>
+                            <Stars value={r.rating} size={13} className="mt-0.5" />
+                          </div>
+                        </div>
+                        <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-[#3a3935] sm:pl-12">{r.text}</p>
+                        {r.photos.length > 0 && (
+                          <div className="mt-3 flex flex-wrap gap-2 sm:pl-12">
+                            {r.photos.map((p) => (
+                              <a key={p} href={p} target="_blank" rel="noopener noreferrer">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={p} alt="" loading="lazy" className="h-20 w-20 rounded-xl bg-cream object-cover hover:opacity-90" />
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                        {r.reply && (
+                          <div className="mt-3 rounded-xl border-l-4 border-brand bg-brand-soft/60 px-3 py-2 sm:ml-12">
+                            <p className="text-[13px] font-semibold text-brand-dark">{rv.reply}</p>
+                            <p className="mt-0.5 whitespace-pre-line text-[14px] leading-relaxed text-[#3a3935]">{r.reply}</p>
+                          </div>
+                        )}
+                      </>
+  );
   const cat = categoryLabel(m.category, lang);
   const events = m.demo ? [] : (await eventsOfMaster(m.id, true).catch(() => [])).slice(0, 4);
   // У риелторов и агентств — их объекты (опубликованные объявления)
@@ -252,11 +285,15 @@ export default async function MasterPage({ params, searchParams }: Props) {
                     </p>
                   )}
                   <ContactReveal masterId={m.id} slug={m.slug} lang={lang} />
-                  {!m.imported && (
-                    <a href={`/api/tg-start?p=sv_${m.id.replace(/-/g, "")}`} target="_blank" rel="noopener" className="mt-2 flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#229ED9]/40 bg-[#eef8fd] text-[14px] font-semibold text-[#14608a] hover:border-[#229ED9]">
+                  <div className="mt-2 space-y-2">
+                    <a href={`/api/tg-start?p=sv_${m.id.replace(/-/g, "")}`} target="_blank" rel="noopener" className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#eef8fd] text-[14px] font-semibold text-[#14608a] hover:bg-[#e2f2fb]">
                       📲 {SAVE_TG[lang]}
                     </a>
-                  )}
+                    <div className="flex gap-2">
+                      <FavButton slug={m.slug} lang={lang} variant="block" />
+                      <ProfileShare url={url} text={t.shareText(m.name, cat)} lang={lang} />
+                    </div>
+                  </div>
                   <StickyContactBar contactsLabel={t.stickyContacts} writeLabel={t.stickyWrite} writeHref={href(lang, `/master/${m.slug}/message`)} />
                 </>
               )}
@@ -471,57 +508,48 @@ export default async function MasterPage({ params, searchParams }: Props) {
 
           {!m.demo && (
             <section id="reviews" className="mt-10 scroll-mt-24">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-[18px] font-bold">
-                  {rv.title}
-                  {reviews.length > 0 && <span className="ml-2 font-normal text-muted">{reviews.length}</span>}
-                </h2>
-                {m.rating != null && m.reviews > 0 && <RatingLine rating={m.rating} count={m.reviews} label={rv.count(m.reviews)} />}
+              <h2 className="text-[18px] font-bold">{rv.title}</h2>
+              <div className="mt-3 flex flex-col gap-4 rounded-2xl bg-cream p-4 sm:flex-row sm:items-center">
+                {reviews.length > 0 ? (
+                  <div className="flex items-center gap-3">
+                    <span className="text-[40px] font-extrabold leading-none tracking-tight">{avg.toFixed(1)}</span>
+                    <span>
+                      <Stars value={Math.round(avg)} size={16} />
+                      <span className="mt-1 block text-[13px] text-muted">{rv.count(reviews.length)}</span>
+                    </span>
+                  </div>
+                ) : (
+                  <p className="text-[14px] leading-relaxed text-muted">{rv.none}</p>
+                )}
+                {bot && (
+                  <div className="flex flex-1 flex-col gap-1.5 sm:items-end">
+                    <a href={`https://t.me/${bot}?start=rv_${m.id}`} target="_blank" rel="noopener noreferrer" className="btn h-10 gap-2 bg-[#229ED9] px-4 text-[14px] text-white hover:bg-[#1c89bd]">
+                      ⭐ {rv.leave}
+                    </a>
+                    <span className="text-[12px] text-muted sm:text-right">{REVIEW_NOTE[lang]}</span>
+                  </div>
+                )}
               </div>
-              {reviews.length === 0 ? (
-                <p className="mt-3 rounded-xl bg-cream p-4 text-[14px] leading-relaxed text-muted">{rv.none}</p>
-              ) : (
-                <ul className="mt-4 space-y-4">
-                  {reviews.map((r) => (
-                    <li key={r.id} className="rounded-2xl border border-line p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold">{r.author_name}</span>
-                        <span className="text-[13px] text-muted">{dateFmt.format(new Date(r.created_at))}</span>
-                      </div>
-                      <Stars value={r.rating} size={15} className="mt-1" />
-                      <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-[#3a3935]">{r.text}</p>
-                      {r.photos.length > 0 && (
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          {r.photos.map((p) => (
-                            <a key={p} href={p} target="_blank" rel="noopener noreferrer">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={p} alt="" loading="lazy" className="h-24 w-24 rounded-xl bg-cream object-cover hover:opacity-90" />
-                            </a>
-                          ))}
-                        </div>
-                      )}
-                      {r.reply && (
-                        <div className="mt-3 rounded-xl bg-cream p-3">
-                          <p className="text-[13px] font-semibold">{rv.reply}</p>
-                          <p className="mt-1 whitespace-pre-line text-[14px] leading-relaxed text-[#3a3935]">{r.reply}</p>
-                        </div>
-                      )}
+              {reviews.length > 0 && (
+                <ul className="mt-2 divide-y divide-line">
+                  {reviews.slice(0, 5).map((r, i) => (
+                    <li key={r.id} className="py-4">
+                      {reviewBody(r, i)}
                     </li>
                   ))}
                 </ul>
               )}
-              {bot && (
-                <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-line p-4 sm:flex-row sm:items-center">
-                  <p className="flex-1 text-[14px] leading-relaxed text-muted">{rv.leaveHint}</p>
-                  <a
-                    href={`https://t.me/${bot}?start=rv_${m.id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn h-11 shrink-0 gap-2 bg-[#229ED9] px-5 text-white hover:bg-[#1c89bd]"
-                  >
-                    ⭐ {rv.leave}
-                  </a>
-                </div>
+              {reviews.length > 5 && (
+                <details className="group mt-1">
+                  <summary className="cursor-pointer list-none text-[14px] font-semibold text-brand hover:underline group-open:hidden">{MORE_REVIEWS[lang](reviews.length)}</summary>
+                  <ul className="divide-y divide-line">
+                    {reviews.slice(5).map((r, i) => (
+                      <li key={r.id} className="py-4">
+                        {reviewBody(r, i + 5)}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               )}
             </section>
           )}
@@ -546,18 +574,10 @@ export default async function MasterPage({ params, searchParams }: Props) {
               card={`/api/card/${m.slug}?s=${m.photo_url ? "photo" : "green"}&lang=${lang}&dl=1`}
             />
           )}
-          <section className="mt-8">
-            <h2 className="text-[18px] font-bold">{t.share}</h2>
-            <p className="mt-1 text-[14px] text-muted">{t.shareHint}</p>
-            <div className="mt-3 flex flex-wrap items-start gap-2">
-              {!m.demo && <FavButton slug={m.slug} lang={lang} variant="inline" />}
-              <ShareButtons url={url} text={t.shareText(m.name, cat)} lang={lang} />
-            </div>
-          </section>
           {!m.demo && (
-            <p className="mt-4 text-[13px]">
-              <Link href={href(lang, `/complaint?m=${m.slug}`)} className="text-muted underline hover:text-danger">
-                ⚠️ {d.complaint.link}
+            <p className="mt-8 text-[12.5px]">
+              <Link href={href(lang, `/complaint?m=${m.slug}`)} className="text-muted underline decoration-line underline-offset-2 hover:text-danger">
+                {d.complaint.link}
               </Link>
             </p>
           )}
@@ -680,5 +700,10 @@ const WORKED_T = {
   en: { title: "Worked in these complexes", hint: "From NomerOk requests where the client confirmed they hired this specialist." },
   ka: { title: "მუშაობდა კომპლექსებში", hint: "NomerOk-ის განაცხადებიდან, სადაც კლიენტმა დაადასტურა, რომ ამ სპეციალისტთან შეთანხმდა." },
 } as const;
+
+const REVIEW_NOTE = { ru: "Отзыв подтверждается через Telegram — накрутить нельзя", en: "Reviews are confirmed via Telegram", ka: "შეფასება დასტურდება Telegram-ით" } as const;
+const MORE_REVIEWS = { ru: (n: number) => `Показать все отзывы (${n})`, en: (n: number) => `Show all reviews (${n})`, ka: (n: number) => `ყველა შეფასება (${n})` } as const;
+// мягкие цвета для кружков с первой буквой имени в отзывах
+const AVA = ["bg-brand-soft text-brand-dark", "bg-[#fdf1d8] text-[#8a5a00]", "bg-[#e8eefc] text-[#2d4a9a]", "bg-[#fbe7ea] text-[#9a2d40]", "bg-[#ece7fb] text-[#4d2d9a]"];
 
 const SAVE_TG = { ru: "Сохранить контакты в Telegram", en: "Save contacts to Telegram", ka: "კონტაქტების შენახვა Telegram-ში" } as const;
