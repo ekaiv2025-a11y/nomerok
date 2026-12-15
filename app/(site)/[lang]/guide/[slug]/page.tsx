@@ -11,6 +11,7 @@ import { ArticleComments } from "@/components/ArticleComments";
 import { ArticleShare } from "@/components/ArticleShare";
 import { GuideSidebar } from "@/components/GuideSidebar";
 import { publishedComments } from "@/lib/comments-db";
+import { adminGetMaster } from "@/lib/db";
 import { articleViews } from "@/lib/article-views";
 import { posStyle } from "@/lib/photo-pos";
 import { PlaceCard } from "@/components/PlaceCard";
@@ -44,6 +45,9 @@ export default async function ArticlePage({ params }: Props) {
   if (!a) notFound();
   const ARTICLES = await journalArticles();
   const views = (await articleViews([a.slug]).catch(() => ({}) as Record<string, number>))[a.slug] ?? 0;
+  // статья от специалиста — показываем автора, если его анкета опубликована
+  const am = a.authorId ? await adminGetMaster(a.authorId).catch(() => null) : null;
+  const author = am && am.status === "published" && !am.archived_at ? am : null;
   const comments = (await publishedComments(a.slug).catch(() => [])).map((c) => ({ id: c.id, author_name: c.author_name, text: c.text, reply: c.reply, created_at: c.created_at }));
   const refs = a.body.flatMap((b) => ("places" in b ? b.places : []));
   const placeList = refs.length ? await placesByRefs(refs) : [];
@@ -63,7 +67,7 @@ export default async function ArticlePage({ params }: Props) {
   const cityGuide = cityOk ? ARTICLES.find((x) => x.slug === `mastera-i-byt-${cityOk}` && x.slug !== a.slug) : null;
   const rub = RUBRICS[a.rubric ?? "home"];
   const ld = [
-    { "@context": "https://schema.org", "@type": "Article", headline: a.h1, description: a.description, datePublished: a.date, inLanguage: "ru", mainEntityOfPage: `${SITE_URL}/ru/guide/${a.slug}`, dateModified: a.date, author: { "@type": "Organization", name: "Редакция NomerOk" }, publisher: { "@type": "Organization", name: "NomerOk.ge" } },
+    { "@context": "https://schema.org", "@type": "Article", headline: a.h1, description: a.description, datePublished: a.date, inLanguage: "ru", mainEntityOfPage: `${SITE_URL}/ru/guide/${a.slug}`, dateModified: a.date, author: author ? { "@type": "Person", name: author.name, url: `${SITE_URL}/ru/master/${author.slug}` } : { "@type": "Organization", name: "Редакция NomerOk" }, publisher: { "@type": "Organization", name: "NomerOk.ge" } },
     ...(a.faq?.length ? [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: a.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }] : []),
   ];
   return (
@@ -84,7 +88,14 @@ export default async function ArticlePage({ params }: Props) {
         {a.emoji} {a.h1}
       </h1>
       <p className="mt-2 text-[13px] text-muted">
-        Редакция NomerOk · {formatArticleDate(a.date)} · {readingMinutes(a)} мин чтения{views > 0 ? ` · 👁 ${views}` : ""}
+        {author ? (
+          <Link href={`/ru/master/${author.slug}`} className="font-medium text-ink hover:text-brand">
+            ✍️ {author.name}, {categoryLabel(author.category, "ru").toLowerCase()}
+          </Link>
+        ) : (
+          "Редакция NomerOk"
+        )}{" "}
+        · {formatArticleDate(a.date)} · {readingMinutes(a)} мин чтения{views > 0 ? ` · 👁 ${views}` : ""}
       </p>
       <div className="mt-3">
         <ArticleShare url={`${SITE_URL}/ru/guide/${a.slug}`} title={a.h1} compact />
@@ -351,6 +362,29 @@ export default async function ArticlePage({ params }: Props) {
             </a>
           </p>
         )
+      )}
+
+      {author && (
+        <section className="mt-8 flex flex-col gap-4 rounded-2xl border border-line bg-cream p-5 sm:flex-row sm:items-center">
+          {author.photo_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={author.photo_url} alt="" className="h-16 w-16 shrink-0 rounded-full object-cover" />
+          ) : (
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[26px]">✍️</span>
+          )}
+          <div className="min-w-0 grow">
+            <p className="text-[12px] font-semibold uppercase tracking-wide text-muted">Автор статьи</p>
+            <p className="text-[17px] font-bold">{author.name}</p>
+            <p className="text-[14px] text-muted">
+              {categoryLabel(author.category, "ru")}
+              {isCity(author.city) ? ` · ${cityLabel(author.city, "ru")}` : ""}
+            </p>
+            <p className="mt-1 text-[12.5px] text-muted">Статья написана специалистом и проверена редакцией NomerOk. Мнение автора может не совпадать с мнением редакции.</p>
+          </div>
+          <Link href={`/ru/master/${author.slug}`} className="btn-primary h-11 shrink-0 px-5 text-[14px]">
+            Анкета и контакты
+          </Link>
+        </section>
       )}
 
       <div className="mt-8 rounded-2xl border border-line bg-white p-4">

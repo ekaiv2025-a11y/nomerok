@@ -21,7 +21,11 @@ export type Post = {
   source_name: string | null;
   source_url: string | null;
   cats: string[];
-  status: "draft" | "published";
+  status: "draft" | "published" | "pending" | "rejected";
+  /** статья от специалиста (кабинет) — id анкеты автора */
+  author_master_id?: string | null;
+  /** почему отклонена — видит автор в кабинете */
+  reject_reason?: string | null;
   published_at: string | null;
   created_at: string;
   updated_at: string;
@@ -116,6 +120,7 @@ export function postToArticle(p: Post): Article {
     // в галерею в конце — только фото, которые не вставлены в текст через @фото
     photos: (p.cover_url ? (p.photos ?? []) : (p.photos ?? []).slice(1)).filter((u) => !p.body.includes(u.split("#")[0])),
     source: p.source_url ? { name: p.source_name || new URL(p.source_url).hostname, url: p.source_url } : null,
+    authorId: p.author_master_id ?? null,
   };
 }
 
@@ -135,6 +140,11 @@ export async function adminListPosts(): Promise<Post[]> {
 
 export async function publishedPosts(): Promise<Post[]> {
   return (await all().catch(() => [])).filter((p) => p.status === "published");
+}
+
+/** Статьи одного специалиста (для кабинета). */
+export async function postsByAuthor(masterId: string): Promise<Post[]> {
+  return (await all().catch(() => [])).filter((p) => p.author_master_id === masterId);
 }
 
 export async function getPost(id: string): Promise<Post | null> {

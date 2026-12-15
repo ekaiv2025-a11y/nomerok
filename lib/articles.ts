@@ -67,6 +67,8 @@ export const RUBRICS = {
   build: { label: "Новостройки", emoji: "🏗️", bg: "from-[#eef0f3] to-[#d6dde8]" },
 } as const;
 export type Rubric = keyof typeof RUBRICS;
+/** Рубрики, в которые специалист может предложить свою статью из кабинета. */
+export const AUTHOR_RUBRICS = ["home", "life", "family", "health", "pros", "picks", "travel"] as const satisfies readonly Rubric[];
 
 export type Article = {
   slug: string;
@@ -93,6 +95,8 @@ export type Article = {
   faq?: { q: string; a: string }[];
   /** уточнения раздела (lib/subcats), на чьих страницах показывать статью: barber, hair… */
   subs?: string[];
+  /** статья от специалиста: id анкеты автора (записи из кабинета) */
+  authorId?: string | null;
 };
 
 const FIRST: Article[] = [

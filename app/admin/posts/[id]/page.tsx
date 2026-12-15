@@ -5,7 +5,8 @@ import { getPost, parsePostBody } from "@/lib/posts-db";
 import { RUBRICS, type Rubric } from "@/lib/articles";
 import { CATEGORIES } from "@/lib/categories";
 import { ConfirmButton } from "@/components/ConfirmButton";
-import { deletePostAction, savePostAction } from "../actions";
+import { deletePostAction, rejectPostAction, savePostAction } from "../actions";
+import { adminGetMaster } from "@/lib/db";
 import { AdminPostPhotos } from "@/components/AdminPostPhotos";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,7 @@ export default async function EditPost({ params, searchParams }: { params: Promi
   const p = id === "new" ? null : await getPost(id);
   if (id !== "new" && !p) notFound();
   const blocks = p ? parsePostBody(p.body) : [];
+  const author = p?.author_master_id ? await adminGetMaster(p.author_master_id).catch(() => null) : null;
   const label = "block text-[13px] font-semibold";
   return (
     <div className="mx-auto max-w-3xl">
@@ -40,6 +42,28 @@ export default async function EditPost({ params, searchParams }: { params: Promi
       )}
       {sp.ok === "draft" && <p className="mt-3 rounded-xl bg-white p-3 text-[14px] font-semibold">✓ Черновик сохранён — на сайте его не видно</p>}
       {sp.err && <p className="mt-3 rounded-xl bg-white p-3 text-[14px] font-semibold text-danger">⚠️ {sp.err}</p>}
+      {sp.ok === "rejected" && <p className="mt-3 rounded-xl bg-white p-3 text-[14px] font-semibold">✓ Статья отклонена, автору сообщили причину</p>}
+      {p?.author_master_id && (
+        <div className="mt-3 rounded-2xl bg-white p-4 text-[14px]">
+          <p>
+            ✍️ <b>Статья специалиста</b>
+            {author ? (
+              <>
+                {" "}— <a href={`/ru/master/${author.slug}`} target="_blank" className="text-brand underline">{author.name}</a>
+              </>
+            ) : null}
+            . Статус: <b>{p.status === "pending" ? "на проверке" : p.status === "rejected" ? "отклонена" : p.status === "published" ? "опубликована" : "черновик"}</b>
+          </p>
+          <p className="mt-1 text-[13px] text-muted">Можно поправить текст ниже и нажать «Опубликовать» — автору придёт сообщение. Или отклонить с причиной.</p>
+          {p.status !== "published" && (
+            <form action={rejectPostAction} className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <input type="hidden" name="id" value={p.id} />
+              <input name="reason" defaultValue={p.reject_reason ?? ""} placeholder="Причина для автора: что исправить" className="field min-w-0 grow" />
+              <button className="btn-ghost h-10 shrink-0 px-4 text-[13px] text-danger">🗑 Отклонить</button>
+            </form>
+          )}
+        </div>
+      )}
 
       <form action={savePostAction} className="mt-4 space-y-4 rounded-2xl bg-white p-5 text-[14px]">
         {p && <input type="hidden" name="id" value={p.id} />}

@@ -11,6 +11,7 @@ import { portfolioLimit, portfolioSections } from "@/lib/portfolio";
 import { subcatsOf } from "@/lib/subcats";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CabinetArticles } from "@/components/CabinetArticles";
 import { redirect } from "next/navigation";
 import { adminGetMaster, touchActive } from "@/lib/db";
 import { UnarchiveButton } from "@/components/UnarchiveButton";
@@ -40,9 +41,9 @@ const DEL_T = {
   ka: { title: "ანკეტა წაშლილია", text: (d: string) => `კლიენტები ვერ ხედავენ, განაცხადები არ მოდის. ${d}-მდე შეგიძლიათ აღადგინოთ ფოტოებითა და შეფასებებით, შემდეგ სამუდამოდ წაიშლება.`, btn: "ანკეტის აღდგენა" },
 } as const;
 const CAB_TABS = {
-  ru: [["home", "🏠 Главная"], ["orders", "📩 Заявки"], ["profile", "✏️ Анкета"], ["reviews", "⭐ Отзывы"], ["promo", "🚀 Продвижение"], ["events", "🎟 Мероприятия"]],
-  en: [["home", "🏠 Home"], ["orders", "📩 Requests"], ["profile", "✏️ Profile"], ["reviews", "⭐ Reviews"], ["promo", "🚀 Promotion"], ["events", "🎟 Events"]],
-  ka: [["home", "🏠 მთავარი"], ["orders", "📩 მოთხოვნები"], ["profile", "✏️ ანკეტა"], ["reviews", "⭐ შეფასებები"], ["promo", "🚀 პოპულარიზაცია"], ["events", "🎟 ღონისძიებები"]],
+  ru: [["home", "🏠 Главная"], ["orders", "📩 Заявки"], ["profile", "✏️ Анкета"], ["reviews", "⭐ Отзывы"], ["promo", "🚀 Продвижение"], ["events", "🎟 Мероприятия"], ["articles", "✍️ Статьи"]],
+  en: [["home", "🏠 Home"], ["orders", "📩 Requests"], ["profile", "✏️ Profile"], ["reviews", "⭐ Reviews"], ["promo", "🚀 Promotion"], ["events", "🎟 Events"], ["articles", "✍️ Articles"]],
+  ka: [["home", "🏠 მთავარი"], ["orders", "📩 მოთხოვნები"], ["profile", "✏️ ანკეტა"], ["reviews", "⭐ შეფასებები"], ["promo", "🚀 პოპულარიზაცია"], ["events", "🎟 ღონისძიებები"], ["articles", "✍️ სტატიები"]],
 } as const;
 
 const REALTY_TAB = { ru: "🏠 Объекты", en: "🏠 Listings", ka: "🏠 ობიექტები" } as const;
@@ -110,7 +111,7 @@ export async function generateMetadata({ params }: LangParams): Promise<Metadata
   return { title: getDict(lang).cabinet.title, robots: { index: false } };
 }
 
-type Props = LangParams & { searchParams: Promise<{ expired?: string; linked?: string; tab?: string; orgq?: string; org?: string; orgmsg?: string; edit?: string; new?: string; saved?: string; tpl?: string }> };
+type Props = LangParams & { searchParams: Promise<{ expired?: string; linked?: string; tab?: string; orgq?: string; org?: string; orgmsg?: string; edit?: string; new?: string; saved?: string; tpl?: string; ok?: string; err?: string }> };
 
 export default async function CabinetPage({ params, searchParams }: Props) {
   const lang = await langOf(params);
@@ -212,7 +213,7 @@ export default async function CabinetPage({ params, searchParams }: Props) {
   const liveObjects = realtor ? (await listingsOf(m.id).catch(() => [])).filter((l) => l.status === "published").length : 0;
   // «Объявления» — только у риелторов; остальным показываем, как стать риелтором
   if (sp.tab === "realty" && !realtor) redirect(`/${lang}/realty/agents`);
-  const tab = (["home", "orders", "profile", "reviews", "promo", "events", ...(realtor ? (["realty"] as const) : [])] as const).find((x) => x === sp.tab) ?? "home";
+  const tab = (["home", "orders", "profile", "reviews", "promo", "events", "articles", ...(realtor ? (["realty"] as const) : [])] as const).find((x) => x === sp.tab) ?? "home";
   const myEvents = tab === "events" ? await eventsOfMaster(m.id).catch(() => []) : [];
   const tabHref = (k: string) => `/${lang}/cabinet${k === "home" ? "" : `?tab=${k}`}`;
   const TABS: readonly (readonly [string, string])[] = realtor ? [CAB_TABS[lang][0], CAB_TABS[lang][1], ["realty", REALTY_TAB[lang]], ...CAB_TABS[lang].slice(2)] : CAB_TABS[lang];
@@ -487,6 +488,7 @@ export default async function CabinetPage({ params, searchParams }: Props) {
           <EventAddForm lang={lang} asMaster />
         </div>
       )}
+      {tab === "articles" && <CabinetArticles m={m} lang={lang} edit={sp.edit} ok={sp.ok} err={sp.err} />}
       {tab === "promo" && (
         <div className="mt-4 space-y-4">
           <ReferralEditor

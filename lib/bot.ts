@@ -920,6 +920,36 @@ async function onListingModerate(cb: TgCallback, act: string, id: string) {
   return answer("Опубликовано на сайте, автору сообщили");
 }
 
+/** Админ: «✅ Опубликовать» / «🗑 Отклонить» у статьи специалиста из кабинета. */
+async function onPostModerate(cb: TgCallback, act: string, id: string) {
+  const answer = (text: string) => tg("answerCallbackQuery", { callback_query_id: cb.id, text, show_alert: true });
+  const chat = telegramChatId();
+  if (!chat || (String(cb.message?.chat.id) !== chat && String(cb.from.id) !== chat)) return answer("Это может сделать только администратор");
+  const { getPost, savePost } = await import("./posts-db");
+  const { tellAuthor } = await import("./post-moderation");
+  const p = await getPost(id).catch(() => null);
+  if (!p) return answer("Статья не найдена — возможно, её удалили");
+  const m = p.author_master_id ? await adminGetMaster(p.author_master_id).catch(() => null) : null;
+  const msgId = (cb.message as { message_id?: number } | undefined)?.message_id;
+  const done = async (label: string) => {
+    if (cb.message && msgId) await tg("editMessageReplyMarkup", { chat_id: cb.message.chat.id, message_id: msgId, reply_markup: { inline_keyboard: [[{ text: label, callback_data: "noop" }]] } }).catch(() => null);
+  };
+  if (act === "pr") {
+    const saved = await savePost({ ...p, status: "rejected", reject_reason: p.reject_reason || "Статья не подошла для журнала. Можно исправить текст и отправить снова." });
+    await tellAuthor(saved, m, false);
+    await done("🗑 Отклонена — автору сообщили");
+    return answer("Отклонено. Чтобы написать автору свою причину, откройте статью в админке");
+  }
+  if (p.status === "published") {
+    await done("✅ Уже опубликована");
+    return answer("Уже опубликована");
+  }
+  const saved = await savePost({ ...p, status: "published", reject_reason: null });
+  await tellAuthor(saved, m, true);
+  await done("✅ Опубликована");
+  return answer("Статья опубликована, автору сообщили");
+}
+
 /** Админ: «✅ Опубликовать» / «🗑 Отклонить» под комментарием к статье. */
 async function onCommentModerate(cb: TgCallback, act: string, id: string) {
   const answer = (text: string) => tg("answerCallbackQuery", { callback_query_id: cb.id, text, show_alert: true });
@@ -1570,6 +1600,7 @@ export async function handleUpdate(u: TgUpdate): Promise<void> {
     if (data.startsWith("lp:") || data.startsWith("lr:")) return void (await onListingModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
     if (data.startsWith("dp:") || data.startsWith("dr:")) return void (await onDevModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
     if (data.startsWith("cp:") || data.startsWith("cr:")) return void (await onCommentModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
+    if (data.startsWith("pp:") || data.startsWith("pr:")) return void (await onPostModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
     if (data.startsWith("alx:")) {
       const cb = u.callback_query;
       const { activeAlerts, updateAlert } = await import("./realty-extras-db");

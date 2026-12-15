@@ -55,9 +55,31 @@ export async function savePostAction(fd: FormData) {
   } catch (e) {
     redirect(`${back}?err=${encodeURIComponent(e instanceof Error ? e.message : "Не удалось сохранить")}`);
   }
+  // статья специалиста впервые опубликована — сообщаем автору
+  if (saved.author_master_id && status === "published" && prev?.status !== "published") {
+    const { adminGetMaster } = await import("@/lib/db");
+    const { tellAuthor } = await import("@/lib/post-moderation");
+    await tellAuthor(saved, await adminGetMaster(saved.author_master_id).catch(() => null), true).catch(() => null);
+  }
   revalidatePath("/ru/guide");
   revalidatePath(`/ru/guide/${saved.slug}`);
   redirect(`/admin/posts/${saved.id}?ok=${status === "published" ? "pub" : "draft"}`);
+}
+
+/** Отклонить статью специалиста с причиной — автор увидит её в кабинете и получит в Telegram. */
+export async function rejectPostAction(fd: FormData) {
+  await requireAdmin();
+  const p = await getPost(String(fd.get("id")));
+  if (!p) redirect("/admin/posts");
+  const reason = String(fd.get("reason") ?? "").trim().slice(0, 600) || "Статья не подошла для журнала. Можно исправить текст и отправить снова.";
+  const saved = await savePost({ ...p, status: "rejected", reject_reason: reason });
+  if (saved.author_master_id) {
+    const { adminGetMaster } = await import("@/lib/db");
+    const { tellAuthor } = await import("@/lib/post-moderation");
+    await tellAuthor(saved, await adminGetMaster(saved.author_master_id).catch(() => null), false).catch(() => null);
+  }
+  revalidatePath("/ru/guide");
+  redirect(`/admin/posts/${p.id}?ok=rejected`);
 }
 
 export async function deletePostAction(fd: FormData) {
