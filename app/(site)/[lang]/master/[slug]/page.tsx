@@ -108,8 +108,48 @@ export default async function MasterPage({ params, searchParams }: Props) {
   const similar = others.filter((x) => x.category === m.category).slice(0, 8);
   const sameCount = similar.length;
 
+  // Разметка schema.org: поисковики и ИИ-ответы понимают, кто это, где работает, что делает и какие отзывы.
+  // Телефон в разметку не кладём — он открывается кнопкой «Показать контакты».
+  const avg = reviews.length ? Math.round((reviews.reduce((a, r) => a + r.rating, 0) / reviews.length) * 10) / 10 : 0;
+  const ld = m.demo
+    ? []
+    : [
+        {
+          "@context": "https://schema.org",
+          "@type": "ProfessionalService",
+          name: m.name,
+          url,
+          ...(m.photo_url ? { image: m.photo_url } : {}),
+          description: (m.about || services.join(", ")).replace(/\s+/g, " ").slice(0, 300),
+          areaServed: { "@type": "City", name: cityLabel(m.city, lang) },
+          ...(m.place_address ? { address: { "@type": "PostalAddress", streetAddress: m.place_address, addressLocality: cityLabel(m.city, lang), addressCountry: "GE" } } : {}),
+          ...(m.place_lat != null && m.place_lng != null ? { geo: { "@type": "GeoCoordinates", latitude: m.place_lat, longitude: m.place_lng } } : {}),
+          ...(m.languages.length ? { knowsLanguage: m.languages } : {}),
+          ...(m.price_from != null ? { priceRange: `от ${m.price_from} ₾`, currenciesAccepted: "GEL" } : {}),
+          ...(services.length
+            ? { hasOfferCatalog: { "@type": "OfferCatalog", name: cat, itemListElement: services.slice(0, 12).map((x) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: x.replace(/^[-•·*]\s*/, "").slice(0, 120) } })) } }
+            : {}),
+          ...(reviews.length
+            ? {
+                aggregateRating: { "@type": "AggregateRating", ratingValue: avg, reviewCount: reviews.length, bestRating: 5, worstRating: 1 },
+                review: reviews.slice(0, 5).map((r) => ({ "@type": "Review", author: { "@type": "Person", name: r.author_name }, datePublished: r.created_at.slice(0, 10), reviewBody: r.text.slice(0, 500), reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5 } })),
+              }
+            : {}),
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: SITE_NAME, item: `${SITE_URL}/${lang}` },
+            ...(seoCategoryIds().includes(m.category) ? [{ "@type": "ListItem", position: 2, name: cat, item: `${SITE_URL}/${lang}/services/${m.category}` }] : []),
+            { "@type": "ListItem", position: seoCategoryIds().includes(m.category) ? 3 : 2, name: m.name, item: url },
+          ],
+        },
+      ];
+
   return (
     <div className="mx-auto max-w-5xl px-4 pb-24 pt-5 sm:px-6 sm:pt-8 lg:pb-8">
+      {ld.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />}
       <Link href={href(lang)} className="inline-flex h-10 items-center rounded-full border border-line bg-white px-4 text-[15px] font-semibold text-ink shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:bg-cream">
         {t.back}
       </Link>
