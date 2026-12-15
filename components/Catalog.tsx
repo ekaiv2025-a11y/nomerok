@@ -31,6 +31,7 @@ const INTENT_HINT = { ru: "Похоже, вам нужен:", en: "Looks like yo
  * pageCat — каталог стоит на странице направления (/services/<cat>): оно выбрано сразу.
  * catPages — у каких направлений есть своя страница: чипы ведут на неё (отдельная страница с SEO-текстом), остальные фильтруют на месте.
  */
+const IN_CAT_PH = { ru: "Имя, услуга или район", en: "Name, service or area", ka: "სახელი, მომსახურება ან უბანი" } as const;
 const HERO_Q = { ru: (q: string) => `По запросу «${q}»`, en: (q: string) => `Results for “${q}”`, ka: (q: string) => `ძიება: „${q}“` } as const;
 const HERO_LIST = { ru: (w: string) => `Все специалисты ${w}`, en: (w: string) => `All specialists ${w}`, ka: (w: string) => `ყველა სპეციალისტი ${w}` } as const;
 
@@ -51,11 +52,12 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
       .sort((a, b) => b.k - a.k)
       .map((x) => x.m);
   }, [all, city, mix]);
+  const inPageCat = (m: PublicMaster) => !pageCat || m.category === pageCat || (m.extra_categories ?? []).includes(pageCat);
   const cityCounts = useMemo(() => {
     const c: Record<string, number> = {};
-    for (const m of all) c[m.city ?? "batumi"] = (c[m.city ?? "batumi"] ?? 0) + 1;
+    for (const m of all) if (inPageCat(m)) c[m.city ?? "batumi"] = (c[m.city ?? "batumi"] ?? 0) + 1;
     return c;
-  }, [all]);
+  }, [all, pageCat]); // eslint-disable-line react-hooks/exhaustive-deps
   const cities = CITIES.filter((c) => c.id === "batumi" || c.id === city || cityCounts[c.id]);
   // На главной можно выбрать всю Грузию (без ?city=); на страницах направлений — только город (без ?city= — Батуми)
   const home = !pageCat;
@@ -233,9 +235,10 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
   const ft = F[lang];
   const anyFilter = !!(fMode || fLang || fPrice || fBonus || fFree || f247 || sort);
-  const freeCount = masters.filter((m) => !m.away && freeDay(m.slots) === "today").length;
-  const count247 = masters.filter((m) => !m.away && is247(m.work_hours)).length;
-  const bonusCount = masters.filter((m) => m.bonus).length;
+  const inCat = cat === "all" ? masters : masters.filter((m) => (m.category === cat || (m.extra_categories ?? []).includes(cat)) && (sub === "all" || subcatsOf(m, cat).includes(sub)));
+  const freeCount = inCat.filter((m) => !m.away && freeDay(m.slots) === "today").length;
+  const count247 = inCat.filter((m) => !m.away && is247(m.work_hours)).length;
+  const bonusCount = inCat.filter((m) => m.bonus).length;
 
   // Уточнения внутри направления (например, «Красота» → парикмахер, маникюр…)
   const subCounts = useMemo(() => {
@@ -269,7 +272,7 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder={t.searchPlaceholder}
+          placeholder={pageCat ? IN_CAT_PH[lang] : t.searchPlaceholder}
           className="h-full min-w-0 flex-1 bg-transparent px-3 text-[16px] outline-none sm:text-[15px]"
           aria-label={t.searchAria}
         />
@@ -311,7 +314,7 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
           >
             {(
               <option value="all">
-                {ALL_GEORGIA.label[lang]} · {all.length}
+                {ALL_GEORGIA.label[lang]} · {pageCat ? all.filter(inPageCat).length : all.length}
               </option>
             )}
             {cities.map((c) => (
@@ -324,7 +327,7 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
         </label>
       )}
 
-      {visibleCats.length > 1 && (!hero || cat !== "all") && (
+      {visibleCats.length > 1 && !pageCat && (!hero || cat !== "all") && (
         <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" style={{ scrollbarWidth: "none" }}>
           <Chip active={cat === "all"} onClick={() => chooseCat("all")} href={pageCat ? pageHref("all") : null}>
             <CategoryIcon id="all" className={ICO} />
