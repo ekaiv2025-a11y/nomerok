@@ -486,7 +486,8 @@ export default async function MasterPage({ params, searchParams }: Props) {
 
           {myArticles.length > 0 && (
             <section className="mt-8">
-              <h2 className="text-[18px] font-bold">✍️ {AUTHOR_T[lang](myArticles.length)}</h2>
+              <h2 className="text-[18px] font-bold">✍️ {AUTHOR_T[lang].title}</h2>
+              <p className="mt-0.5 text-[13.5px] text-muted">{AUTHOR_T[lang].sub(myArticles.length)}</p>
               <ul className="mt-3 space-y-2">
                 {myArticles.map((p) => (
                   <li key={p.id}>
@@ -721,9 +722,9 @@ const WORKED_T = {
 } as const;
 
 const AUTHOR_T = {
-  ru: (n: number) => (n === 1 ? "Статья специалиста в журнале" : "Статьи специалиста в журнале"),
-  en: (n: number) => (n === 1 ? "Article in the NomerOk journal" : "Articles in the NomerOk journal"),
-  ka: () => "სპეციალისტის სტატიები ჟურნალში",
+  ru: { title: "Делится опытом", sub: (n: number) => (n === 1 ? "Статья в журнале NomerOk" : "Статьи в журнале NomerOk") },
+  en: { title: "Shares expertise", sub: (n: number) => (n === 1 ? "Article in the NomerOk journal" : "Articles in the NomerOk journal") },
+  ka: { title: "გამოცდილებას უზიარებს", sub: () => "სტატიები NomerOk-ის ჟურნალში" },
 } as const;
 const REVIEW_NOTE = { ru: "Отзыв подтверждается через Telegram — накрутить нельзя", en: "Reviews are confirmed via Telegram", ka: "შეფასება დასტურდება Telegram-ით" } as const;
 const MORE_REVIEWS = { ru: (n: number) => `Показать все отзывы (${n})`, en: (n: number) => `Show all reviews (${n})`, ka: (n: number) => `ყველა შეფასება (${n})` } as const;
