@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { RUBRICS, formatArticleDate, type Article, type Rubric } from "@/lib/articles";
 import { posStyle } from "@/lib/photo-pos";
+import { TG_CHANNEL } from "@/lib/site";
 
 /** Боковая колонка статьи (только на компьютере): поиск по журналу, свежие статьи, рубрики, призывы. */
 export function GuideSidebar({ articles, current }: { articles: Article[]; current: string }) {
@@ -62,6 +63,13 @@ export function GuideSidebar({ articles, current }: { articles: Article[]; curre
               ))}
           </ul>
         </section>
+
+        {TG_CHANNEL && (
+          <a href={`https://t.me/${TG_CHANNEL}`} target="_blank" rel="noopener noreferrer" className="block rounded-2xl border border-[#229ED9]/30 bg-[#eef8fd] p-4 hover:shadow-sm">
+            <span className="block text-[15px] font-bold">📢 Канал NomerOk в Telegram</span>
+            <span className="mt-0.5 block text-[13px] text-muted">Новые статьи с ценами и советами — без спама</span>
+          </a>
+        )}
 
         <Link href="/ru/napominaniya" className="block rounded-2xl border border-line bg-white p-4 hover:shadow-sm">
           <span className="block text-[15px] font-bold">🔔 Напоминания по дому</span>
