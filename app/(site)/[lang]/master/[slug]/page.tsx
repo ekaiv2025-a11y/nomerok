@@ -91,6 +91,8 @@ export default async function MasterPage({ params, searchParams }: Props) {
   const t = d.master;
   const rv = d.reviews;
   const reviews = m.demo ? [] : await listPublishedReviews(m.id).catch(() => []);
+  // статьи, которые специалист написал для журнала NomerOk
+  const myArticles = m.demo ? [] : (await import("@/lib/posts-db").then((x) => x.postsByAuthor(m.id)).catch(() => [])).filter((p) => p.status === "published").sort((a, b) => (b.published_at ?? b.created_at).localeCompare(a.published_at ?? a.created_at));
   // Проверенные документы, которые специалист разрешил показывать (ссылки действуют час)
   const docs = m.docs_verified ? await publicDocuments((await adminGetMaster(m.id).catch(() => null))?.documents) : [];
   const bot = m.demo ? null : await botUsername();
@@ -482,6 +484,23 @@ export default async function MasterPage({ params, searchParams }: Props) {
             </section>
           )}
 
+          {myArticles.length > 0 && (
+            <section className="mt-8">
+              <h2 className="text-[18px] font-bold">✍️ {AUTHOR_T[lang](myArticles.length)}</h2>
+              <ul className="mt-3 space-y-2">
+                {myArticles.map((p) => (
+                  <li key={p.id}>
+                    <Link href={`/ru/guide/${p.slug}`} className="group block rounded-2xl border border-line bg-white p-4 hover:border-brand">
+                      <span className="block text-[16px] font-semibold leading-snug group-hover:text-brand">{p.title}</span>
+                      {p.lead && <span className="mt-1 line-clamp-2 block text-[14px] leading-relaxed text-muted">{p.lead}</span>}
+                      <span className="mt-1.5 block text-[12.5px] text-muted">{dateFmt.format(new Date(p.published_at ?? p.created_at))}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {tr?.tr_from ? (
             <p className="mt-6 text-[13px]">
               <Link href={href(lang, `/master/${m.slug}${showOrig ? "" : "?orig=1"}`)} className="text-muted underline hover:text-brand" rel="nofollow">
@@ -701,6 +720,11 @@ const WORKED_T = {
   ka: { title: "მუშაობდა კომპლექსებში", hint: "NomerOk-ის განაცხადებიდან, სადაც კლიენტმა დაადასტურა, რომ ამ სპეციალისტთან შეთანხმდა." },
 } as const;
 
+const AUTHOR_T = {
+  ru: (n: number) => (n === 1 ? "Статья специалиста в журнале" : "Статьи специалиста в журнале"),
+  en: (n: number) => (n === 1 ? "Article in the NomerOk journal" : "Articles in the NomerOk journal"),
+  ka: () => "სპეციალისტის სტატიები ჟურნალში",
+} as const;
 const REVIEW_NOTE = { ru: "Отзыв подтверждается через Telegram — накрутить нельзя", en: "Reviews are confirmed via Telegram", ka: "შეფასება დასტურდება Telegram-ით" } as const;
 const MORE_REVIEWS = { ru: (n: number) => `Показать все отзывы (${n})`, en: (n: number) => `Show all reviews (${n})`, ka: (n: number) => `ყველა შეფასება (${n})` } as const;
 // мягкие цвета для кружков с первой буквой имени в отзывах

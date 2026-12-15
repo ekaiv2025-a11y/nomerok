@@ -4,6 +4,8 @@
  * Нет строки — обложка подбирается по теме (cats) или городу статьи.
  */
 export const ARTICLE_PHOTO: Record<string, string> = {
+  // статья тренера о боли в пояснице: женщина за ноутбуком держится за поясницу (Shixart1985, CC BY 2.0)
+  "bol-v-poyasnitse-ne-vsegda-problema-poyasnitsy": "Feeling discomfort at home while working on a laptop during the day",
   "kommunalnye-sluzhby-gruzii": "electricity meters apartment building",
   "mastera-i-byt-tbilisi": "Tbilisi Sololaki street houses",
   "mastera-i-byt-kutaisi": "Kutaisi Colchis Fountain",
@@ -62,4 +64,16 @@ export const CAT_PHOTO: Record<string, string> = {
   it: "laptop on desk workspace",
   photo: "photographer camera",
   beauty: "beauty salon interior",
+  // статьи специалистов: обложка по их направлению, а не случайная
+  fitness: "personal trainer gym workout",
+  massage: "massage therapy back",
+  doctor: "doctor stethoscope clinic",
+  dentist: "dental clinic chair",
+  speech: "speech therapy child",
+  music: "piano lesson",
+  tattoo: "tattoo studio artist",
+  lawyer: "lawyer documents desk",
+  notary: "notary stamp documents",
+  accountant: "accounting calculator documents",
+  translator: "dictionary books translation",
 };
