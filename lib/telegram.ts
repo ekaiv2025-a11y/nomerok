@@ -194,7 +194,7 @@ export async function downloadTelegramFile(fileId: string): Promise<{ data: Arra
 }
 
 /** Числовой id бота (начало токена до «:») — нужен окну «Войти через Telegram». Это не секрет. */
-const ONE_TAP = false; // включаем после /setdomain nomerok.ge в BotFather, иначе окно Telegram покажет «Bot domain invalid»
+const ONE_TAP = true; // включаем после /setdomain nomerok.ge в BotFather, иначе окно Telegram покажет «Bot domain invalid»
 export function telegramBotId(): string | null {
   if (!ONE_TAP) return null;
   const id = (telegramToken() ?? "").split(":")[0];
