@@ -42,3 +42,27 @@ export async function syncFavs(chatId: number, fromDevice: string[], removed: st
   await writeLocal(d);
   return list.filter((f) => f.chat_id === chatId).map((f) => f.slug);
 }
+
+/* Отзывы клиента и его подписки — для кабинета «Мои заявки». */
+export type MyReview = { id: string; master_id: string; rating: number; text: string; status: string; reply: string; created_at: string };
+export async function listMyReviews(chatId: number): Promise<MyReview[]> {
+  const sb = supabase();
+  if (!sb) return [];
+  const r = await sb.from("reviews").select("id, master_id, rating, text, status, reply, created_at").eq("author_chat_id", chatId).order("created_at", { ascending: false }).limit(50);
+  return (r.data ?? []) as MyReview[];
+}
+
+export async function listMySubscriptions(chatId: number): Promise<{ reminders: string[]; alerts: { cat: string; city: string }[] }> {
+  const sb = supabase();
+  if (!sb) return { reminders: [], alerts: [] };
+  const [a, b] = await Promise.all([
+    sb.from("client_reminders").select("kind").eq("chat_id", chatId),
+    sb.from("category_alerts").select("cat, city").eq("chat_id", chatId),
+  ]);
+  return { reminders: ((a.data ?? []) as { kind: string }[]).map((x) => x.kind), alerts: (b.data ?? []) as { cat: string; city: string }[] };
+}
+
+/** «Сохранить контакты в Telegram» — заодно кладём специалиста в избранное клиента. */
+export async function addClientFav(chatId: number, slug: string) {
+  await supabase()?.from("client_favs").upsert({ chat_id: chatId, slug }, { onConflict: "chat_id,slug", ignoreDuplicates: true });
+}

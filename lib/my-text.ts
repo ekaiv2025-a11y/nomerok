@@ -11,13 +11,13 @@ export const MY: Record<
 > = {
   ru: {
     title: "Мои заявки", nav: "Мои заявки",
-    loginLead: "Здесь — ваши заявки, кто на них откликнулся, и избранные специалисты. Вход без пароля: через Google, Telegram или код на почту.",
+    loginLead: "Здесь — ваши заявки и кто на них откликнулся, отзывы, напоминания и избранные специалисты. Вход без пароля: через Google, Telegram или код на почту.",
     loginBtn: "Войти через Telegram", loginNote: "Telegram: откроется наш бот — нажмите «Start», и он пришлёт ссылку для входа.", noBot: "Вход временно недоступен.",
     requests: "Заявки", noRequests: "Заявок пока нет. Здесь появятся заявки, которые вы оставите на сайте и подключите к Telegram.",
     newRequest: "Разместить заявку", similar: "Похожая заявка", close: "Закрыть заявку", closed: "Закрыта", logout: "Выйти",
     status: { new: "Новая", sent: "Разослана специалистам", taken: "Есть отклики", in_work: "В работе", done: "Закрыта" },
     responded: "Откликнулись", noResponses: "Пока никто не откликнулся — как только ответят, пришлём в Telegram.",
-    profile: "Профиль", review: "Оставить отзыв", favs: "Избранные специалисты", favsNote: "Сохраняются в вашем аккаунте — видны на любом устройстве после входа.",
+    profile: "Профиль", review: "Оставить отзыв", favs: "Избранные специалисты", favsNote: "Сохраняются в вашем аккаунте — видны на любом устройстве после входа. Сюда же попадают те, чьи контакты вы сохранили в Telegram.",
     worked: "Вы договорились", when: "Когда",
   },
   en: {
@@ -28,7 +28,7 @@ export const MY: Record<
     newRequest: "Post a request", similar: "Similar request", close: "Close request", closed: "Closed", logout: "Log out",
     status: { new: "New", sent: "Sent to specialists", taken: "Has responses", in_work: "In progress", done: "Closed" },
     responded: "Responded", noResponses: "No responses yet — we'll message you in Telegram as soon as someone replies.",
-    profile: "Profile", review: "Leave a review", favs: "Saved specialists", favsNote: "Saved to your account — visible on any device after login.",
+    profile: "Profile", review: "Leave a review", favs: "Saved specialists", favsNote: "Saved to your account — visible on any device after login. Contacts you saved to Telegram appear here too.",
     worked: "You agreed", when: "When",
   },
   ka: {

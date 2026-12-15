@@ -1964,6 +1964,8 @@ async function sendSavedCard(chatId: number, raw: string, lang: string) {
   if (!m || m.status !== "published" || m.archived_at) return void (await sendTo(chatId, t.none));
   // как «Показать контакты» на сайте: засчитываем специалисту открытие контактов
   const c = await revealContacts(m.id, `tg:${chatId}`).catch(() => null);
+  // и кладём в избранное — тогда он виден и в кабинете клиента на сайте
+  await import("./client-db").then((x) => x.addClientFav(chatId, m.slug)).catch(() => null);
   const phone = c?.phone && !isFakePhone(c.phone) ? formatPhone(c.phone) : null;
   const tgUser = (c?.telegram ?? "").replace(/^@/, "");
   const site = siteUrl();

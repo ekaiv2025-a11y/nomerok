@@ -3,7 +3,11 @@ import Link from "next/link";
 import { LoginBox } from "@/components/LoginBox";
 import { providerEnabled } from "@/lib/oauth";
 import { currentClientChatId } from "@/lib/client-auth";
-import { listClientRequests, listResponsesFor } from "@/lib/client-db";
+import { listClientRequests, listMyReviews, listMySubscriptions, listResponsesFor } from "@/lib/client-db";
+import { reminderById } from "@/lib/reminders";
+import { categoryPlural } from "@/lib/categories";
+import { cityIn, isCity } from "@/lib/cities";
+import { unsubscribeFromMy } from "./actions";
 import { localizeMasters } from "@/lib/translate-db";
 import { listPublishedMasters } from "@/lib/db";
 import { hasReviewFrom } from "@/lib/reviews-db";
@@ -17,6 +21,24 @@ import { langOf, pageMeta, type LangParams } from "@/lib/i18n/page";
 import { CloseRequestButton, LogoutButton, MyFavs } from "@/components/MyClient";
 
 export const dynamic = "force-dynamic";
+
+const EXTRA = {
+  ru: {
+    reviews: "⭐ Мои отзывы", st: { published: "Опубликован", pending: "На проверке", rejected: "Не опубликован" } as Record<string, string>, reply: "Ответ специалиста",
+    subs: "🔔 Напоминания и подписки", noSubs: "Подписок пока нет.", addRem: "Выбрать напоминания по дому", off: "Отписаться",
+    alert: (what: string) => `Сообщить о новых: ${what}`,
+  },
+  en: {
+    reviews: "⭐ My reviews", st: { published: "Published", pending: "Under review", rejected: "Not published" } as Record<string, string>, reply: "Specialist's reply",
+    subs: "🔔 Reminders and alerts", noSubs: "No subscriptions yet.", addRem: "Choose home reminders", off: "Unsubscribe",
+    alert: (what: string) => `New specialists: ${what}`,
+  },
+  ka: {
+    reviews: "⭐ ჩემი შეფასებები", st: { published: "გამოქვეყნებულია", pending: "მოწმდება", rejected: "არ გამოქვეყნდა" } as Record<string, string>, reply: "სპეციალისტის პასუხი",
+    subs: "🔔 შეხსენებები და გამოწერები", noSubs: "გამოწერები ჯერ არ არის.", addRem: "შეხსენებების არჩევა", off: "გაუქმება",
+    alert: (what: string) => `ახალი სპეციალისტები: ${what}`,
+  },
+} as const;
 
 const REFS = {
   ru: {
@@ -68,6 +90,8 @@ export default async function MyPage({ params, searchParams }: LangParams & { se
   const [requests, masters] = await Promise.all([listClientRequests(chatId).catch(() => []), listPublishedMasters().then((x) => localizeMasters(x, lang)).catch(() => [])]);
   const responses = await listResponsesFor(requests.map((r) => r.id)).catch(() => []);
   const myRefs = await referralsOfChat(chatId).catch(() => []);
+  const [myReviews, subs] = await Promise.all([listMyReviews(chatId).catch(() => []), listMySubscriptions(chatId).catch(() => ({ reminders: [] as string[], alerts: [] as { cat: string; city: string }[] }))]);
+  const x = EXTRA[lang];
   const refRows = await Promise.all(myRefs.map(async (x) => ({ x, offer: await getOffer(x.master_id).catch(() => null) })));
   const byId = new Map(masters.map((m) => [m.id, m]));
   const fmt = (iso: string) => new Date(iso).toLocaleDateString(lang === "ka" ? "ka-GE" : lang === "en" ? "en-GB" : "ru-RU", { day: "numeric", month: "long" });
@@ -190,6 +214,76 @@ export default async function MyPage({ params, searchParams }: LangParams & { se
           </ul>
         </>
       )}
+
+      {myReviews.length > 0 && (
+        <>
+          <h2 className="mt-10 text-[19px] font-bold">{x.reviews}</h2>
+          <ul className="mt-3 space-y-2">
+            {myReviews.map((rv) => {
+              const m = byId.get(rv.master_id);
+              return (
+                <li key={rv.id} className="rounded-2xl border border-line bg-white p-4">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">
+                    <span className="text-[#e0a526]">{"★".repeat(rv.rating)}<span className="text-line">{"★".repeat(5 - rv.rating)}</span></span>
+                    {m ? (
+                      <Link href={href(lang, `/master/${m.slug}`)} className="font-semibold text-brand hover:underline">
+                        {m.name}
+                      </Link>
+                    ) : null}
+                    <span className="text-[13px] text-muted">· {fmt(rv.created_at)}</span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-[12px] ${rv.status === "published" ? "bg-brand-soft text-brand-dark" : "bg-cream text-muted"}`}>{x.st[rv.status] ?? rv.status}</span>
+                  </div>
+                  {rv.text && <p className="mt-1.5 whitespace-pre-line text-[14px]">{rv.text}</p>}
+                  {rv.reply && (
+                    <p className="mt-2 rounded-xl bg-cream px-3 py-2 text-[13px]">
+                      <b>{x.reply}:</b> {rv.reply}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+
+      <h2 className="mt-10 text-[19px] font-bold">{x.subs}</h2>
+      {subs.reminders.length + subs.alerts.length === 0 ? (
+        <p className="mt-3 rounded-2xl bg-cream p-4 text-[14px] text-muted">{x.noSubs}</p>
+      ) : (
+        <ul className="mt-3 space-y-2">
+          {subs.reminders.map((k) => {
+            const rm = reminderById(k);
+            if (!rm) return null;
+            return (
+              <li key={`r-${k}`} className="flex flex-wrap items-center gap-2 rounded-xl bg-cream px-3 py-2 text-[14px]">
+                <span>
+                  {rm.emoji} {rm.title[lang]} <span className="text-[13px] text-muted">· {rm.when[lang]}</span>
+                </span>
+                <span className="grow" />
+                <form action={unsubscribeFromMy}>
+                  <input type="hidden" name="kind" value="rem" />
+                  <input type="hidden" name="key" value={k} />
+                  <button className="btn-ghost h-8 px-3 text-[13px]">{x.off}</button>
+                </form>
+              </li>
+            );
+          })}
+          {subs.alerts.map((a) => (
+            <li key={`a-${a.cat}-${a.city}`} className="flex flex-wrap items-center gap-2 rounded-xl bg-cream px-3 py-2 text-[14px]">
+              <span>🆕 {x.alert(`${categoryPlural(a.cat, lang).toLowerCase()}${isCity(a.city) ? ` ${cityIn(a.city, lang)}` : ""}`)}</span>
+              <span className="grow" />
+              <form action={unsubscribeFromMy}>
+                <input type="hidden" name="kind" value="alert" />
+                <input type="hidden" name="key" value={`${a.cat}_${a.city}`} />
+                <button className="btn-ghost h-8 px-3 text-[13px]">{x.off}</button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link href={href(lang, "/napominaniya")} className="mt-2 inline-block text-[14px] font-semibold text-brand hover:underline">
+        + {x.addRem}
+      </Link>
 
       <h2 className="mt-10 text-[19px] font-bold">❤️ {t.favs}</h2>
       <p className="text-[13px] text-muted">{t.favsNote}</p>
