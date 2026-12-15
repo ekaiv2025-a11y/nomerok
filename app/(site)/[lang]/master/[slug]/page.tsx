@@ -19,6 +19,7 @@ import { categoryLabel, categoryPlural, languageLabel, MEDICAL_CATEGORIES } from
 import { getDict, href, isLocale } from "@/lib/i18n";
 import { pageMeta } from "@/lib/i18n/page";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { fastResponders } from "@/lib/db";
 import { AvatarZoom } from "@/components/AvatarZoom";
 import { subcatLabel, subcatsOf } from "@/lib/subcats";
 import { SOCIAL } from "@/lib/social-text";
@@ -97,6 +98,8 @@ export default async function MasterPage({ params, searchParams }: Props) {
   const bonus = m.demo ? null : await liveOffer(m.id);
   const me = bonus ? await currentClient().catch(() => null) : null;
 
+  // «Отвечает быстро»: обычно откликается на заявки в течение часа (по откликам за 90 дней)
+  const fast = m.demo ? false : (await fastResponders().catch(() => new Set<string>())).has(m.id);
   const services = m.services.split(/\n/).map((s) => s.trim()).filter(Boolean);
   const url = `${SITE_URL}/${lang}/master/${m.slug}`;
 
@@ -194,6 +197,11 @@ export default async function MasterPage({ params, searchParams }: Props) {
             <a href="#reviews" className="mt-1.5 block">
               <RatingLine rating={m.rating} count={m.reviews} label={d.reviews.count(m.reviews)} />
             </a>
+          )}
+          {fast && (
+            <p className="mt-1.5 text-[13px] font-semibold text-[#8a5a00]" title={FAST_HINT[lang]}>
+              ⚡ {FAST_HINT[lang]}
+            </p>
           )}
           <p className="mt-2 text-[17px] font-semibold">{priceText(m, lang)}</p>
         </div>
@@ -628,3 +636,5 @@ function ClinicContact({ m, lang, clinic, own = [] }: { m: { source_url?: string
     </div>
   );
 }
+
+const FAST_HINT = { ru: "Отвечает быстро — обычно в течение часа после заявки", en: "Replies fast — usually within an hour of a request", ka: "სწრაფად პასუხობს — ჩვეულებრივ განაცხადიდან ერთ საათში" } as const;

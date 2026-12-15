@@ -108,6 +108,7 @@ export function MasterCard({ m, lang }: { m: PublicMaster; lang: Locale }) {
             <RatingLine rating={m.rating} count={m.reviews} label={getDict(lang).reviews.count(m.reviews)} />
           </div>
         )}
+        {m.fast && !m.away && <p className="mt-1 text-[12px] font-semibold text-[#8a5a00]">⚡ {FAST_TEXT[lang]}</p>}
         {m.bonus && m.bonusText && !m.away && (
           <p className="mt-1.5 line-clamp-2 rounded-lg bg-[#fdf3dc] px-2 py-1 text-[12px] font-semibold leading-snug text-[#6b4f12]">🎁 {m.bonusText}
             <span className="font-normal"> · {m.bonusKind === "repost" ? { ru: "за репост", en: "for a repost", ka: "რეპოსტისთვის" }[lang] : { ru: "другу по рекомендации", en: "for a referred friend", ka: "მეგობარს რეკომენდაციით" }[lang]}</span>
@@ -167,3 +168,5 @@ export function DemoBadge({ label }: { label: string }) {
 export function AwayBadge({ label }: { label: string }) {
   return <span className="ml-1 mt-1 inline-flex rounded-full bg-[#f1efe9] px-2 py-0.5 text-[11.5px] font-medium text-muted">⏸ {label}</span>;
 }
+
+const FAST_TEXT = { ru: "Отвечает быстро", en: "Replies fast", ka: "სწრაფად პასუხობს" } as const;

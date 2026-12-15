@@ -395,13 +395,42 @@ export async function takenLast30(): Promise<Map<string, number>> {
   return out;
 }
 
+/**
+ * «Отвечает быстро»: за последние 90 дней хотя бы 2 отклика на заявки, и обычно (медиана) —
+ * в течение часа после того, как заявку разослали. Считаем честно по базе, вручную не ставится.
+ */
+export const FAST_REPLY_MINUTES = 60;
+export async function fastResponders(): Promise<Set<string>> {
+  const out = new Set<string>();
+  const sb = supabase();
+  if (!sb) return out;
+  const since = new Date(Date.now() - 90 * 86400_000).toISOString();
+  const r = await sb.from("request_responses").select("master_id, created_at, requests(created_at, approved_at)").gte("created_at", since).limit(5000);
+  if (r.error) return out;
+  const by = new Map<string, number[]>();
+  for (const x of r.data as unknown as { master_id: string; created_at: string; requests: { created_at: string; approved_at: string | null } | null }[]) {
+    const start = x.requests ? Date.parse(x.requests.approved_at ?? x.requests.created_at) : NaN;
+    const min = (Date.parse(x.created_at) - start) / 60000;
+    if (!(min >= 0)) continue;
+    by.set(x.master_id, [...(by.get(x.master_id) ?? []), min]);
+  }
+  for (const [id, list] of by) {
+    if (list.length < 2) continue;
+    const s = [...list].sort((a, b) => a - b);
+    const med = s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+    if (med <= FAST_REPLY_MINUTES) out.add(id);
+  }
+  return out;
+}
+
 export async function listPublishedMasters(): Promise<PublicMaster[]> {
   // Кто на паузе (в отпуске) — в каталоге не показываем
   // запросы к базе — параллельно, а не по очереди (быстрее открывается главная)
-  const [taken, base] = await Promise.all([takenLast30().catch(() => new Map<string, number>()), listPublishedFromDb()]);
+  const [taken, base, fast] = await Promise.all([takenLast30().catch(() => new Map<string, number>()), listPublishedFromDb(), fastResponders().catch(() => new Set<string>())]);
   const real = (await withRatings(base))
     .filter((m) => !m.away)
     .map((m) => (taken.has(m.id) ? { ...m, taken30: taken.get(m.id) } : m))
+    .map((m) => (fast.has(m.id) ? { ...m, fast: true } : m))
     .map((m) => ({ m, s: rankScore(m) + rotation() }))
     // Пока бонусов мало — специалисты с бонусом клиентам всегда в самом верху (между собой — по баллам и ротации)
     .sort((a, b) => (BONUS_FIRST ? Number(!!b.m.bonus) - Number(!!a.m.bonus) : 0) || b.s - a.s || b.m.created_at.localeCompare(a.m.created_at))

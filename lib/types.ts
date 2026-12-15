@@ -143,7 +143,7 @@ export type PublicMaster = Pick<
   | "work_hours"
   | "city"
   | "links"
-> & { /** анкету составила редакция по открытым данным (сайт клиники), контакт — клиники */ imported?: boolean; source_url?: string | null; docs_verified: boolean; has_tg: boolean; active?: "today" | "week" | null; seen_days?: number | null; slots?: { d: string; t: string }[]; short?: string | null; away: boolean; verified: boolean; demo: boolean; rating: number | null; reviews: number; bonus?: boolean; bonusText?: string; bonusKind?: "ref" | "repost"; taken30?: number; subcats?: string[]; /** имя в оригинале, если показали транслитом */ name_orig?: string; /** анкета переведена автоматически с этого языка */ tr_from?: Locale };
+> & { /** анкету составила редакция по открытым данным (сайт клиники), контакт — клиники */ imported?: boolean; source_url?: string | null; docs_verified: boolean; has_tg: boolean; active?: "today" | "week" | null; seen_days?: number | null; slots?: { d: string; t: string }[]; short?: string | null; away: boolean; verified: boolean; demo: boolean; rating: number | null; reviews: number; bonus?: boolean; bonusText?: string; bonusKind?: "ref" | "repost"; taken30?: number; /** «Отвечает быстро» — обычно откликается на заявки в течение часа */ fast?: boolean; subcats?: string[]; /** имя в оригинале, если показали транслитом */ name_orig?: string; /** анкета переведена автоматически с этого языка */ tr_from?: Locale };
 
 export type MasterContacts = {
   phone: string;
