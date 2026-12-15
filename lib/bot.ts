@@ -28,7 +28,7 @@ import { isBlockedPhone, spamReasons } from "./spam";
 import { reviewToken } from "./signed";
 import { clientLoginToken } from "./client-auth";
 import { sub } from "./sub-text";
-import { cleanSlots, freeDay, slotLabel, todayTbilisiStr } from "./slots";
+import { cleanSlots, freeDay, is247, slotLabel, todayTbilisiStr } from "./slots";
 import { isUrgent } from "./request-hints";
 import type { Review } from "./types";
 import { botDict } from "./i18n/bot";
@@ -66,7 +66,9 @@ export async function distributeRequest(r: ClientRequest, exclude: Set<string> =
   targets = targets.filter((m) => !exclude.has(m.id));
   // Срочная заявка («нужно сегодня»): первыми получают те, у кого сегодня есть свободное время
   const urgent = isUrgent(r);
-  if (urgent) targets = [...targets].sort((a, b) => Number(freeDay(cleanSlots(b.slots)) === "today") - Number(freeDay(cleanSlots(a.slots)) === "today"));
+  // затем — те, кто работает круглосуточно
+  const prio = (m: { slots?: unknown; work_hours?: string | null }) => (freeDay(cleanSlots(m.slots as never)) === "today" ? 2 : 0) + (is247(m.work_hours) ? 1 : 0);
+  if (urgent) targets = [...targets].sort((a, b) => prio(b) - prio(a));
   let sent = 0;
   for (const m of targets) {
     const b = botDict(m.lang);

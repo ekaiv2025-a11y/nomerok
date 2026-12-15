@@ -42,6 +42,12 @@ export const SLOT_TEXT = {
   ka: { badge: "თავისუფალია", title: "თავისუფალი დრო", book: "ჩაწერა", empty: "თავისუფალი დრო ჯერ არ არის", edTitle: "თავისუფალი დრო", edHint: "მონიშნეთ, როდის ხართ თავისუფალი — ბარათზე გამოჩნდება „🗓 თავისუფალია დღეს“.", add: "დამატება", time: "დრო (არასავალდებულო)", saved: "შენახულია ✓", save: "შენახვა", clear: "გასუფთავება" },
 } as const;
 
+/** Работает круглосуточно — специалист сам написал это в часах работы («24/7», «круглосуточно»). */
+export function is247(workHours: string | null | undefined): boolean {
+  return /24\s*\/\s*7|24\s*ч(ас|\b)|кругл[ао]суточ|без выходных и перерыв|around the clock|24 hours|24 სთ|24\/7|სადღეღამისო/i.test(workHours ?? "");
+}
+export const H247_TEXT = { ru: { badge: "24/7", filter: "Круглосуточно" }, en: { badge: "24/7", filter: "24/7" }, ka: { badge: "24/7", filter: "24/7" } } as const;
+
 /** «Есть время сегодня / завтра» для карточки: today | tomorrow | null. */
 export function freeDay(slots: Slot[] | undefined | null): "today" | "tomorrow" | null {
   if (!slots?.length) return null;

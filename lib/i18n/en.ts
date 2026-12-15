@@ -312,7 +312,7 @@ const en: Dict = {
     placePin: "Tap the map or drag the pin to set the exact spot",
     placeRequired: "Mark on the map where clients come to you",
     workHours: "Working hours",
-    workHoursPlaceholder: "E.g. Mon–Sat, 9:00–19:00",
+    workHoursPlaceholder: "E.g. Mon–Sat, 9:00–19:00 or “24/7”",
     archivedTitle: "Profile archived",
     archivedInactive: "There has been no activity for over a month, so clients can't see your profile right now.",
     archivedMissed: "Several personal requests went unanswered, so clients can't see your profile right now.",
