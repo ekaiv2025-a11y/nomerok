@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Check, Link2, Share2 } from "lucide-react";
 
-/** Кнопки «Поделиться» для статей журнала: Telegram, Facebook, VK, X, копировать ссылку; на телефоне — системное меню. */
+/** Кнопки «Поделиться» для статей журнала: Telegram, Facebook, X, копировать ссылку; на телефоне — системное меню. */
 export function ArticleShare({ url, title, compact = false }: { url: string; title: string; compact?: boolean }) {
   const [copied, setCopied] = useState(false);
   // меню «Поделиться» телефона есть не везде; узнаём после загрузки, чтобы не было расхождения с сервером
@@ -14,7 +14,6 @@ export function ArticleShare({ url, title, compact = false }: { url: string; tit
   const links = [
     { name: "Telegram", href: `https://t.me/share/url?url=${u}&text=${t}`, cls: "bg-[#229ED9] hover:bg-[#1c89bd]" },
     { name: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${u}`, cls: "bg-[#1877F2] hover:bg-[#1466d6]" },
-    { name: "VK", href: `https://vk.com/share.php?url=${u}&title=${t}`, cls: "bg-[#0077FF] hover:bg-[#0066db]" },
     { name: "X", href: `https://x.com/intent/post?url=${u}&text=${t}`, cls: "bg-[#111] hover:bg-black" },
   ];
   async function copy() {
