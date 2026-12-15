@@ -5,7 +5,7 @@ const years = (n: number) => (n === 1 ? "year" : "years");
 const en: Dict = {
   meta: {
     rules: "Site rules",
-    title: (site) => `${site} — trusted specialists in Batumi, direct`,
+    title: (site) => `${site} — specialists in Batumi, direct`,
     description:
       "Handymen, tutors, doctors, nannies and other specialists in Batumi. Contact them directly, no middlemen. Can't find the right one? Post a request and specialists will contact you.",
     request: "Post a request",
