@@ -306,9 +306,10 @@ export type TgUpdate = {
   channel_post?: TgMessage & { chat: TgChat };
   edited_channel_post?: TgMessage & { chat: TgChat };
   my_chat_member?: TgMemberUpdate;
+  inline_query?: { id: string; from: TgUser; query: string; offset?: string };
 };
 
-const ALLOWED_UPDATES = ["message", "callback_query", "channel_post", "edited_channel_post", "my_chat_member"];
+const ALLOWED_UPDATES = ["message", "callback_query", "channel_post", "edited_channel_post", "my_chat_member", "inline_query"];
 
 function guessLang(u?: TgUser): string {
   const l = (u?.language_code ?? "").slice(0, 2);
@@ -1606,12 +1607,84 @@ async function menuButtonOnce() {
   menuChecked = true;
   const sb = supabase();
   if (!sb) return;
-  const r = await sb.from("_nm_once").insert({ key: "menu-button-v1" });
-  if (!r.error) await ensureMenuButton(process.env.NEXT_PUBLIC_SITE_URL || "https://nomerok.ge").catch(() => null);
+  const r = await sb.from("_nm_once").insert({ key: "bot-setup-v2" });
+  if (r.error) return;
+  await ensureMenuButton(process.env.NEXT_PUBLIC_SITE_URL || "https://nomerok.ge").catch(() => null);
+  await ensureWebhookUpdates().catch(() => null); // + поиск через @бота (inline_query)
+  await setBotDescriptions().catch(() => null);
+}
+
+/** Описание бота: что видит человек до нажатия «Старт» и в профиле бота. */
+async function setBotDescriptions() {
+  const D = {
+    ru: { d: "NomerOk.ge — специалисты по всей Грузии: мастера, репетиторы, врачи, юристы и другие.\n\n• Заявки и ответы специалистов\n• Кабинет специалиста\n• Контакты мастеров — сохраняются в чате\n• Сезонные напоминания по дому\n• Поиск в любом чате: напишите @бота и, например, «сантехник Батуми»", s: "Специалисты по всей Грузии: заявки, контакты, напоминания. nomerok.ge" },
+    en: { d: "NomerOk.ge — specialists all over Georgia: tradespeople, tutors, doctors, lawyers and more.\n\n• Requests and replies from specialists\n• Specialist dashboard\n• Saved contacts in the chat\n• Seasonal home reminders\n• Search in any chat: type the bot's @name and e.g. “plumber Batumi”", s: "Specialists all over Georgia: requests, contacts, reminders. nomerok.ge" },
+    ka: { d: "NomerOk.ge — სპეციალისტები მთელ საქართველოში.\n\n• განაცხადები და სპეციალისტების პასუხები\n• სპეციალისტის კაბინეტი\n• სეზონური შეხსენებები", s: "სპეციალისტები მთელ საქართველოში. nomerok.ge" },
+  } as const;
+  for (const l of ["ru", "en", "ka"] as const) {
+    const lc = l === "ru" ? {} : { language_code: l };
+    await tg("setMyDescription", { description: D[l].d, ...lc });
+    await tg("setMyShortDescription", { short_description: D[l].s, ...lc });
+  }
+}
+
+/** Поиск через @бота в любом чате: «сантехник Батуми» → карточки специалистов, которые можно отправить собеседнику. */
+async function onInlineQuery(q: { id: string; from: TgUser; query: string }) {
+  const { detectIntent } = await import("./search-intent");
+  const { cityInText, cityIn } = await import("./cities");
+  const { fuzzyHas, norm, words } = await import("./fuzzy");
+  const { servesCategory } = await import("./availability");
+  const l = guessLang(q.from) as "ru" | "en" | "ka";
+  const text = q.query.trim().slice(0, 80);
+  const site = siteUrl();
+  const T = {
+    ru: { hint: "Напишите, кто нужен и где", hintD: "Например: сантехник Батуми, логопед Тбилиси", from: "от", open: "👤 Анкета и контакты", all: (w: string) => `Все ${w} на NomerOk`, allD: "Фото работ, цены, отзывы", btn: "🔎 Открыть NomerOk", rev: "отз.", link: "Анкета, фото работ и контакты на NomerOk" },
+    en: { hint: "Type who you need and where", hintD: "E.g. plumber Batumi, speech therapist Tbilisi", from: "from", open: "👤 Profile and contacts", all: (w: string) => `All ${w} on NomerOk`, allD: "Work photos, prices, reviews", btn: "🔎 Open NomerOk", rev: "reviews", link: "Profile, work photos and contacts on NomerOk" },
+    ka: { hint: "დაწერეთ, ვინ გჭირდებათ და სად", hintD: "მაგ.: სანტექნიკოსი ბათუმი", from: "", open: "👤 ანკეტა და კონტაქტები", all: (w: string) => `ყველა ${w} NomerOk-ზე`, allD: "ფოტოები, ფასები, შეფასებები", btn: "🔎 NomerOk-ის გახსნა", rev: "შეფ.", link: "ანკეტა, ფოტოები და კონტაქტები NomerOk-ზე" },
+  }[l];
+  type R = Record<string, unknown>;
+  const results: R[] = [];
+  const article = (id: string, title: string, description: string, html: string, url: string, thumb?: string | null): R => ({
+    type: "article",
+    id: id.slice(0, 60),
+    title,
+    description,
+    ...(thumb ? { thumbnail_url: thumb } : {}),
+    input_message_content: { message_text: html, parse_mode: "HTML", link_preview_options: { url, prefer_small_media: true } },
+    reply_markup: { inline_keyboard: [[{ text: T.open, url }]] },
+  });
+  if (text.length < 2) {
+    results.push(article("hint", T.hint, T.hintD, `🔎 <a href="${site}/${l}">NomerOk.ge</a> — ${T.allD.toLowerCase()}`, `${site}/${l}`));
+  } else {
+    const cat = detectIntent(text)[0]?.cat ?? null;
+    const city = cityInText(text);
+    const all = (await listPublishedMasters().catch(() => [])).filter((m) => !m.demo && !m.away);
+    const qw = norm(text).split(/\s+/).filter((w) => w.length >= 3);
+    const hits = all
+      .filter((m) => (!city || (m.city ?? "batumi") === city) && (cat ? servesCategory(m, cat) : qw.length > 0 && qw.every((w) => { const hay = norm(`${m.name} ${m.services}`); return fuzzyHas(hay, words(hay), w); })))
+      .slice(0, 12);
+    for (const m of hits) {
+      const url = `${site}/${l}/master/${m.slug}`;
+      const cityName = cityLabel(m.city ?? "batumi", l);
+      const price = m.price_from != null ? `${T.from} ${m.price_from} ₾` : "";
+      const rating = m.rating != null && m.reviews > 0 ? `★ ${m.rating.toFixed(1)} · ${m.reviews} ${T.rev}` : "";
+      const desc = [cityName, price, rating].filter(Boolean).join(" · ");
+      results.push(
+        article(m.id, `${m.name} — ${categoryLabel(m.category, l)}`, desc, `👤 <b>${esc(m.name)}</b> — ${esc(categoryLabel(m.category, l))}\n${esc(desc)}\n\n<a href="${url}">${T.link}</a>`, url, m.photo_url),
+      );
+    }
+    if (cat) {
+      const w = `${categoryPlural(cat, l).toLowerCase()}${city ? ` ${cityIn(city, l)}` : ""}`;
+      const url = city && city !== "batumi" ? `${site}/${l}?city=${city}&cat=${cat}#masters` : `${site}/${l}?cat=${cat}${city ? `&city=${city}` : ""}#masters`;
+      results.push(article(`all-${cat}-${city ?? "x"}`, T.all(w), T.allD, `🔎 <b>${esc(T.all(w))}</b>\n${esc(T.allD)}: <a href="${url}">${url.replace(/^https?:\/\//, "")}</a>`, url));
+    }
+  }
+  await tg("answerInlineQuery", { inline_query_id: q.id, results, cache_time: 300, button: { text: T.btn, start_parameter: "inline" } });
 }
 
 export async function handleUpdate(u: TgUpdate): Promise<void> {
   await menuButtonOnce().catch(() => null);
+  if (u.inline_query) return void (await onInlineQuery(u.inline_query).catch((e) => console.error("[inline]", e)));
   if (u.my_chat_member && (u.my_chat_member.chat.type === "group" || u.my_chat_member.chat.type === "supergroup")) {
     const { onGroupMembership } = await import("./group-bot");
     return void (await onGroupMembership(u.my_chat_member).catch((e) => console.error("[group]", e)));
