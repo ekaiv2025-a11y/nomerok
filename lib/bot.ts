@@ -1586,7 +1586,19 @@ async function onText(msg: TgMessage) {
   await sendTo(chatId, b.forwarded);
 }
 
+let menuChecked = false;
+/** Один раз после выкладки ставим кнопку меню (кабинет в Telegram), не дожидаясь ежедневной задачи. */
+async function menuButtonOnce() {
+  if (menuChecked) return;
+  menuChecked = true;
+  const sb = supabase();
+  if (!sb) return;
+  const r = await sb.from("_nm_once").insert({ key: "menu-button-v1" });
+  if (!r.error) await ensureMenuButton(process.env.NEXT_PUBLIC_SITE_URL || "https://nomerok.ge").catch(() => null);
+}
+
 export async function handleUpdate(u: TgUpdate): Promise<void> {
+  await menuButtonOnce().catch(() => null);
   if (u.my_chat_member) return void (await onBotMembership(u.my_chat_member).catch((e) => console.error("[channel]", e)));
   if (u.channel_post) return void (await onChannelPost(u.channel_post, false).catch((e) => console.error("[channel]", e)));
   if (u.edited_channel_post) return void (await onChannelPost(u.edited_channel_post, true).catch((e) => console.error("[channel]", e)));
@@ -1838,7 +1850,13 @@ export async function setupBot(baseUrl: string, secret: string): Promise<{ ok: b
       ...(lang === "ru" ? {} : { language_code: lang }),
     });
   }
+  await ensureMenuButton(baseUrl).catch(() => null);
   return { ok: ok !== null, url };
+}
+
+/** Кнопка меню бота «NomerOk»: открывает сайт внутри Telegram и сразу входит в кабинет (Mini App). */
+export async function ensureMenuButton(baseUrl: string) {
+  return tg("setChatMenuButton", { menu_button: { type: "web_app", text: "NomerOk", web_app: { url: `${baseUrl.replace(/\/$/, "")}/ru/tg` } } });
 }
 
 /** Ссылка для подключения Telegram специалистом (для админки и после анкеты). */

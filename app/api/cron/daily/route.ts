@@ -48,6 +48,8 @@ export async function GET(req: Request) {
     const placePhotos = await import("@/lib/place-photos").then((m) => m.rehostPlacePhotos(60_000)).catch((e) => ({ error: String(e) }));
     // сезонные напоминания клиентам (кондиционер, котёл, окна…) — по подписке в боте
     const reminders = await import("@/lib/reminders").then((m) => m.runReminders()).catch((e) => ({ error: String(e) }));
+    // кнопка меню бота (кабинет внутри Telegram) — ставим каждый день, на случай если сбросилась
+    await import("@/lib/bot").then((m) => m.ensureMenuButton(process.env.NEXT_PUBLIC_SITE_URL || "https://nomerok.ge")).catch(() => null);
     let funnel = false;
     if (new Date().toLocaleDateString("en-US", { weekday: "short", timeZone: "Asia/Tbilisi" }) === "Mon") {
       const s = await funnelSummary(7).catch(() => null);
