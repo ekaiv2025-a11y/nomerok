@@ -40,12 +40,20 @@ export default async function Home({ params, searchParams }: LangParams & { sear
   let masters: PublicMaster[] = [];
   let broken = false;
   try {
-    masters = await localizeMasters(await listPublishedMasters(), lang);
+    // база иногда отвечает с задержкой — пробуем ещё раз, прежде чем показывать «временно недоступен»
+    const list = await listPublishedMasters().catch(async () => {
+      await new Promise((r) => setTimeout(r, 400));
+      return listPublishedMasters();
+    });
+    masters = await localizeMasters(list, lang);
   } catch (e) {
     // Любая ошибка базы — показываем аккуратное сообщение, а не белый экран.
     console.error("Ошибка базы. Проверьте /api/health", e);
     broken = true;
   }
+  // Сбой базы не должен попасть в кеш CDN (иначе «временно недоступен» висит у всех до 5 минут и дольше):
+  // ответ с ошибкой CDN не сохраняет и продолжает отдавать прошлую рабочую копию
+  if (broken && process.env.VERCEL_ENV === "production") throw new Error("catalog unavailable");
 
   const count = masters.filter((m) => !m.demo && inScope(m.city, city)).length;
   return (
