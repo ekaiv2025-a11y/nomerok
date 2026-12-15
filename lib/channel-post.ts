@@ -10,10 +10,11 @@ import { SITE_URL, TG_CHANNEL } from "./site";
  */
 const SINCE = "2026-12-01"; // старые статьи в канал не выкладываем — только новые
 const PER_DAY = 2;
+const ENABLED = false; // на паузе: решаем, что публиковать в @nomerok_ge
 
 export async function runChannelPosts(): Promise<number> {
   const sb = supabase();
-  if (!TG_CHANNEL || !sb) return 0;
+  if (!ENABLED || !TG_CHANNEL || !sb) return 0;
   const list = (await journalArticles().catch(() => [])).filter((a) => a.rubric !== "news" && a.date >= SINCE).sort((a, b) => a.date.localeCompare(b.date));
   let posted = 0;
   for (const a of list) {
