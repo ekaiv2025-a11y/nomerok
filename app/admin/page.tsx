@@ -109,6 +109,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <Link href="/admin/events" className="btn-ghost h-10 text-[14px]">🎟 Афиша</Link>
           <Link href="/admin/broadcast" className="btn-ghost h-10 text-[14px]">📣 Рассылка</Link>
           <Link href="/admin/posts" className="btn-ghost h-10 text-[14px]">📰 Журнал</Link>
+          <Link href="/admin/feedback" className="btn-ghost h-10 text-[14px]">📥 Отклики</Link>
           <Link href="/admin/comments" className="btn-ghost h-10 text-[14px]">💬 Комментарии{pendingComments ? ` · ${pendingComments}` : ""}</Link>
           <Link href="/admin/places" className="btn-ghost h-10 text-[14px]">📍 Места</Link>
           <Link href="/admin/realty" className="btn-ghost h-10 text-[14px]">🏠 Недвижимость</Link>

@@ -148,6 +148,7 @@ export async function healthCheck() {
           ["0059 объявления от всех", "listings", "poster_kind"],
           ["0060 кабинет застройщика", "dev_projects", "mod_status"],
           ["0061 история цен и уведомления", "re_alerts", "token"],
+          ["0070 ответы боту", "bot_inbox", "chat_id"],
           ["0063 второй адрес специалиста", "masters", "extra_places"],
         ];
         const res: Record<string, string> = {};

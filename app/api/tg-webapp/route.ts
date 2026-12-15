@@ -33,6 +33,7 @@ export async function POST(req: Request) {
   } catch {}
   if (!user.id) return NextResponse.json({ ok: false }, { status: 400 });
 
+  await import("@/lib/feedback").then((f) => f.botAction(user.id!, "miniapp")).catch(() => null);
   const masters = (await getMastersByChatId(user.id).catch(() => [])).filter((m) => m.status !== "rejected");
   const m = masters.find((x) => x.status === "published") ?? masters[0];
   // метка «открыто внутри Telegram»: в кабинете появятся кнопки Telegram (сторис и т. п.)

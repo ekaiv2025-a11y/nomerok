@@ -41,6 +41,8 @@ export async function POST(req: Request) {
   if (b.intent === "spec" || b.intent === "join" || b.intent === "link") {
     const masters = (await getMastersByChatId(u.id).catch(() => [])).filter((m) => m.status !== "rejected");
     const m = masters.find((x) => x.status === "published") ?? masters[0];
+    const { botAction } = await import("@/lib/feedback");
+    await botAction(u.id, m ? "tg_login_spec" : "tg_join").catch(() => null);
     if (m) {
       const res = NextResponse.json({ ok: true, url: `/${lang}/cabinet` });
       setSpecCookies(res, m.id);
@@ -61,6 +63,7 @@ export async function POST(req: Request) {
       await activatePending(r, u.id).catch((e) => console.error("[activate]", e));
     }
   }
+  await import("@/lib/feedback").then((f) => f.botAction(u.id, "tg_login_client")).catch(() => null);
   const c = clientCookieValue(u.id, u.first_name ?? "");
   const res = NextResponse.json({ ok: true, url: safeNext(b.next, lang) });
   res.cookies.set(CLIENT_COOKIE, c.value, { httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: c.maxAge });

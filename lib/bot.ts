@@ -1552,10 +1552,12 @@ async function onText(msg: TgMessage) {
     return sendTo(chatId, `🔔 Ваши подписки на новые квартиры (${list.length}):`, list.map((a) => [{ text: `✖ ${alertText(a).slice(0, 50)}`, callback_data: `alx:${a.id}` }]));
   }
   if (text === "/free" || text.startsWith("/free@")) {
+    await import("./feedback").then((f) => f.botAction(chatId, "free")).catch(() => null);
     if (!masters[0]) return sendTo(chatId, b.notSpecialistShort);
     return askSlots(masters[0]);
   }
   if (text === "/pause" || text.startsWith("/pause@")) {
+    await import("./feedback").then((f) => f.botAction(chatId, "pause")).catch(() => null);
     if (!masters[0]) return sendTo(chatId, b.notSpecialistShort);
     return sendTo(chatId, b.pauseAsk, [
       [
@@ -1569,6 +1571,7 @@ async function onText(msg: TgMessage) {
     ]);
   }
   if (text === "/resume" || text.startsWith("/resume@")) {
+    await import("./feedback").then((f) => f.botAction(chatId, "resume")).catch(() => null);
     if (!masters[0]) return sendTo(chatId, b.notSpecialistShort);
     for (const m of masters) await adminUpdateMaster(m.id, { is_away: false, away_until: null });
     await notifyAdmin(`▶️ <b>${esc(masters[0].name)}</b> снова принимает заявки`);
@@ -1598,6 +1601,7 @@ async function onText(msg: TgMessage) {
   const who = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(" ");
   const tag = msg.from?.username ? ` @${msg.from.username}` : "";
   const spec = masters[0] ? ` (специалист: ${masters[0].name})` : "";
+  await import("./feedback").then((f) => f.saveInbox({ chat_id: chatId, name: who, username: msg.from?.username ?? null, master_id: masters[0]?.id ?? null, text })).catch(() => null);
   await notifyAdmin(`💬 <b>Сообщение боту</b> от ${esc(who || "—")}${esc(tag)}${esc(spec)}:\n\n${esc(text)}\n\n<i>↩️ Чтобы ответить — смахните это сообщение влево (или «Ответить») и напишите текст: бот перешлёт его человеку. #u${chatId}</i>`);
   await sendTo(chatId, b.forwarded);
 }
@@ -1706,7 +1710,10 @@ export async function handleUpdate(u: TgUpdate): Promise<void> {
     if (data.startsWith("take:")) return void (await onTake(u.callback_query, data.slice(5)));
     if (data === "alive") return void (await onAlive(u.callback_query));
     if (data.startsWith("slot:")) return void (await onSlot(u.callback_query, data.slice(5)));
-    if (data === "sub:1" || data === "sub:0") return void (await onSubscribe(u.callback_query, data === "sub:1"));
+    if (data === "sub:1" || data === "sub:0") {
+      await import("./feedback").then((f) => f.botAction(u.callback_query!.from.id, data === "sub:1" ? "sub_on" : "sub_off")).catch(() => null);
+      return void (await onSubscribe(u.callback_query, data === "sub:1"));
+    }
     if (data.startsWith("ph:")) return void (await onPhoneChoice(u.callback_query, data));
     if (data === "unarchive") return void (await onUnarchive(u.callback_query));
     if (data.startsWith("del:")) return void (await onSelfDelete(u.callback_query, data.slice(4)));
@@ -1729,6 +1736,7 @@ export async function handleUpdate(u: TgUpdate): Promise<void> {
       const cb = u.callback_query;
       const { setNewsOptout } = await import("./client-news");
       await setNewsOptout(cb.from.id, data === "nws:0");
+      await import("./feedback").then((f) => f.botAction(cb.from.id, data === "nws:0" ? "news_off" : "news_on")).catch(() => null);
       await tg("answerCallbackQuery", { callback_query_id: cb.id, text: data === "nws:0" ? "🔕 Больше не присылаем новости NomerOk" : "🔔 Снова будем присылать новости" });
       const msgId = (cb.message as { message_id?: number } | undefined)?.message_id;
       if (cb.message && msgId) await tg("editMessageReplyMarkup", { chat_id: cb.message.chat.id, message_id: msgId, reply_markup: { inline_keyboard: [] } }).catch(() => null);
@@ -1770,6 +1778,7 @@ export async function handleUpdate(u: TgUpdate): Promise<void> {
   if (text.startsWith("/start")) return void (await onStart(msg, text.split(/\s+/)[1] ?? ""));
   if (text === "/my") return void (await sendMyLink(msg.chat.id, guessLang(msg.from), msg.from));
   if (text === "/zayavki" || text === "/requests") {
+    await import("./feedback").then((f) => f.botAction(msg.chat.id, "zayavki")).catch(() => null);
     const ms = await getMastersByChatId(msg.chat.id);
     if (ms[0]) return void (await askSubscribe(ms[0]));
   }
