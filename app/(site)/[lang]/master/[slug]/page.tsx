@@ -245,6 +245,11 @@ export default async function MasterPage({ params, searchParams }: Props) {
                     </p>
                   )}
                   <ContactReveal masterId={m.id} slug={m.slug} lang={lang} />
+                  {!m.imported && (
+                    <a href={`/api/tg-start?p=sv_${m.id.replace(/-/g, "")}`} target="_blank" rel="noopener" className="mt-2 flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#229ED9]/40 bg-[#eef8fd] text-[14px] font-semibold text-[#14608a] hover:border-[#229ED9]">
+                      📲 {SAVE_TG[lang]}
+                    </a>
+                  )}
                   <StickyContactBar contactsLabel={t.stickyContacts} writeLabel={t.stickyWrite} writeHref={href(lang, `/master/${m.slug}/message`)} />
                 </>
               )}
@@ -668,3 +673,5 @@ const WORKED_T = {
   en: { title: "Worked in these complexes", hint: "From NomerOk requests where the client confirmed they hired this specialist." },
   ka: { title: "მუშაობდა კომპლექსებში", hint: "NomerOk-ის განაცხადებიდან, სადაც კლიენტმა დაადასტურა, რომ ამ სპეციალისტთან შეთანხმდა." },
 } as const;
+
+const SAVE_TG = { ru: "Сохранить контакты в Telegram", en: "Save contacts to Telegram", ka: "კონტაქტების შენახვა Telegram-ში" } as const;

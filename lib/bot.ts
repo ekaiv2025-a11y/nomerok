@@ -1,6 +1,9 @@
 import "server-only";
+import { cityLabel } from "./cities";
+import { isFakePhone } from "./validation";
 import {
   canGetRequests,
+  revealContacts,
   addResponse,
   adminGetMaster,
   adminUpdateMaster,
@@ -364,6 +367,8 @@ async function onStart(msg: TgMessage, payload: string) {
   const chatId = msg.chat.id;
   const from = msg.from;
 
+  // «Сохранить контакты в Telegram» со страницы анкеты: t.me/бот?start=sv_<id без дефисов>
+  if (payload.startsWith("sv_")) return void (await sendSavedCard(chatId, payload.slice(3), guessLang(from)));
   // «Сообщить, когда появится специалист»: t.me/бот?start=ca_psychologist_tbilisi
   if (payload.startsWith("ca_")) {
     const { parseAlert, subscribeAlert } = await import("./category-alerts");
@@ -1288,7 +1293,6 @@ async function sendAdminWeekly(force = false): Promise<boolean> {
   const sumPrev = (k: "requests" | "signups" | "contacts" | "views") => prev.days.slice(0, 7).reduce((a, d) => a + d[k], 0);
   const delta = (a: number, b: number) => (b ? ` (${a >= b ? "+" : ""}${Math.round(((a - b) / b) * 100)}%)` : "");
   const src = site.sources.slice(0, 6).map((s) => `${esc(s.source)} — ${s.n}`).join(", ") || "—";
-  const { cityLabel } = await import("./cities");
   // «никого не нашли» — только если нет никого по всей Грузии; если есть в другом городе — отдельной строкой
   const missing = site.searches.filter((s) => s.foundAll === 0).slice(0, 8).map((s) => `«${esc(s.q)}»${s.n > 1 ? ` ×${s.n}` : ""}`).join(", ");
   const otherCity = site.searches
@@ -1856,6 +1860,44 @@ async function ensureWebhookUpdates(): Promise<void> {
   if (!info?.url || !secret) return;
   if (ALLOWED_UPDATES.every((x) => (info.allowed_updates ?? []).includes(x))) return;
   await tg("setWebhook", { url: info.url, secret_token: secret, allowed_updates: ALLOWED_UPDATES });
+}
+
+const SAVE_T = {
+  ru: { open: "👤 Анкета, фото работ, отзывы", write: "💬 Написать в Telegram", req: "📝 Написать через сайт", foot: "Карточка останется в этом чате — номер не потеряется. Ещё бот присылает ответы на ваши заявки и сезонные напоминания по дому.", from: "от", none: "Специалист больше не принимает заявки через NomerOk." },
+  en: { open: "👤 Profile, work photos, reviews", write: "💬 Message in Telegram", req: "📝 Message via the site", foot: "This card stays in the chat, so the number won't get lost. The bot also sends replies to your requests and seasonal home reminders.", from: "from", none: "This specialist no longer takes requests via NomerOk." },
+  ka: { open: "👤 ანკეტა, ფოტოები, შეფასებები", write: "💬 მიწერა Telegram-ში", req: "📝 მიწერა საიტით", foot: "ბარათი ამ ჩატში დარჩება — ნომერი არ დაიკარგება.", from: "", none: "სპეციალისტი აღარ იღებს განაცხადებს NomerOk-ით." },
+} as const;
+
+/** Карточка специалиста с контактами — человеку в бот (кнопка «Сохранить контакты в Telegram» в анкете). */
+async function sendSavedCard(chatId: number, raw: string, lang: string) {
+  const l = (lang === "en" || lang === "ka" ? lang : "ru") as keyof typeof SAVE_T;
+  const t = SAVE_T[l];
+  const hex = raw.replace(/[^a-f0-9]/gi, "").toLowerCase();
+  if (hex.length !== 32) return;
+  const id = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  const m = await adminGetMaster(id).catch(() => null);
+  if (!m || m.status !== "published" || m.archived_at) return void (await sendTo(chatId, t.none));
+  // как «Показать контакты» на сайте: засчитываем специалисту открытие контактов
+  const c = await revealContacts(m.id, `tg:${chatId}`).catch(() => null);
+  const phone = c?.phone && !isFakePhone(c.phone) ? formatPhone(c.phone) : null;
+  const tgUser = (c?.telegram ?? "").replace(/^@/, "");
+  const site = siteUrl();
+  const price = m.price_from != null ? `💰 ${t.from} ${m.price_from} ₾${m.price_unit ? ` / ${esc(m.price_unit)}` : ""}` : "";
+  const text = [
+    `👤 <b>${esc(m.name)}</b> — ${esc(categoryLabel(m.category, l))}, ${esc(cityLabel(m.city ?? "batumi", l))}`,
+    price,
+    phone ? `📞 ${esc(phone)}` : "",
+    tgUser ? `✈️ @${esc(tgUser)}` : "",
+    "",
+    `<i>${t.foot}</i>`,
+  ]
+    .filter((x, i, a) => x || (i > 0 && a[i - 1]))
+    .join("\n");
+  await sendTo(chatId, text, [
+    [{ text: t.open, url: `${site}/${l}/master/${m.slug}` }],
+    ...(tgUser ? [[{ text: t.write, url: `https://t.me/${tgUser}` }]] : []),
+    [{ text: t.req, url: `${site}/${l}/master/${m.slug}/message` }],
+  ]);
 }
 
 /** Описание заявки для специалиста + дом/ЖК, если клиент указал. */
