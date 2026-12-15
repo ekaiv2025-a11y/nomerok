@@ -12,6 +12,8 @@ import { listListings } from "@/lib/realty-db";
 import { ListingCard } from "@/components/ListingCard";
 import type { Listing } from "@/lib/realty";
 import Link from "next/link";
+import { listPublishedMasters, mastersInBuilding } from "@/lib/db";
+import { categoryLabel } from "@/lib/categories";
 import { notFound } from "next/navigation";
 import { pageMeta } from "@/lib/i18n/page";
 import { IMAGE_KIND, PROJECTS, PROJECT_STATUS, pimg, type ImageKind, fmtMoney, priceLine, projectBySlug, projectPlace } from "@/lib/projects";
@@ -57,6 +59,9 @@ export default async function ProjectPage({ params }: Props) {
   // фото застройщика из кабинета важнее загруженных в админке
   const own = devProj?.photos.length ? undefined : (await allProjectMedia().catch(() => null))?.get(p.slug);
   // Квартиры в этом ЖК, которые разместили собственники, агенты и сам застройщик
+  // мастера, с которыми договорились клиенты из этого ЖК (по заявкам на NomerOk)
+  const workedIds = await mastersInBuilding(p.name).catch(() => [] as string[]);
+  const workedHere = workedIds.length ? (await listPublishedMasters().catch(() => [])).filter((x) => !x.demo && workedIds.includes(x.id)).slice(0, 8) : [];
   const forSale = (await listListings({ project: p.slug }).catch(() => ({ items: [] as Listing[], total: 0 }))).items.filter((l) => l.deal === "sale");
   // свои фото (админка) → фото застройщика → вид района
   const gallery = own?.photos.length
@@ -295,6 +300,29 @@ export default async function ProjectPage({ params }: Props) {
               <h2 className="text-[22px] font-bold">Расположение</h2>
               <div className="mt-3 overflow-hidden rounded-2xl border border-line bg-white p-2">
                 <Map height={340} points={[{ lat: p.coords[0], lng: p.coords[1], title: `ЖК ${p.name}`, subtitle: p.address }]} />
+              </div>
+            </section>
+          )}
+
+          {workedHere.length > 0 && (
+            <section className="mt-8">
+              <h2 className="text-[22px] font-bold">Мастера, которые работали в {p.name}</h2>
+              <p className="mt-1 text-[13px] text-muted">По заявкам на NomerOk, где клиенты из этого ЖК подтвердили, что договорились со специалистом.</p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {workedHere.map((w) => (
+                  <Link key={w.slug} href={`/ru/master/${w.slug}`} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3 hover:shadow-sm">
+                    {w.photo_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={w.photo_url} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+                    ) : (
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[18px]">👤</span>
+                    )}
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold">{w.name}</span>
+                      <span className="block truncate text-[13px] text-muted">{categoryLabel(w.category, "ru")}</span>
+                    </span>
+                  </Link>
+                ))}
               </div>
             </section>
           )}

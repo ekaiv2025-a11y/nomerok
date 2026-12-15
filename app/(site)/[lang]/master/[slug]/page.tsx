@@ -19,7 +19,8 @@ import { categoryLabel, categoryPlural, languageLabel, MEDICAL_CATEGORIES } from
 import { getDict, href, isLocale } from "@/lib/i18n";
 import { pageMeta } from "@/lib/i18n/page";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
-import { fastResponders } from "@/lib/db";
+import { buildingsOfMaster, fastResponders } from "@/lib/db";
+import { PROJECTS } from "@/lib/projects";
 import { AvatarZoom } from "@/components/AvatarZoom";
 import { subcatLabel, subcatsOf } from "@/lib/subcats";
 import { SOCIAL } from "@/lib/social-text";
@@ -98,6 +99,8 @@ export default async function MasterPage({ params, searchParams }: Props) {
   const bonus = m.demo ? null : await liveOffer(m.id);
   const me = bonus ? await currentClient().catch(() => null) : null;
 
+  // «Работал в ЖК»: дома из заявок, где клиент подтвердил, что договорился с этим специалистом
+  const worked = m.demo ? [] : await buildingsOfMaster(m.id).catch(() => [] as string[]);
   // «Отвечает быстро»: обычно откликается на заявки в течение часа (по откликам за 90 дней)
   const fast = m.demo ? false : (await fastResponders().catch(() => new Set<string>())).has(m.id);
   const services = m.services.split(/\n/).map((s) => s.trim()).filter(Boolean);
@@ -396,6 +399,27 @@ export default async function MasterPage({ params, searchParams }: Props) {
             </section>
           )}
 
+          {worked.length > 0 && (
+            <section className="mt-8">
+              <h2 className="text-[18px] font-bold">🏢 {WORKED_T[lang].title}</h2>
+              <p className="mt-1 text-[13px] text-muted">{WORKED_T[lang].hint}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {worked.map((w) => {
+                  const pr = PROJECTS.find((x) => x.name.toLowerCase() === w.toLowerCase());
+                  return pr ? (
+                    <Link key={w} href={`/ru/novostroyki/${pr.slug}`} className="rounded-full border border-line bg-white px-3 py-1 text-[13px] hover:border-brand">
+                      {w}
+                    </Link>
+                  ) : (
+                    <span key={w} className="rounded-full bg-cream px-3 py-1 text-[13px]">
+                      {w}
+                    </span>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {m.languages.length > 0 && (
             <section className="mt-8">
               <h2 className="text-[18px] font-bold">{t.languages}</h2>
@@ -638,3 +662,9 @@ function ClinicContact({ m, lang, clinic, own = [] }: { m: { source_url?: string
 }
 
 const FAST_HINT = { ru: "Отвечает быстро — обычно в течение часа после заявки", en: "Replies fast — usually within an hour of a request", ka: "სწრაფად პასუხობს — ჩვეულებრივ განაცხადიდან ერთ საათში" } as const;
+
+const WORKED_T = {
+  ru: { title: "Работал в ЖК", hint: "По заявкам на NomerOk, где клиент подтвердил, что договорился с этим специалистом." },
+  en: { title: "Worked in these complexes", hint: "From NomerOk requests where the client confirmed they hired this specialist." },
+  ka: { title: "მუშაობდა კომპლექსებში", hint: "NomerOk-ის განაცხადებიდან, სადაც კლიენტმა დაადასტურა, რომ ამ სპეციალისტთან შეთანხმდა." },
+} as const;

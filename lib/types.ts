@@ -169,6 +169,8 @@ export type ClientRequest = {
   /** Когда клиенту отправили вопрос «Удалось договориться?» */
   followup_at: string | null;
   /** agreed — договорились, none — никто не помог, closed — заявка больше не нужна */
+  /** дом или ЖК, если клиент указал (для «Работал в вашем ЖК») */
+  building?: string | null;
   outcome: "agreed" | "none" | "closed" | null;
   outcome_master_id: string | null;
   outcome_at: string | null;

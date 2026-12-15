@@ -7,6 +7,7 @@ import { localizeMasters } from "@/lib/translate-db";
 import { placeName } from "@/lib/places";
 import { redirect } from "next/navigation";
 import { RequestForm } from "@/components/RequestForm";
+import { PROJECTS } from "@/lib/projects";
 import { getDict, href } from "@/lib/i18n";
 import { langOf, pageMeta, type LangParams } from "@/lib/i18n/page";
 
@@ -65,6 +66,7 @@ export default async function RequestPage({ params, searchParams }: Props) {
           defaultText={sp.text?.slice(0, 200)}
           org={orgOk?.id}
           me={await clientContact()}
+          buildings={[...new Set(PROJECTS.map((p) => p.name))].sort((a, b) => a.localeCompare(b))}
         />
       </div>
       <ol className="mt-8 grid grid-cols-3 gap-2">

@@ -45,6 +45,7 @@ export function requestSchema(lang: Locale) {
     category: z.enum(CATEGORY_IDS, { message: e.category }),
     description: z.string({ message: e.describeMore }).trim().min(10, e.describeMore).max(2000),
     when_text: z.string().trim().max(100).nullable().optional().transform((v) => v ?? ""),
+    building: z.string().trim().max(80).nullable().optional().transform((v) => v ?? ""),
     name: z.string().trim().max(80).nullable().optional().transform((v) => v ?? ""),
     phone: phone(lang),
     master_slug: z.string().trim().max(80).optional().or(z.literal("")),

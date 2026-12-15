@@ -57,6 +57,11 @@ export async function POST(req: Request) {
       await updateRequest(saved.id, { photos }).catch(() => null);
       saved.photos = photos;
     }
+    // дом или ЖК — отдельной колонкой (если миграция ещё не прошла, заявка всё равно сохранится)
+    if (data.building) {
+      await updateRequest(saved.id, { building: data.building }).catch(() => null);
+      saved.building = data.building;
+    }
     const me = await currentClient();
     if (me) {
       await updateRequest(saved.id, { client_tg_chat_id: me.chatId }).catch(() => null);

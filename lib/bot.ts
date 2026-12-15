@@ -73,8 +73,8 @@ export async function distributeRequest(r: ClientRequest, exclude: Set<string> =
   for (const m of targets) {
     const b = botDict(m.lang);
     const base = r.master_id
-      ? b.directRequest(esc(r.description), esc(r.when_text))
-      : b.newRequest(esc(categoryLabel(r.category, m.lang)), esc(r.description), esc(r.when_text));
+      ? b.directRequest(descWithBuilding(r), esc(r.when_text))
+      : b.newRequest(esc(categoryLabel(r.category, m.lang)), descWithBuilding(r), esc(r.when_text));
     const text = urgent ? `${URGENT_T[m.lang] ?? URGENT_T.ru}\n${base}` : base;
     if (r.photos?.length) {
       const media = r.photos.filter((u) => u.startsWith("https://")).map((u) => ({ type: "photo", media: u }));
@@ -101,7 +101,7 @@ export async function sendRequestToChosen(r: ClientRequest, ms: Master[]): Promi
       if (media.length === 1) await tg("sendPhoto", { chat_id: m.tg_chat_id, photo: media[0].media }).catch(() => null);
       else if (media.length > 1) await tg("sendMediaGroup", { chat_id: m.tg_chat_id, media }).catch(() => null);
     }
-    const text = b.newRequest(esc(categoryLabel(r.category, m.lang)), esc(r.description), esc(r.when_text));
+    const text = b.newRequest(esc(categoryLabel(r.category, m.lang)), descWithBuilding(r), esc(r.when_text));
     const ok = await sendTo(m.tg_chat_id, text, [[{ text: b.btnTake, callback_data: `take:${r.id}:a` }]]).catch(() => null);
     if (ok) done.push(m.name.split(" ")[0]);
   }
@@ -1829,6 +1829,11 @@ async function ensureWebhookUpdates(): Promise<void> {
   if (!info?.url || !secret) return;
   if (ALLOWED_UPDATES.every((x) => (info.allowed_updates ?? []).includes(x))) return;
   await tg("setWebhook", { url: info.url, secret_token: secret, allowed_updates: ALLOWED_UPDATES });
+}
+
+/** Описание заявки для специалиста + дом/ЖК, если клиент указал. */
+function descWithBuilding(r: { description: string; building?: string | null }) {
+  return esc(r.description) + (r.building ? `\n🏢 ${esc(r.building)}` : "");
 }
 
 /* ---------- подключение бота к сайту ---------- */

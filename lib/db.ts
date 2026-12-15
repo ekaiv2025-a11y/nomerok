@@ -396,6 +396,32 @@ export async function takenLast30(): Promise<Map<string, number>> {
 }
 
 /**
+ * «Работал в вашем ЖК»: дома и ЖК из заявок, где клиент подтвердил, что договорился с этим специалистом.
+ */
+export async function buildingsOfMaster(masterId: string): Promise<string[]> {
+  const sb = supabase();
+  if (!sb) return [];
+  const r = await sb.from("requests").select("building").eq("outcome_master_id", masterId).eq("outcome", "agreed").not("building", "is", null).limit(100);
+  if (r.error) return [];
+  const seen = new Map<string, string>();
+  for (const x of r.data as { building: string }[]) {
+    const b = x.building.replace(/\s+/g, " ").trim();
+    if (b.length >= 2 && !seen.has(b.toLowerCase())) seen.set(b.toLowerCase(), b);
+  }
+  return [...seen.values()].slice(0, 8);
+}
+
+/** Специалисты, с которыми клиенты договорились по заявкам из этого ЖК (id анкет, без повторов). */
+export async function mastersInBuilding(name: string): Promise<string[]> {
+  const sb = supabase();
+  const n = name.replace(/[%_,()]/g, " ").replace(/\s+/g, " ").trim();
+  if (!sb || n.length < 3) return [];
+  const r = await sb.from("requests").select("outcome_master_id").eq("outcome", "agreed").ilike("building", `%${n}%`).not("outcome_master_id", "is", null).limit(200);
+  if (r.error) return [];
+  return [...new Set((r.data as { outcome_master_id: string }[]).map((x) => x.outcome_master_id))];
+}
+
+/**
  * «Отвечает быстро»: за последние 90 дней хотя бы 2 отклика на заявки, и обычно (медиана) —
  * в течение часа после того, как заявку разослали. Считаем честно по базе, вручную не ставится.
  */

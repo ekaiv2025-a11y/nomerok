@@ -67,10 +67,10 @@ const QUICK: Record<"ru" | "en" | "ka", { cat: string; label: string; text: stri
 };
 const POPULAR = ["handyman", "plumber", "electrician", "appliances", "repair", "cleaning", "beauty", "tutor", "doctor", "moving"];
 
-type Props = { lang: Locale; defaultCategory?: string; defaultCity?: string; defaultText?: string; org?: string; me?: { name: string; phone: string } | null };
+type Props = { lang: Locale; defaultCategory?: string; defaultCity?: string; defaultText?: string; org?: string; me?: { name: string; phone: string } | null; buildings?: string[] };
 
 /** Общая заявка — для всех специалистов направления. */
-export function RequestForm({ lang, defaultCategory, defaultCity, defaultText, org, me }: Props) {
+export function RequestForm({ lang, defaultCategory, defaultCity, defaultText, org, me, buildings = [] }: Props) {
   const d = getDict(lang);
   const t = d.request;
   const { state, errors, message, submit, result } = useSubmit("/api/requests", lang, "request");
@@ -161,6 +161,7 @@ export function RequestForm({ lang, defaultCategory, defaultCity, defaultText, o
       category: f.get("category"),
       city: f.get("city"),
       description,
+      building: String(f.get("building") ?? "").trim().slice(0, 80),
       when_text: [String(f.get("when_text") ?? "").trim(), pref ? CONTACT_PREF[lang][pref].note : ""].filter(Boolean).join(" · ").slice(0, 100),
       name: f.get("name"),
       phone: f.get("phone"),
@@ -300,6 +301,17 @@ export function RequestForm({ lang, defaultCategory, defaultCity, defaultText, o
           <CityOptions lang={lang} />
         </select>
       </Field>
+      {(!cat || CATEGORIES.find((c) => c.id === cat)?.group === "home") && (
+        <Field label={`🏢 ${BUILDING_T[lang].label}`} optional={d.form.optional} error={errors.building}>
+          <input name="building" list="nm-buildings" maxLength={80} className={fc(errors.building)} placeholder={BUILDING_T[lang].ph} autoComplete="off" />
+          <datalist id="nm-buildings">
+            {buildings.map((b) => (
+              <option key={b} value={b} />
+            ))}
+          </datalist>
+          <p className="mt-1 text-[12.5px] text-muted">{BUILDING_T[lang].hint}</p>
+        </Field>
+      )}
       <Field label={t.when} optional={d.form.optional} error={errors.when_text}>
         <div className="mb-2 flex flex-wrap gap-1.5">
           {WHEN_QUICK[lang].map((w, i) => (
@@ -374,4 +386,10 @@ const CONTACT_PREF = {
   ru: { label: "Как вам удобнее, чтобы специалист связался?", call: { btn: "📞 Пусть позвонит", note: "📞 удобнее звонок" }, tg: { btn: "💬 Пусть напишет в Telegram", note: "💬 удобнее Telegram" } },
   en: { label: "How would you like the specialist to contact you?", call: { btn: "📞 Call me", note: "📞 prefers a call" }, tg: { btn: "💬 Message me in Telegram", note: "💬 prefers Telegram" } },
   ka: { label: "როგორ გირჩევნიათ, დაგიკავშირდეთ სპეციალისტი?", call: { btn: "📞 დამირეკოს", note: "📞 სჯობს ზარი" }, tg: { btn: "💬 მომწეროს Telegram-ში", note: "💬 სჯობს Telegram" } },
+} as const;
+
+const BUILDING_T = {
+  ru: { label: "Дом или ЖК", ph: "Например: Orbi City, Black Sea Towers или улица и дом", hint: "Специалисты увидят, где работа. Если договоритесь, ЖК появится в анкете мастера — без ваших данных." },
+  en: { label: "Building or complex", ph: "E.g. Orbi City, Black Sea Towers, or street and number", hint: "Specialists will see where the job is. If you agree, the complex will show in the specialist's profile — without your details." },
+  ka: { label: "სახლი ან კომპლექსი", ph: "მაგ.: Orbi City, Black Sea Towers ან ქუჩა და ნომერი", hint: "სპეციალისტები ნახავენ, სად არის სამუშაო. თუ შეთანხმდებით, კომპლექსი გამოჩნდება ოსტატის ანკეტაში — თქვენი მონაცემების გარეშე." },
 } as const;
