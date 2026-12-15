@@ -5,7 +5,8 @@ import { CheckCircle2, Loader2 } from "lucide-react";
 import { CATEGORIES } from "@/lib/categories";
 import { getDict, href, type Locale } from "@/lib/i18n";
 import { CategoryOptions } from "./CategoryOptions";
-import { ContactFields, Field, Honeypot, LinkedNote, PHOTO_TEXT, TelegramStep, fc, uploadRequestPhotos, useSubmit } from "./form-kit";
+import { ContactFields, Field, Honeypot, LinkedNote, PHOTO_TEXT, TelegramStep, fc, uploadRequestPhotos, uploadRequestVideo, useSubmit } from "./form-kit";
+import { VideoPicker } from "./VideoPicker";
 import { PhotoPicker } from "./PhotoPicker";
 import { useState, useRef } from "react";
 import { detectIntent } from "@/lib/search-intent";
@@ -78,6 +79,7 @@ export function RequestForm({ lang, defaultCategory, defaultCity, defaultText, o
   // как удобнее связаться: пишем рядом со сроком, специалист увидит это в заявке
   const [pref, setPref] = useState<"" | "call" | "tg">("");
   const [files, setFiles] = useState<File[]>([]);
+  const [video, setVideo] = useState<File | null>(null);
   const [catSel, setCatSel] = useState<string>("");
   const [desc, setDesc] = useState(defaultText ?? "");
   const descRef = useRef<HTMLTextAreaElement | null>(null);
@@ -150,14 +152,15 @@ export function RequestForm({ lang, defaultCategory, defaultCity, defaultText, o
     const description = isRealty ? [realtySummary(realty, lang), String(f.get("description") ?? "").trim()].filter(Boolean).join("\n") : f.get("description");
     setPhotoErr("");
     setUploading(true);
-    const photos = await uploadRequestPhotos(files);
+    const [photos, videoUrl] = await Promise.all([uploadRequestPhotos(files), uploadRequestVideo(video)]);
     setUploading(false);
-    if (photos === null) {
-      setPhotoErr(PHOTO_TEXT[lang].upErr);
+    if (photos === null || videoUrl === null) {
+      setPhotoErr(photos === null ? PHOTO_TEXT[lang].upErr : PHOTO_TEXT[lang].videoUpErr);
+      document.getElementById("req-media")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
     submit({
-      photos,
+      photos: videoUrl ? [...photos, videoUrl] : photos,
       category: f.get("category"),
       city: f.get("city"),
       description,
@@ -234,6 +237,17 @@ export function RequestForm({ lang, defaultCategory, defaultCity, defaultText, o
           </div>
         )}
       </Field>
+      <div id="req-media">
+        <p className="text-[14px] font-semibold">
+          📷 {PHOTO_TEXT[lang].label} <span className="font-normal text-muted">{d.form.optional}</span>
+        </p>
+        <p className="mt-0.5 text-[13px] text-muted">{PHOTO_TEXT[lang].hint}</p>
+        <div className="mt-2 space-y-2">
+          <PhotoPicker files={files} onChange={setFiles} addLabel={PHOTO_TEXT[lang].add} onError={setPhotoErr} errorText={PHOTO_TEXT[lang].err} />
+          <VideoPicker file={video} onChange={setVideo} addLabel={PHOTO_TEXT[lang].addVideo} onError={setPhotoErr} errorText={PHOTO_TEXT[lang].videoErr} />
+        </div>
+        {photoErr && <p className="mt-1 text-[13px] text-danger">{photoErr}</p>}
+      </div>
       <Field label={t.who} error={errors.category}>
         <input type="hidden" name="category" value={cat} />
         {cat && !pick ? (
@@ -331,16 +345,6 @@ export function RequestForm({ lang, defaultCategory, defaultCity, defaultText, o
       </Field>
       <div>
         <p className="text-[14px] font-semibold">
-          📷 {PHOTO_TEXT[lang].label} <span className="font-normal text-muted">{d.form.optional}</span>
-        </p>
-        <p className="mt-0.5 text-[13px] text-muted">{PHOTO_TEXT[lang].hint}</p>
-        <div className="mt-2">
-          <PhotoPicker files={files} onChange={setFiles} addLabel={PHOTO_TEXT[lang].add} onError={setPhotoErr} errorText={PHOTO_TEXT[lang].err} />
-        </div>
-        {photoErr && <p className="mt-1 text-[13px] text-danger">{photoErr}</p>}
-      </div>
-      <div>
-        <p className="text-[14px] font-semibold">
           {CONTACT_PREF[lang].label} <span className="font-normal text-muted">{d.form.optional}</span>
         </p>
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -364,7 +368,7 @@ export function RequestForm({ lang, defaultCategory, defaultCity, defaultText, o
       />
       {message && <p className="rounded-xl bg-[#fdecea] p-3 text-[14px] text-danger">{message}</p>}
       <button type="submit" disabled={state === "sending" || uploading} className="btn-primary h-12 w-full">
-        {(state === "sending" || uploading) && <Loader2 className="h-4 w-4 animate-spin" />} {t.submit}
+        {(state === "sending" || uploading) && <Loader2 className="h-4 w-4 animate-spin" />} {uploading && video ? PHOTO_TEXT[lang].uploading : t.submit}
       </button>
       <p className="text-center text-[12px] text-muted">{t.consentA}</p>
     </form>

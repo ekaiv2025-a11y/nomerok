@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isVideoUrl } from "@/lib/request-media";
 import { isUrgent } from "@/lib/request-hints";
 import { CATEGORIES } from "@/lib/categories";
 import { redirect } from "next/navigation";
@@ -269,12 +270,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <p className="mt-2 whitespace-pre-line text-[15px]">{r.description}</p>
                 {(r.photos ?? []).length > 0 && (
                   <div className="mt-2 flex gap-2">
-                    {(r.photos ?? []).map((u) => (
-                      <a key={u} href={u} target="_blank" rel="noopener noreferrer">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={u} alt="" className="h-20 w-20 rounded-lg object-cover" />
-                      </a>
-                    ))}
+                    {(r.photos ?? []).map((u) =>
+                      isVideoUrl(u) ? (
+                        <video key={u} src={u} controls preload="metadata" className="h-20 w-32 rounded-lg bg-ink object-cover" />
+                      ) : (
+                        <a key={u} href={u} target="_blank" rel="noopener noreferrer">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={u} alt="" className="h-20 w-20 rounded-lg object-cover" />
+                        </a>
+                      ),
+                    )}
                   </div>
                 )}
                 {r.when_text && <p className={`mt-1 text-[14px] ${isUrgent(r) ? "font-semibold text-[#b23c0a]" : "text-muted"}`}>{isUrgent(r) ? "🔥 " : ""}Когда: {r.when_text}</p>}

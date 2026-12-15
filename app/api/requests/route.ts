@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isVideoUrl } from "@/lib/request-media";
 import { requestSchema, firstErrors, langFromBody } from "@/lib/validation";
 import { createRequest, getPublishedMasterBySlug } from "@/lib/db";
 import { botLink, notifyAdmin, escapeHtml, sendTo, telegramChatId } from "@/lib/telegram";
@@ -50,9 +51,10 @@ export async function POST(req: Request) {
     });
 
     // Клиент вошёл в «Мои заявки» — сразу привязываем заявку к его Telegram: отклики придут туда без лишних шагов
-    const photos = (Array.isArray(body.photos) ? body.photos : [])
-      .filter((u: unknown): u is string => typeof u === "string" && (/^https:\/\/[a-z0-9-]+\.supabase\.co\//.test(u) || (u.startsWith("data:image/") && process.env.LOCAL_DB === "1")))
-      .slice(0, 3);
+    const okUrl = (u: unknown): u is string => typeof u === "string" && (/^https:\/\/[a-z0-9-]+\.supabase\.co\//.test(u) || (u.startsWith("data:image/") && process.env.LOCAL_DB === "1"));
+    const all: string[] = (Array.isArray(body.photos) ? (body.photos as unknown[]) : []).filter(okUrl);
+    // до 3 фото и 1 видео
+    const photos = [...all.filter((u) => !isVideoUrl(u)).slice(0, 3), ...all.filter((u) => isVideoUrl(u) && u.includes("/requests/v/")).slice(0, 1)];
     if (photos.length) {
       await updateRequest(saved.id, { photos }).catch(() => null);
       saved.photos = photos;

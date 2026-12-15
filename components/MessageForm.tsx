@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { getDict, href, type Locale } from "@/lib/i18n";
-import { ContactFields, Field, Honeypot, LinkedNote, PHOTO_TEXT, TelegramStep, fc, uploadRequestPhotos, useSubmit } from "./form-kit";
+import { ContactFields, Field, Honeypot, LinkedNote, PHOTO_TEXT, TelegramStep, fc, uploadRequestPhotos, uploadRequestVideo, useSubmit } from "./form-kit";
+import { VideoPicker } from "./VideoPicker";
 import { PhotoPicker } from "./PhotoPicker";
 import { useState } from "react";
 import { useSavedRef } from "./ReferralBox";
@@ -19,6 +20,7 @@ export function MessageForm({ lang, master, me, defaultWhen }: Props) {
   const first = master.name.split(" ")[0];
   const { state, errors, message, submit, result } = useSubmit("/api/requests", lang, "message");
   const [files, setFiles] = useState<File[]>([]);
+  const [video, setVideo] = useState<File | null>(null);
   const [photoErr, setPhotoErr] = useState("");
   const [uploading, setUploading] = useState(false);
   const savedRef = useSavedRef(master.slug);
@@ -52,14 +54,14 @@ export function MessageForm({ lang, master, me, defaultWhen }: Props) {
     const f = new FormData(e.currentTarget);
     setPhotoErr("");
     setUploading(true);
-    const photos = await uploadRequestPhotos(files);
+    const [photos, videoUrl] = await Promise.all([uploadRequestPhotos(files), uploadRequestVideo(video)]);
     setUploading(false);
-    if (photos === null) {
-      setPhotoErr(PHOTO_TEXT[lang].upErr);
+    if (photos === null || videoUrl === null) {
+      setPhotoErr(photos === null ? PHOTO_TEXT[lang].upErr : PHOTO_TEXT[lang].videoUpErr);
       return;
     }
     submit({
-      photos,
+      photos: videoUrl ? [...photos, videoUrl] : photos,
       category: master.category,
       master_slug: master.slug,
       description: savedRef ? `${String(f.get("description") ?? "").trim()}\n\n${REF_TEXT[lang].msgLine(savedRef.code, savedRef.name)}` : f.get("description"),
@@ -85,8 +87,9 @@ export function MessageForm({ lang, master, me, defaultWhen }: Props) {
           📷 {PHOTO_TEXT[lang].label} <span className="font-normal text-muted">{d.form.optional}</span>
         </p>
         <p className="mt-0.5 text-[13px] text-muted">{PHOTO_TEXT[lang].hint}</p>
-        <div className="mt-2">
+        <div className="mt-2 space-y-2">
           <PhotoPicker files={files} onChange={setFiles} addLabel={PHOTO_TEXT[lang].add} onError={setPhotoErr} errorText={PHOTO_TEXT[lang].err} />
+          <VideoPicker file={video} onChange={setVideo} addLabel={PHOTO_TEXT[lang].addVideo} onError={setPhotoErr} errorText={PHOTO_TEXT[lang].videoErr} />
         </div>
         {photoErr && <p className="mt-1 text-[13px] text-danger">{photoErr}</p>}
       </div>

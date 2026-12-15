@@ -1,4 +1,5 @@
 import "server-only";
+import { isVideoUrl } from "./request-media";
 import { isUrgent } from "./request-hints";
 import { adminGetMaster, findMasterByPhone, updateRequest } from "./db";
 import { distributeRequest, sendRequestToChosen } from "./bot";
@@ -27,9 +28,17 @@ export async function heldOf(saved: ClientRequest): Promise<"specialist" | "self
   return check.ad && looksLikeSelf(saved.description) ? "self" : null;
 }
 
+const mediaLine = (urls?: string[] | null) => {
+  const v = (urls ?? []).filter(isVideoUrl).length;
+  const p = (urls ?? []).length - v;
+  return [p ? `📷 Фото: ${p}` : "", v ? "🎥 Видео: 1" : ""].filter(Boolean).join(" · ");
+};
+
 /** Заявка ждёт одобрения администратора: сообщение с кнопками «Одобрить» / «Спам». */
 async function askApproval(saved: ClientRequest, master: { name: string; slug: string } | null) {
   const chat = telegramChatId();
+  // сначала сами фото и видео — чтобы проверить их до рассылки специалистам
+  if (chat && saved.photos?.length) await import("./bot").then((b) => b.sendRequestMedia(Number(chat), saved.photos!)).catch(() => null);
   const text = [
     master ? "✉️ <b>Сообщение специалисту — на проверке</b>" : "🆕 <b>Новая заявка — на проверке</b>",
     isUrgent(saved) ? "🔥 <b>СРОЧНО — клиенту нужно сегодня</b>, одобрите поскорее" : "",
@@ -38,7 +47,7 @@ async function askApproval(saved: ClientRequest, master: { name: string; slug: s
     master ? `<b>Специалист:</b> ${escapeHtml(master.name)} — ${SITE_URL}/ru/master/${master.slug}` : "",
     `<b>Задача:</b> ${escapeHtml(saved.description)}`,
     saved.when_text ? `<b>Когда:</b> ${escapeHtml(saved.when_text)}` : "",
-    saved.photos?.length ? `📷 Фото: ${saved.photos.length}` : "",
+    mediaLine(saved.photos),
     `<b>Клиент:</b> ${escapeHtml(saved.name || "—")}, ${escapeHtml(formatPhone(saved.phone))}`,
     `<b>Язык сайта:</b> ${LOCALE_NAMES[saved.lang]}`,
     "",
@@ -109,7 +118,7 @@ export async function dispatchRequest(saved: ClientRequest, opts: { notSelf?: bo
     master ? `<b>Специалист:</b> ${escapeHtml(master.name)} — ${SITE_URL}/ru/master/${master.slug}` : "",
     `<b>Задача:</b> ${escapeHtml(saved.description)}`,
     saved.when_text ? `<b>Когда:</b> ${escapeHtml(saved.when_text)}` : "",
-    saved.photos?.length ? `📷 Фото: ${saved.photos.length}` : "",
+    mediaLine(saved.photos),
     `<b>Клиент:</b> ${escapeHtml(saved.name || "—")}, ${escapeHtml(formatPhone(saved.phone))}`,
     `<b>Язык сайта:</b> ${LOCALE_NAMES[lang]}`,
     check.ad

@@ -171,10 +171,21 @@ export function LinkedNote({ lang, href: myHref }: { lang: "ru" | "en" | "ka"; h
 }
 
 export const PHOTO_TEXT = {
-  ru: { label: "Фото", hint: "Покажите, что нужно сделать, — специалисту проще понять задачу и назвать цену.", add: "Добавить фото", err: "Можно до 3 фото JPG/PNG до 5 МБ", upErr: "Не удалось загрузить фото — попробуйте ещё раз или отправьте без фото" },
-  en: { label: "Photos", hint: "Show what needs doing — it helps the specialist understand and quote.", add: "Add photo", err: "Up to 3 JPG/PNG photos, max 5 MB", upErr: "Could not upload photos — try again or send without them" },
-  ka: { label: "ფოტო", hint: "აჩვენეთ, რა უნდა გაკეთდეს — სპეციალისტს გაუადვილდება ფასის დასახელება.", add: "ფოტოს დამატება", err: "მაქს. 3 ფოტო, 5 მბ-მდე", upErr: "ფოტო ვერ აიტვირთა" },
+  ru: { label: "Фото или видео", hint: "Покажите, что случилось: например, где течёт или что собрать. Специалисту проще понять задачу и сразу назвать цену.", add: "Добавить фото", addVideo: "Добавить видео", err: "Можно до 3 фото JPG/PNG до 5 МБ", videoErr: "Видео — до 20 МБ (это около минуты). Снимите покороче или пришлите фото.", upErr: "Не удалось загрузить фото — попробуйте ещё раз или отправьте без фото", videoUpErr: "Не удалось загрузить видео — попробуйте ещё раз или отправьте без него", uploading: "Загружаем видео…" },
+  en: { label: "Photos or video", hint: "Show what's wrong — e.g. where it leaks or what to assemble. It helps the specialist understand and quote.", add: "Add photo", addVideo: "Add video", err: "Up to 3 JPG/PNG photos, max 5 MB", videoErr: "Video up to 20 MB (about a minute). Shoot a shorter one or send photos.", upErr: "Could not upload photos — try again or send without them", videoUpErr: "Could not upload the video — try again or send without it", uploading: "Uploading video…" },
+  ka: { label: "ფოტო ან ვიდეო", hint: "აჩვენეთ, რა მოხდა — სპეციალისტს გაუადვილდება ფასის დასახელება.", add: "ფოტოს დამატება", addVideo: "ვიდეოს დამატება", err: "მაქს. 3 ფოტო, 5 მბ-მდე", videoErr: "ვიდეო — 20 მბ-მდე (დაახლ. ერთი წუთი).", upErr: "ფოტო ვერ აიტვირთა", videoUpErr: "ვიდეო ვერ აიტვირთა", uploading: "ვიდეო იტვირთება…" },
 } as const;
+
+/** Видео к заявке: берём у сайта одноразовую ссылку и отправляем файл прямо в хранилище. Возвращает ссылку или null. */
+export async function uploadRequestVideo(file: File | null): Promise<string | null | ""> {
+  if (!file) return "";
+  const type = file.type || (/\.mov$/i.test(file.name) ? "video/quicktime" : "video/mp4");
+  const r = await fetch("/api/requests/video", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type, size: file.size }) }).catch(() => null);
+  const d = (await r?.json().catch(() => null)) as { upload?: string; url?: string } | null;
+  if (!r?.ok || !d?.upload || !d.url) return null;
+  const put = await fetch(d.upload, { method: "PUT", headers: { "Content-Type": type, "x-upsert": "false" }, body: file }).catch(() => null);
+  return put?.ok ? d.url : null;
+}
 
 /** Загружает фото к заявке и возвращает ссылки (или null при ошибке). */
 export async function uploadRequestPhotos(files: File[]): Promise<string[] | null> {

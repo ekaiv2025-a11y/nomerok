@@ -45,6 +45,7 @@ import { SITE_NAME, SITE_URL } from "./site";
 import { downloadTelegramFile, escapeHtml, notifyAdmin, sendTo, telegramChatId, tg, webhookSecret } from "./telegram";
 import { makeJoinToken } from "./join-token";
 import { INVITE_TEXT, INVITE_UI, inviteLink, inviteShareUrl } from "./invite";
+import { mediaGroup } from "./request-media";
 import type { ClientRequest, Master, MasterStatus } from "./types";
 
 /** Сколько специалистов могут откликнуться на одну общую заявку. */
@@ -80,16 +81,29 @@ export async function distributeRequest(r: ClientRequest, exclude: Set<string> =
       ? b.directRequest(descWithBuilding(r), esc(r.when_text))
       : b.newRequest(esc(categoryLabel(r.category, m.lang)), descWithBuilding(r), esc(r.when_text));
     const text = urgent ? `${URGENT_T[m.lang] ?? URGENT_T.ru}\n${base}` : base;
-    if (r.photos?.length) {
-      const media = r.photos.filter((u) => u.startsWith("https://")).map((u) => ({ type: "photo", media: u }));
-      if (media.length === 1) await tg("sendPhoto", { chat_id: m.tg_chat_id, photo: media[0].media }).catch(() => null);
-      else if (media.length > 1) await tg("sendMediaGroup", { chat_id: m.tg_chat_id, media }).catch(() => null);
-    }
+    if (r.photos?.length) await sendRequestMedia(m.tg_chat_id!, r.photos);
     const ok = await sendTo(m.tg_chat_id!, text, [[{ text: b.btnTake, callback_data: `take:${r.id}` }], [{ text: SPAM_BTN[m.lang] ?? SPAM_BTN.ru, callback_data: `spam:${r.id}` }]]);
     if (ok) sent++;
   }
   if (sent > 0) await updateRequest(r.id, { sent_count: (exclude.size ? r.sent_count ?? 0 : 0) + sent, status: "sent" });
   return sent;
+}
+
+/** Фото и видео заявки: альбомом, если файлов несколько. Видео, которое Telegram не взял по ссылке, — отправляем ссылкой. */
+export async function sendRequestMedia(chat: number, urls: string[]) {
+  const media = mediaGroup(urls);
+  if (!media.length) return;
+  const one = media[0];
+  const ok =
+    media.length === 1
+      ? await tg(one.type === "video" ? "sendVideo" : "sendPhoto", { chat_id: chat, [one.type]: one.media, ...(one.type === "video" ? { supports_streaming: true } : {}) }).catch(() => null)
+      : await tg("sendMediaGroup", { chat_id: chat, media }).catch(() => null);
+  if (ok) return;
+  const photos = media.filter((x) => x.type === "photo");
+  if (photos.length > 1) await tg("sendMediaGroup", { chat_id: chat, media: photos }).catch(() => null);
+  else if (photos.length === 1) await tg("sendPhoto", { chat_id: chat, photo: photos[0].media }).catch(() => null);
+  const vids = media.filter((x) => x.type === "video");
+  if (vids.length) await sendTo(chat, vids.map((v) => `🎥 Видео к заявке: ${v.media}`).join("\n")).catch(() => null);
 }
 
 const URGENT_T: Record<string, string> = { ru: "🔥 <b>Срочно — нужно сегодня</b>", en: "🔥 <b>Urgent — needed today</b>", ka: "🔥 <b>სასწრაფოა — დღესვე</b>" };
@@ -100,11 +114,7 @@ export async function sendRequestToChosen(r: ClientRequest, ms: Master[]): Promi
   for (const m of ms) {
     if (!m.tg_chat_id) continue;
     const b = botDict(m.lang);
-    if (r.photos?.length) {
-      const media = r.photos.filter((u) => u.startsWith("https://")).map((u) => ({ type: "photo", media: u }));
-      if (media.length === 1) await tg("sendPhoto", { chat_id: m.tg_chat_id, photo: media[0].media }).catch(() => null);
-      else if (media.length > 1) await tg("sendMediaGroup", { chat_id: m.tg_chat_id, media }).catch(() => null);
-    }
+    if (r.photos?.length) await sendRequestMedia(m.tg_chat_id!, r.photos);
     const text = b.newRequest(esc(categoryLabel(r.category, m.lang)), descWithBuilding(r), esc(r.when_text));
     const ok = await sendTo(m.tg_chat_id, text, [[{ text: b.btnTake, callback_data: `take:${r.id}:a` }]]).catch(() => null);
     if (ok) done.push(m.name.split(" ")[0]);
