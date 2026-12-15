@@ -6,6 +6,7 @@ import { langOf, pageMeta, type LangParams } from "@/lib/i18n/page";
 import { RUBRICS, formatArticleDate, readingMinutes, type Article, type Rubric } from "@/lib/articles";
 
 import { journalArticles } from "@/lib/journal";
+import { fuzzyHas, norm, words } from "@/lib/fuzzy";
 import { articleViews } from "@/lib/article-views";
 import { posStyle } from "@/lib/photo-pos";
 import { cityLabel, isCity } from "@/lib/cities";
@@ -34,13 +35,14 @@ export const dynamic = "force-dynamic";
 const TITLE = "Журнал NomerOk: дом, ремонт и жизнь в Грузии";
 const DESC = "Практичные советы для жизни в Батуми и Грузии: что делать, если пропал свет или вода, как выбрать мастера, снять квартиру, найти няню или репетитора. И советы для специалистов.";
 
-export async function generateMetadata({ params, searchParams }: LangParams & { searchParams: Promise<{ r?: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: LangParams & { searchParams: Promise<{ r?: string; q?: string }> }): Promise<Metadata> {
   const lang = await langOf(params);
   if (lang !== "ru") return { robots: { index: false } };
-  const r = (await searchParams).r;
+  const { r, q } = await searchParams;
   const rub = r && r in RUBRICS ? RUBRICS[r as Rubric] : null;
   const base = pageMeta(lang, "/guide", rub ? `${rub.label} — журнал NomerOk` : TITLE, DESC);
-  return { ...base, alternates: { canonical: "/ru/guide" } };
+  // страницы поиска не индексируем
+  return { ...base, alternates: { canonical: "/ru/guide" }, ...(q ? { robots: { index: false, follow: true } } : {}) };
 }
 
 function Cover({ a, big }: { a: Article; big?: boolean }) {
@@ -71,23 +73,35 @@ function Meta({ a, views }: { a: Article; views?: number }) {
   );
 }
 
-export default async function GuideList({ params, searchParams }: LangParams & { searchParams: Promise<{ r?: string; c?: string }> }) {
+export default async function GuideList({ params, searchParams }: LangParams & { searchParams: Promise<{ r?: string; c?: string; q?: string }> }) {
   const lang = await langOf(params);
   if (lang !== "ru") notFound();
-  const { r, c: cRaw } = await searchParams;
+  const { r, c: cRaw, q: qRaw } = await searchParams;
+  const q = (qRaw ?? "").trim().slice(0, 80);
   const c = CITY_TABS.some(([k]) => k === cRaw) ? cRaw! : null;
   const active = r && r in RUBRICS ? (r as Rubric) : null;
   const ARTICLES = await journalArticles();
   const views = await articleViews().catch(() => ({}) as Record<string, number>);
   // На общей странице — только 12 свежих новостей и анонсов, остальные — в рубриках «Новости» и «Афиша»
   let newsSeen = 0;
-  const list = c
+  // поиск по журналу (поле в боковой колонке статей): все слова запроса, с поправкой на опечатки
+  const qWords = q ? norm(q).split(/\s+/).filter((w) => w.length >= 2) : [];
+  const found = qWords.length
+    ? ARTICLES.filter((a) => {
+        const hay = norm(`${a.h1} ${a.description} ${a.lead}`);
+        const hw = words(hay);
+        return qWords.every((w) => fuzzyHas(hay, hw, w));
+      })
+    : null;
+  const list = found
+    ? found
+    : c
     ? ARTICLES.filter((a) => (a.rubric === "news" || a.rubric === "events" || a.rubric === "travel") && (!active || a.rubric === active) && matchCity(a, c))
     : active
     ? ARTICLES.filter((a) => a.rubric === active)
     : ARTICLES.filter((a) => (a.rubric === "news" || a.rubric === "events" ? ++newsSeen <= 12 : true));
-  const first: Article | null = active || c ? null : list[0] ?? null;
-  const rest = active || c ? list : list.slice(1);
+  const first: Article | null = active || c || found ? null : list[0] ?? null;
+  const rest = active || c || found ? list : list.slice(1);
   const chip = (on: boolean) => `whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition ${on ? "border-brand bg-brand text-white" : "border-line bg-white hover:border-brand"}`;
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
@@ -115,6 +129,16 @@ export default async function GuideList({ params, searchParams }: LangParams & {
             </Link>
           ))}
         </nav>
+      )}
+      <form action="/ru/guide" method="get" role="search" className="mt-4 flex max-w-xl gap-2">
+        <input name="q" defaultValue={q} placeholder="Поиск по журналу: логопед, нотариус, ремонт…" className="h-11 min-w-0 grow rounded-xl border border-line bg-white px-3 text-[15px] outline-none focus:border-brand" />
+        <button className="btn-primary h-11 px-5 text-[14px]">Найти</button>
+      </form>
+      {found && (
+        <p className="mt-4 text-[15px]">
+          {found.length ? <>Нашли по запросу «{q}»: <b>{found.length}</b></> : <>По запросу «{q}» ничего не нашли. Попробуйте другое слово.</>}{" "}
+          <Link href={href(lang, "/guide")} className="text-brand underline">Сбросить</Link>
+        </p>
       )}
       {c && list.length === 0 && <p className="mt-6 rounded-2xl bg-cream p-5 text-[14px] text-muted">Здесь пока нет заметок — загляните через пару дней.</p>}
 

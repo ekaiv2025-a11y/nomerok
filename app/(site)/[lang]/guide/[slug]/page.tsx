@@ -8,6 +8,8 @@ import { journalArticle, journalArticles } from "@/lib/journal";
 import { ArticleGallery } from "@/components/ArticleGallery";
 import { ArticleViewTracker } from "@/components/ArticleViewTracker";
 import { ArticleComments } from "@/components/ArticleComments";
+import { ArticleShare } from "@/components/ArticleShare";
+import { GuideSidebar } from "@/components/GuideSidebar";
 import { publishedComments } from "@/lib/comments-db";
 import { articleViews } from "@/lib/article-views";
 import { posStyle } from "@/lib/photo-pos";
@@ -65,7 +67,8 @@ export default async function ArticlePage({ params }: Props) {
     ...(a.faq?.length ? [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: a.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }] : []),
   ];
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
+      <div className="min-w-0">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <ArticleViewTracker slug={a.slug} />
       <nav className="flex flex-wrap items-center gap-2 text-[14px] text-muted">
@@ -83,6 +86,9 @@ export default async function ArticlePage({ params }: Props) {
       <p className="mt-2 text-[13px] text-muted">
         Редакция NomerOk · {formatArticleDate(a.date)} · {readingMinutes(a)} мин чтения{views > 0 ? ` · 👁 ${views}` : ""}
       </p>
+      <div className="mt-3">
+        <ArticleShare url={`${SITE_URL}/ru/guide/${a.slug}`} title={a.h1} compact />
+      </div>
       {a.cover && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={a.cover} alt="" className="mt-5 h-[260px] w-full rounded-2xl object-cover sm:h-[380px]" style={posStyle(a.cover)} />
@@ -347,6 +353,10 @@ export default async function ArticlePage({ params }: Props) {
         )
       )}
 
+      <div className="mt-8 rounded-2xl border border-line bg-white p-4">
+        <ArticleShare url={`${SITE_URL}/ru/guide/${a.slug}`} title={a.h1} />
+      </div>
+
       {a.faq && a.faq.length > 0 && (
         <section className="mt-10">
           <h2 className="text-[21px] font-bold">Частые вопросы</h2>
@@ -422,6 +432,8 @@ export default async function ArticlePage({ params }: Props) {
           </div>
         </section>
       )}
+      </div>
+      <GuideSidebar articles={ARTICLES} current={a.slug} />
     </div>
   );
 }
