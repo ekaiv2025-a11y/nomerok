@@ -24,6 +24,8 @@ const srcTexts = (m: Src): Texts => ({ ...Object.fromEntries(FIELDS.map((f) => [
 const hashOf = (m: Src) => createHash("sha1").update(JSON.stringify(srcTexts(m))).digest("hex").slice(0, 16);
 /** Язык анкеты — по самым длинным полям. */
 const srcLang = (m: Src) => detectLang([m.about, m.services, m.credentials].join(" "));
+/** На каком языке специалист написал анкету (оригинал — для поиска; остальные языки — автоперевод). */
+export const masterSourceLang = (m: Pick<PublicMaster, "about" | "services" | "credentials">): Locale => detectLang([m.about, m.services, m.credentials].join(" ")) as Locale;
 
 let cache: { at: number; map: Map<string, TrRow> } | null = null;
 async function allRows(): Promise<Map<string, TrRow>> {

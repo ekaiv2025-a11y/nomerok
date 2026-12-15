@@ -4,7 +4,7 @@ import { SUBCATS, subcatsOf } from "@/lib/subcats";
 import { upcomingEvents } from "@/lib/events-db";
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
-import { adminListMasters, listPublishedMasters } from "@/lib/db";
+import { listPublishedMasters } from "@/lib/db";
 import { indexArticle, MIN_DISTRICT, MIN_SUBCAT } from "@/lib/index-policy";
 import { LOCALES } from "@/lib/i18n/config";
 import { seoCategoryIds } from "@/lib/seo-categories";
@@ -48,8 +48,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     masters.filter((m) => !m.demo && (!batumiOnly || (m.city ?? "batumi") === "batumi") && (m.category === c || m.extra_categories.includes(c))).length;
   // новости (пересказ других изданий) в карту сайта не кладём — у них noindex, см. lib/index-policy.ts
   const ARTICLES = (await journalArticles()).filter(indexArticle);
-  // язык, на котором специалист сам написал анкету: в поиск идёт только он
-  const origLang = new Map((await adminListMasters().catch(() => [])).map((m) => [m.id, (["ru", "en", "ka"].includes(m.lang) ? m.lang : "ru") as string]));
+  // язык, на котором специалист сам написал анкету (по тексту): в поиск идёт только он
+  const { masterSourceLang } = await import("@/lib/translate-db");
   const [pc, pl, ls] = await Promise.all([placeCounts().catch(() => ({}) as Record<string, number>), indexablePlaces().catch(() => []), indexableListings().catch(() => [])]);
   return [
     ...PAGES.flatMap((p) => entry(p.path, p.priority)),
@@ -88,6 +88,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       (SUBCATS[c] ?? []).filter((s) => masters.filter((m) => !m.demo && (m.city ?? "batumi") === "batumi" && subcatsOf(m, c).includes(s.id)).length >= MIN_SUBCAT).flatMap((s) => ruOnly(`/services/${c}/${s.id}`, 0.7)),
     ),
     // анкеты без своего текста и отзывов — не в карту сайта (у них noindex, см. lib/seo-quality.ts)
-    ...masters.filter((m) => indexableProfile(m)).map((m) => ({ url: `${SITE_URL}/${origLang.get(m.id) ?? "ru"}/master/${m.slug}`, priority: 0.7, lastModified: m.updated_at })),
+    ...masters.filter((m) => indexableProfile(m)).map((m) => ({ url: `${SITE_URL}/${masterSourceLang(m)}/master/${m.slug}`, priority: 0.7, lastModified: m.updated_at })),
   ];
 }

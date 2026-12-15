@@ -148,7 +148,8 @@ export function placeSummary(p: Place, lang: Locale, catLabel: string): string {
 }
 
 /** Карточка достаточно полная, чтобы показывать её поисковикам. */
-export const placeIndexable = (p: Place) => !!(p.desc_ru || p.desc_en);
+/** В поиск — места с собственным описанием редакции хотя бы в пару предложений (короткие карточки — noindex). */
+export const placeIndexable = (p: Place) => (p.desc_ru ?? p.desc_en ?? "").trim().length >= 250;
 
 /** Часы работы OSM «Mo-Fr 09:00-18:00» → по-человечески. */
 export function prettyHours(h: string, lang: Locale): string {

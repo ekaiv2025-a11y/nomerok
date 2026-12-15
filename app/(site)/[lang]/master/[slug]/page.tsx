@@ -53,15 +53,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, slug } = await params;
   if (!isLocale(lang)) return {};
   const t = getDict(lang);
-  const m = await localizeMaster(await getPublishedMasterBySlug(slug).catch(() => null), lang);
-  if (!m) return { title: t.meta.masterNotFound };
+  const raw = await getPublishedMasterBySlug(slug).catch(() => null);
+  const m = await localizeMaster(raw, lang);
+  if (!m || !raw) return { title: t.meta.masterNotFound };
   const title = t.meta.masterTitle(m.name, categoryLabel(m.category, lang), cityIn(m.city, lang));
   const services = m.services.split(/\n/).map((s) => s.trim()).filter(Boolean).join(", ").slice(0, 150);
   const base = pageMeta(lang, `/master/${m.slug}`, title, `${services}. ${priceText(m, lang)}.`);
   return {
     ...base,
     // в поиск — только анкета на языке, на котором её написал специалист; автопереводы и копии — noindex
-    ...(!indexableProfile(m) || m.tr_from || (await adminGetMaster(m.id).catch(() => null))?.lang !== lang ? { robots: { index: false, follow: true } } : {}),
+    ...(!indexableProfile(m) || m.tr_from || (await import("@/lib/translate-db")).masterSourceLang(raw) !== lang ? { robots: { index: false, follow: true } } : {}),
     openGraph: { ...base.openGraph, images: m.photo_url ? [m.photo_url.split("#")[0]] : undefined },
   };
 }

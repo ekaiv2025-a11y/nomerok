@@ -1,4 +1,5 @@
 import "server-only";
+import { placeIndexable } from "./places";
 import { dbMode, readLocal, supabase, writeLocal } from "./db";
 import type { Place } from "./places";
 
@@ -237,10 +238,10 @@ export async function nearbyPlaces(p: Place, limit = 6): Promise<Place[]> {
 export async function indexablePlaces(): Promise<Pick<Place, "slug" | "updated_at">[]> {
   const sb = supabase();
   if (sb) {
-    const r = await sb.from("places").select("slug,updated_at").eq("status", "published").or("desc_ru.not.is.null,desc_en.not.is.null").limit(5000);
-    return (r.data as Place[]) ?? [];
+    const r = await sb.from("places").select("slug,updated_at,desc_ru,desc_en").eq("status", "published").or("desc_ru.not.is.null,desc_en.not.is.null").limit(5000);
+    return ((r.data as Place[]) ?? []).filter((p) => placeIndexable(p)).map((p) => ({ slug: p.slug, updated_at: p.updated_at }));
   }
-  return (await localAll()).filter((p) => p.status === "published" && (p.desc_ru || p.desc_en));
+  return (await localAll()).filter((p) => p.status === "published" && placeIndexable(p));
 }
 
 export async function updatePlace(id: string, patch: Partial<Place>): Promise<void> {
