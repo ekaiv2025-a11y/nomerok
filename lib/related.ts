@@ -53,7 +53,8 @@ export function relatedArticles(a: Article, all: Article[], n = 6): Article[] {
   const groups = new Set((a.cats ?? []).map(groupOf).filter(Boolean));
   const words = stems(a);
   const scored = all
-    .filter((x) => x.slug !== a.slug)
+    // к статье-совету новости не подмешиваем: человек читает про спину, а не про продажи квартир
+    .filter((x) => x.slug !== a.slug && (a.rubric === "news" || a.rubric === "events" || x.rubric !== "news"))
     .map((x) => {
       let s = 0;
       let shared = 0;
