@@ -209,6 +209,7 @@ async function onSlot(cb: TgCallback, arg: string) {
 export async function notifyMasterStatus(m: Master, status: MasterStatus): Promise<void> {
   // подписчики «Сообщить, когда появится специалист» в этом разделе
   if (status === "published") await import("./category-alerts").then((x) => x.notifyCategoryAlerts(m)).catch((e) => console.error("[alerts]", e));
+  if (status === "published") await import("./channel-post").then((x) => x.rememberPublished(m.id)).catch(() => {});
   if (!m.tg_chat_id) return;
   const b = botDict(m.lang);
   if (status === "published") {
@@ -1719,6 +1720,15 @@ export async function handleUpdate(u: TgUpdate): Promise<void> {
       const cb = u.callback_query;
       await unsubscribeAlert(cb.from.id, data.slice(4));
       await tg("answerCallbackQuery", { callback_query_id: cb.id, text: alertTexts(guessLang(cb.from)).offDone });
+      const msgId = (cb.message as { message_id?: number } | undefined)?.message_id;
+      if (cb.message && msgId) await tg("editMessageReplyMarkup", { chat_id: cb.message.chat.id, message_id: msgId, reply_markup: { inline_keyboard: [] } }).catch(() => null);
+      return;
+    }
+    if (data.startsWith("nws:")) {
+      const cb = u.callback_query;
+      const { setNewsOptout } = await import("./client-news");
+      await setNewsOptout(cb.from.id, data === "nws:0");
+      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: data === "nws:0" ? "🔕 Больше не присылаем новости NomerOk" : "🔔 Снова будем присылать новости" });
       const msgId = (cb.message as { message_id?: number } | undefined)?.message_id;
       if (cb.message && msgId) await tg("editMessageReplyMarkup", { chat_id: cb.message.chat.id, message_id: msgId, reply_markup: { inline_keyboard: [] } }).catch(() => null);
       return;

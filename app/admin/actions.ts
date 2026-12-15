@@ -549,3 +549,37 @@ export async function approveRequestAction(formData: FormData) {
   if (r && !r.approved_at) await approveRequest(r);
   revalidatePath("/admin");
 }
+
+/** Новости клиентам в Telegram (порциями по 150) + по желанию пост в канале. «Сначала себе» — только админу. */
+export async function sendClientNews(formData: FormData) {
+  await requireAdmin();
+  const text = String(formData.get("text") ?? "").trim().slice(0, 3800);
+  const from = Math.max(0, Number(formData.get("from") ?? 0) || 0);
+  if (!text) redirect("/admin/broadcast#news");
+  const { escapeHtml, sendTo, telegramChatId } = await import("@/lib/telegram");
+  const html = escapeHtml(text).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  if (formData.get("test") === "1") {
+    const admin = telegramChatId();
+    const ok = admin ? await sendTo(admin, html, [[{ text: "🔕 Не присылать новости", callback_data: "nws:0" }]]).catch(() => null) : null;
+    redirect(`/admin/broadcast?ntest=${ok ? 1 : 0}#news`);
+  }
+  let ch = "";
+  if (from === 0 && formData.get("channel") === "on") {
+    const { postToChannel } = await import("@/lib/channel-post");
+    const { SITE_URL, TG_CHANNEL } = await import("@/lib/site");
+    // в канале без «Здравствуйте» и без ссылки на сам канал
+    const post = html
+      .replace(/^Здравствуйте[^\n]*\n+/, "")
+      .split("\n")
+      .filter((l) => !TG_CHANNEL || !l.includes(`t.me/${TG_CHANNEL}`))
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n");
+    ch = (await postToChannel(post, [[{ text: "🔎 Открыть NomerOk", url: `${SITE_URL}/ru` }]])) ? "1" : "0";
+  }
+  const { broadcastClientNews } = await import("@/lib/client-news");
+  const r = await broadcastClientNews(html, from);
+  const q = new URLSearchParams({ ns: String(r.sent), nf: String(r.failed), nt: String(r.total), nfrom: String(from) });
+  if (r.next != null) q.set("nnext", String(r.next));
+  if (ch) q.set("nch", ch);
+  redirect(`/admin/broadcast?${q}#news`);
+}

@@ -17,7 +17,7 @@ import type { Locale } from "./i18n/config";
 
 type Chat = { id: number; type: string; title?: string };
 type User = { id: number; is_bot?: boolean; username?: string; first_name?: string };
-export type GroupMessage = { message_id: number; chat: Chat; from?: User; text?: string; caption?: string; forward_origin?: unknown; forward_from?: unknown; via_bot?: unknown };
+export type GroupMessage = { message_id: number; chat: Chat; from?: User; text?: string; caption?: string; forward_origin?: unknown; forward_from?: unknown; via_bot?: unknown; is_automatic_forward?: boolean; sender_chat?: unknown };
 
 const ASK = /посоветуйте|подскажите|порекомендуйте|кто знает|кто может|у кого есть|есть ли у кого|ищу |ищем |нужен |нужна |нужно |нужны |требуется|где найти|где можно|дайте контакт|поделитесь контакт|ვინ იცის|მჭირდება|ვეძებ|მირჩიეთ|recommend|looking for|need a |anyone know|can someone suggest/i;
 // объявления самих мастеров и реклама — не отвечаем
@@ -89,7 +89,8 @@ async function isChatAdmin(chatId: number, userId: number): Promise<boolean> {
 export async function onGroupMessage(msg: GroupMessage) {
   const text = (msg.text ?? msg.caption ?? "").trim();
   const from = msg.from;
-  if (!text || !from || from.is_bot) return;
+  // посты канала, которые Telegram сам пересылает в группу обсуждения, и сообщения от имени каналов — не трогаем
+  if (!text || !from || from.is_bot || msg.is_automatic_forward || msg.sender_chat || from.id === 777000) return;
   const chatId = msg.chat.id;
   const cmd = text.split(/\s+/)[0].toLowerCase().replace(/@.*$/, "");
   if (cmd === "/nomerok_off" || cmd === "/nomerok_on") {
