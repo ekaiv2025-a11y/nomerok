@@ -1599,6 +1599,10 @@ async function menuButtonOnce() {
 
 export async function handleUpdate(u: TgUpdate): Promise<void> {
   await menuButtonOnce().catch(() => null);
+  if (u.my_chat_member && (u.my_chat_member.chat.type === "group" || u.my_chat_member.chat.type === "supergroup")) {
+    const { onGroupMembership } = await import("./group-bot");
+    return void (await onGroupMembership(u.my_chat_member).catch((e) => console.error("[group]", e)));
+  }
   if (u.my_chat_member) return void (await onBotMembership(u.my_chat_member).catch((e) => console.error("[channel]", e)));
   if (u.channel_post) return void (await onChannelPost(u.channel_post, false).catch((e) => console.error("[channel]", e)));
   if (u.edited_channel_post) return void (await onChannelPost(u.edited_channel_post, true).catch((e) => console.error("[channel]", e)));
@@ -1647,6 +1651,11 @@ export async function handleUpdate(u: TgUpdate): Promise<void> {
     return;
   }
   const msg = u.message;
+  // чаты домов и ЖК: ответ на «посоветуйте мастера» (если админ чата добавил бота)
+  if (msg && (msg.chat.type === "group" || msg.chat.type === "supergroup")) {
+    const { onGroupMessage } = await import("./group-bot");
+    return void (await onGroupMessage(msg as unknown as import("./group-bot").GroupMessage).catch((e) => console.error("[group]", e)));
+  }
   if (!msg || msg.chat.type !== "private") return;
   if (msg.contact) return void (await onContact(msg));
   if (msg.photo?.length && (await onOwnerPhoto(msg))) return;

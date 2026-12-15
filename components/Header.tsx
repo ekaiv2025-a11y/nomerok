@@ -56,6 +56,7 @@ export function Header({ lang }: { lang: Locale }) {
     { href: href(lang, "/realty"), label: "🏠 " + (lang === "ru" ? "Недвижимость: аренда и продажа" : lang === "en" ? "Property: rent & buy" : "უძრავი ქონება: ქირა და გაყიდვა") },
     ...(lang === "ru" ? [{ href: href(lang, "/novostroyki"), label: "🏗 Новостройки" }] : []),
     { href: href(lang, "/phones"), label: "📞 " + PH[lang].nav },
+    { href: href(lang, "/bot-v-chat"), label: "🤖 " + (lang === "ru" ? "Бот для чата дома" : lang === "en" ? "Bot for your building chat" : "ბოტი სახლის ჩატისთვის") },
     { href: href(lang, "/napominaniya"), label: "🔔 " + (lang === "ru" ? "Напоминания по дому" : lang === "en" ? "Home reminders" : "შეხსენებები სახლისთვის") },
     ...(lang === "ru" ? [{ href: href(lang, "/guide"), label: "📰 Журнал" }] : []),
     ...(lang === "ru" ? [{ href: href(lang, "/ceny"), label: "💰 Сколько стоят услуги" }] : []),
