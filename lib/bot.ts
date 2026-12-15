@@ -1609,8 +1609,9 @@ async function menuButtonOnce() {
   menuChecked = true;
   const sb = supabase();
   if (!sb) return;
-  const r = await sb.from("_nm_once").insert({ key: "bot-setup-v2" });
+  const r = await sb.from("_nm_once").insert({ key: "bot-setup-v3" });
   if (r.error) return;
+  await setCommands().catch(() => null); // + /zayavki в списке команд
   await ensureMenuButton(process.env.NEXT_PUBLIC_SITE_URL || "https://nomerok.ge").catch(() => null);
   await ensureWebhookUpdates().catch(() => null); // + поиск через @бота (inline_query)
   await setBotDescriptions().catch(() => null);
@@ -1994,22 +1995,30 @@ function descWithBuilding(r: { description: string; building?: string | null }) 
 export async function setupBot(baseUrl: string, secret: string): Promise<{ ok: boolean; url: string }> {
   const url = `${baseUrl.replace(/\/$/, "")}/api/telegram/webhook`;
   const ok = await tg("setWebhook", { url, secret_token: secret, allowed_updates: ALLOWED_UPDATES });
+  await setCommands();
+  await ensureMenuButton(baseUrl).catch(() => null);
+  return { ok: ok !== null, url };
+}
+
+const ZAYAVKI_CMD = { ru: "Заявки: включить или выключить", en: "Requests: turn on or off", ka: "განაცხადები: ჩართვა ან გამორთვა" } as const;
+
+/** Список команд — появляется, когда человек набирает «/» в чате с ботом. */
+async function setCommands() {
   for (const lang of ["ru", "en", "ka"] as const) {
     const b = botDict(lang);
     await tg("setMyCommands", {
       commands: [
         { command: "cabinet", description: b.commands.cabinet },
+        { command: "zayavki", description: ZAYAVKI_CMD[lang] },
         { command: "free", description: b.commands.free },
-        { command: "alerts", description: "Подписки на новые квартиры" },
         { command: "pause", description: b.commands.pause },
         { command: "resume", description: b.commands.resume },
+        { command: "alerts", description: "Подписки на новые квартиры" },
         { command: "help", description: b.commands.help },
       ],
       ...(lang === "ru" ? {} : { language_code: lang }),
     });
   }
-  await ensureMenuButton(baseUrl).catch(() => null);
-  return { ok: ok !== null, url };
 }
 
 /** Кнопка меню бота «NomerOk»: открывает сайт внутри Telegram и сразу входит в кабинет (Mini App). */
