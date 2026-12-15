@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useState, useRef } from "react";
 import Link from "next/link";
 import { List, Map as MapIcon, Search, X } from "lucide-react";
-import { CATEGORIES, categoryLabel } from "@/lib/categories";
+import { CATEGORIES, categoryLabel, categoryPlural } from "@/lib/categories";
 import { Map, type MapPoint } from "./map/Map";
 import { getDict, href, type Locale } from "@/lib/i18n";
 import type { PublicMaster } from "@/lib/types";
 import { MasterCard } from "./MasterCard";
 import { masterPoints } from "./map/master-point";
 import { useRouter } from "next/navigation";
-import { ALL_GEORGIA, CITIES, cityLabel, type CityScope } from "@/lib/cities";
+import { ALL_GEORGIA, CITIES, cityIn, cityLabel, type CityScope } from "@/lib/cities";
 import { MapPin } from "lucide-react";
 import { CategoryIcon } from "@/lib/category-icons";
 import { SUBCATS, subcatLabel, subcatsOf } from "@/lib/subcats";
@@ -411,6 +411,7 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
               {F[lang].showMore(Math.min(rest, PAGE))} · {shown.length}/{filtered.length}
             </button>
           )}
+          {rest === 0 && cat && filtered.length < 4 && <AlertCard lang={lang} cat={cat} city={city} />}
           {rest === 0 && <Link href={requestHref} className="col-span-2 flex flex-col justify-center rounded-2xl border border-dashed border-brand/40 bg-brand-soft p-5 sm:col-span-1 transition hover:border-brand">
             <p className="font-semibold text-brand-dark">{t.notFoundTitle}</p>
             <p className="mt-1 text-[14px] text-[#3d5a4c]">{t.notFoundText}</p>
@@ -434,6 +435,11 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
           <Link href={requestHref} className="btn-primary mt-5">
             {t.leaveRequest}
           </Link>
+          {cat && (
+            <div className="mx-auto mt-4 max-w-sm">
+              <AlertCard lang={lang} cat={cat} city={city} />
+            </div>
+          )}
         </div>
       )}
     </section>
@@ -441,6 +447,23 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
 }
 
 const ICO = "h-4 w-4 shrink-0 opacity-70";
+
+const ALERT_T = {
+  ru: { title: (w: string) => `🔔 Сообщить, когда появятся новые ${w}`, text: "Напишем в Telegram, как только опубликуем анкету. Отписаться — одной кнопкой." },
+  en: { title: (w: string) => `🔔 Tell me when new ${w} appear`, text: "We'll message you in Telegram as soon as a new profile is published. Unsubscribe with one tap." },
+  ka: { title: (w: string) => `🔔 შემატყობინეთ, როცა ახალი ${w} გამოჩნდება`, text: "Telegram-ში მოგწერთ, როგორც კი ახალი ანკეტა გამოქვეყნდება." },
+} as const;
+
+/** Мало специалистов в разделе — подписка в боте «напишите, когда появятся». */
+function AlertCard({ lang, cat, city }: { lang: Locale; cat: string; city: CityScope }) {
+  const w = `${categoryPlural(cat, lang).toLowerCase()}${city && city !== "all" ? ` ${cityIn(city, lang)}` : ""}`;
+  return (
+    <a href={`/api/tg-start?p=ca_${cat}_${city || "all"}`} target="_blank" rel="noopener" className="col-span-2 flex flex-col justify-center rounded-2xl border border-[#229ED9]/30 bg-[#eef8fd] p-5 text-left transition hover:border-[#229ED9] sm:col-span-1">
+      <p className="font-semibold text-[#14608a]">{ALERT_T[lang].title(w)}</p>
+      <p className="mt-1 text-[13.5px] text-[#3a5a6c]">{ALERT_T[lang].text}</p>
+    </a>
+  );
+}
 
 const ELSE_T = {
   ru: { title: (c: string) => `В городе ${c} по этому запросу пока никого нет — но есть в других городах:` },

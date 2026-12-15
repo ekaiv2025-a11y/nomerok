@@ -204,6 +204,8 @@ async function onSlot(cb: TgCallback, arg: string) {
 }
 
 export async function notifyMasterStatus(m: Master, status: MasterStatus): Promise<void> {
+  // подписчики «Сообщить, когда появится специалист» в этом разделе
+  if (status === "published") await import("./category-alerts").then((x) => x.notifyCategoryAlerts(m)).catch((e) => console.error("[alerts]", e));
   if (!m.tg_chat_id) return;
   const b = botDict(m.lang);
   if (status === "published") {
@@ -362,6 +364,13 @@ async function onStart(msg: TgMessage, payload: string) {
   const chatId = msg.chat.id;
   const from = msg.from;
 
+  // «Сообщить, когда появится специалист»: t.me/бот?start=ca_psychologist_tbilisi
+  if (payload.startsWith("ca_")) {
+    const { parseAlert, subscribeAlert } = await import("./category-alerts");
+    const a = parseAlert(payload.slice(3));
+    const c = a ? await subscribeAlert(chatId, a.cat, a.city, guessLang(from)) : null;
+    if (c) return void (await sendTo(chatId, c.text, c.buttons));
+  }
   // Сезонное напоминание с сайта: t.me/бот?start=rem_aircon
   if (payload.startsWith("rem_")) {
     const { reminderConfirm, subscribeReminder } = await import("./reminders");
@@ -1627,6 +1636,15 @@ export async function handleUpdate(u: TgUpdate): Promise<void> {
     if (data.startsWith("dp:") || data.startsWith("dr:")) return void (await onDevModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
     if (data.startsWith("cp:") || data.startsWith("cr:")) return void (await onCommentModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
     if (data.startsWith("pp:") || data.startsWith("pr:")) return void (await onPostModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
+    if (data.startsWith("cax:")) {
+      const { alertTexts, unsubscribeAlert } = await import("./category-alerts");
+      const cb = u.callback_query;
+      await unsubscribeAlert(cb.from.id, data.slice(4));
+      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: alertTexts(guessLang(cb.from)).offDone });
+      const msgId = (cb.message as { message_id?: number } | undefined)?.message_id;
+      if (cb.message && msgId) await tg("editMessageReplyMarkup", { chat_id: cb.message.chat.id, message_id: msgId, reply_markup: { inline_keyboard: [] } }).catch(() => null);
+      return;
+    }
     if (data.startsWith("rmx:")) {
       const { reminderTexts, unsubscribeReminder } = await import("./reminders");
       const cb = u.callback_query;
