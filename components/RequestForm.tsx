@@ -242,7 +242,7 @@ export function RequestForm({ lang, defaultCategory, defaultCity, defaultText, o
           📷 {PHOTO_TEXT[lang].label} <span className="font-normal text-muted">{d.form.optional}</span>
         </p>
         <p className="mt-0.5 text-[13px] text-muted">{PHOTO_TEXT[lang].hint}</p>
-        <div className="mt-2 space-y-2">
+        <div className="mt-2 flex flex-wrap items-start gap-2.5">
           <PhotoPicker files={files} onChange={setFiles} addLabel={PHOTO_TEXT[lang].add} onError={setPhotoErr} errorText={PHOTO_TEXT[lang].err} />
           <VideoPicker file={video} onChange={setVideo} addLabel={PHOTO_TEXT[lang].addVideo} onError={setPhotoErr} errorText={PHOTO_TEXT[lang].videoErr} />
         </div>

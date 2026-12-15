@@ -19,8 +19,8 @@ export function VideoPicker({ file, onChange, addLabel, onError, errorText }: { 
           </button>
         </div>
       ) : (
-        <button type="button" onClick={() => ref.current?.click()} className="inline-flex h-11 items-center gap-2 rounded-xl border-2 border-dashed border-line px-4 text-[14px] font-semibold hover:border-brand hover:text-brand">
-          <Video className="h-5 w-5" aria-hidden />
+        <button type="button" onClick={() => ref.current?.click()} className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line bg-cream text-[11px] text-muted hover:border-brand hover:text-brand">
+          <Video className="h-6 w-6" aria-hidden />
           {addLabel}
         </button>
       )}
