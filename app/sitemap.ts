@@ -24,6 +24,7 @@ const PAGES: { path: string; priority: number }[] = [
   { path: "/realty", priority: 0.7 },
   { path: "/join", priority: 0.6 },
   { path: "/phones", priority: 0.6 },
+  { path: "/napominaniya", priority: 0.4 },
   { path: "/how", priority: 0.4 },
   { path: "/contacts", priority: 0.4 },
   { path: "/rules", priority: 0.2 },

@@ -12,6 +12,8 @@ import { ArticleShare } from "@/components/ArticleShare";
 import { GuideSidebar } from "@/components/GuideSidebar";
 import { publishedComments } from "@/lib/comments-db";
 import { adminGetMaster } from "@/lib/db";
+import { REMINDERS } from "@/lib/reminders";
+import { botUsername } from "@/lib/telegram";
 import { articleViews } from "@/lib/article-views";
 import { posStyle } from "@/lib/photo-pos";
 import { PlaceCard } from "@/components/PlaceCard";
@@ -48,6 +50,10 @@ export default async function ArticlePage({ params }: Props) {
   // статья от специалиста — показываем автора, если его анкета опубликована
   const am = a.authorId ? await adminGetMaster(a.authorId).catch(() => null) : null;
   const author = am && am.status === "published" && !am.archived_at ? am : null;
+  // сезонное напоминание по теме статьи (кондиционер, котёл, плесень, уборка к Новому году)
+  const base = (x: string) => x.replace(/-(batumi|tbilisi)(?=-|$)/, "");
+  const rem = REMINDERS.find((r) => r.guide && base(r.guide) === base(a.slug)) ?? null;
+  const remBot = rem ? await botUsername().catch(() => null) : null;
   const comments = (await publishedComments(a.slug).catch(() => [])).map((c) => ({ id: c.id, author_name: c.author_name, text: c.text, reply: c.reply, created_at: c.created_at }));
   const refs = a.body.flatMap((b) => ("places" in b ? b.places : []));
   const placeList = refs.length ? await placesByRefs(refs) : [];
@@ -385,6 +391,17 @@ export default async function ArticlePage({ params }: Props) {
             Анкета и контакты
           </Link>
         </section>
+      )}
+
+      {rem && remBot && (
+        <a href={`https://t.me/${remBot}?start=rem_${rem.id}`} target="_blank" rel="noopener noreferrer" className="mt-8 flex items-center gap-3 rounded-2xl border border-[#229ED9]/30 bg-[#eef8fd] p-4 hover:shadow-sm">
+          <span className="text-[28px]" aria-hidden>🔔</span>
+          <span className="min-w-0 grow">
+            <span className="block text-[15px] font-bold">Напомнить {rem.when.ru} в Telegram</span>
+            <span className="block text-[13px] text-muted">«{rem.title.ru}» — раз в год, бесплатно, отписаться одной кнопкой</span>
+          </span>
+          <span className="shrink-0 text-[14px] font-semibold text-[#1c89bd]">Подписаться →</span>
+        </a>
       )}
 
       <div className="mt-8 rounded-2xl border border-line bg-white p-4">

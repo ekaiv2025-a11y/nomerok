@@ -362,6 +362,14 @@ async function onStart(msg: TgMessage, payload: string) {
   const chatId = msg.chat.id;
   const from = msg.from;
 
+  // Сезонное напоминание с сайта: t.me/бот?start=rem_aircon
+  if (payload.startsWith("rem_")) {
+    const { reminderConfirm, subscribeReminder } = await import("./reminders");
+    const lang = guessLang(from);
+    const c = reminderConfirm(payload.slice(4), lang);
+    if (c && (await subscribeReminder(chatId, payload.slice(4), lang))) return void (await sendTo(chatId, c.text, c.buttons));
+  }
+
   // Специалист пришёл по ссылке из анкеты: t.me/бот?start=m_КОД
   if (payload.startsWith("m_")) {
     const m = await getMasterByLinkToken(payload.slice(2));
@@ -1603,6 +1611,15 @@ export async function handleUpdate(u: TgUpdate): Promise<void> {
     if (data.startsWith("dp:") || data.startsWith("dr:")) return void (await onDevModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
     if (data.startsWith("cp:") || data.startsWith("cr:")) return void (await onCommentModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
     if (data.startsWith("pp:") || data.startsWith("pr:")) return void (await onPostModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
+    if (data.startsWith("rmx:")) {
+      const { reminderTexts, unsubscribeReminder } = await import("./reminders");
+      const cb = u.callback_query;
+      await unsubscribeReminder(cb.from.id, data.slice(4));
+      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: reminderTexts(guessLang(cb.from)).offDone });
+      const msgId = (cb.message as { message_id?: number } | undefined)?.message_id;
+      if (cb.message && msgId) await tg("editMessageReplyMarkup", { chat_id: cb.message.chat.id, message_id: msgId, reply_markup: { inline_keyboard: [] } }).catch(() => null);
+      return;
+    }
     if (data.startsWith("alx:")) {
       const cb = u.callback_query;
       const { activeAlerts, updateAlert } = await import("./realty-extras-db");

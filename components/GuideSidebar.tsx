@@ -63,6 +63,11 @@ export function GuideSidebar({ articles, current }: { articles: Article[]; curre
           </ul>
         </section>
 
+        <Link href="/ru/napominaniya" className="block rounded-2xl border border-line bg-white p-4 hover:shadow-sm">
+          <span className="block text-[15px] font-bold">🔔 Напоминания по дому</span>
+          <span className="mt-0.5 block text-[13px] text-muted">Кондиционер, котёл, окна — бот напомнит в нужный месяц</span>
+        </Link>
+
         <section className="rounded-2xl bg-brand-soft p-4">
           <p className="text-[15px] font-bold">Нужен специалист?</p>
           <p className="mt-1 text-[13px] text-[#3d5a4c]">Опишите задачу — мастера сами напишут вам в Telegram.</p>
