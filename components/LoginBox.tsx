@@ -5,6 +5,9 @@ import { useState } from "react";
 import { Loader2, Mail } from "lucide-react";
 import { AUTH } from "@/lib/auth-text";
 import type { Locale } from "@/lib/i18n";
+import { TgLoginButton } from "./TgLoginButton";
+
+const VIA_BOT = { ru: "Не открывается окно? Войти через бота", en: "Window didn't open? Use the bot", ka: "ფანჯარა არ იხსნება? შესვლა ბოტით" } as const;
 
 export type LoginIntent = "client" | "spec" | "join" | "link";
 
@@ -34,6 +37,7 @@ export function LoginBox({
   facebook,
   tgLink,
   tgLabel,
+  tgBotId,
 }: {
   lang: Locale;
   intent: LoginIntent;
@@ -43,6 +47,8 @@ export function LoginBox({
   facebook: boolean;
   tgLink?: string | null;
   tgLabel?: string;
+  /** id бота — тогда «Войти через Telegram» в одно касание, без перехода в бота */
+  tgBotId?: string | null;
 }) {
   const t = AUTH[lang];
   const [email, setEmail] = useState("");
@@ -93,7 +99,19 @@ export function LoginBox({
           {t.facebook}
         </a>
       )}
-      {tgLink && (
+      {tgBotId && intent !== "link" && (
+        <>
+          <TgLoginButton botId={tgBotId} lang={lang} intent={intent} next={next} claim={claim} label={tgLabel ?? t.telegram} className={`${big} bg-[#229ED9] text-white hover:bg-[#1c89bd]`} />
+          {tgLink && (
+            <p className="text-center text-[12.5px]">
+              <a href={tgLink} target="_blank" rel="noopener noreferrer" className="text-muted underline hover:text-ink">
+                {VIA_BOT[lang]}
+              </a>
+            </p>
+          )}
+        </>
+      )}
+      {tgLink && !(tgBotId && intent !== "link") && (
         <a href={tgLink} target="_blank" rel="noopener noreferrer" className={`${big} bg-[#229ED9] text-white hover:bg-[#1c89bd]`}>
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
             <path d={TG_PATH} />
@@ -102,7 +120,7 @@ export function LoginBox({
         </a>
       )}
 
-      {(google || facebook || tgLink) && <p className="flex items-center gap-3 pt-2 text-[13px] text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">{t.or}</p>}
+      {(google || facebook || tgLink || tgBotId) && <p className="flex items-center gap-3 pt-2 text-[13px] text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">{t.or}</p>}
 
       <form
         onSubmit={(e) => {

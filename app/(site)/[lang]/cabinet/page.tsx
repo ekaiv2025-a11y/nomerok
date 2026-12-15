@@ -63,7 +63,7 @@ import { SITE_URL } from "@/lib/site";
 import { getDict, href } from "@/lib/i18n";
 import { langOf, type LangParams } from "@/lib/i18n/page";
 import { currentSpecialistId } from "@/lib/spec-auth";
-import { botLink, botUsername } from "@/lib/telegram";
+import { botLink, botUsername, telegramBotId } from "@/lib/telegram";
 import { LoginBox } from "@/components/LoginBox";
 import { providerEnabled } from "@/lib/oauth";
 import { isAccountChat } from "@/lib/accounts";
@@ -154,7 +154,7 @@ export default async function CabinetPage({ params, searchParams }: Props) {
           )}
           <p className="mt-6 text-center text-[14px] font-semibold">{CAB_AUTH[lang].other}</p>
           <div className="mt-3">
-            <LoginBox lang={lang} intent="spec" google={providerEnabled("google")} facebook={providerEnabled("facebook")} />
+            <LoginBox lang={lang} intent="spec" google={providerEnabled("google")} facebook={providerEnabled("facebook")} tgBotId={telegramBotId()} />
           </div>
           <div className="mt-6 flex gap-2.5 rounded-2xl bg-cream p-4 text-[13px] leading-relaxed text-muted">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" className="mt-0.5 shrink-0 text-brand" aria-hidden>

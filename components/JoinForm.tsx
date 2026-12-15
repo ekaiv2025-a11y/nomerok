@@ -10,6 +10,7 @@ import { WhereFields, type WhereValue } from "./WhereFields";
 import { CITY_LABEL, CityOptions } from "./CitySelect";
 import { LinkFields, readLinkFields } from "./SocialLinks";
 import { Field, Honeypot, TelegramStep, fc, useSubmit } from "./form-kit";
+import { TgLoginButton } from "./TgLoginButton";
 import { LoginBox } from "./LoginBox";
 
 const JA = {
@@ -42,6 +43,12 @@ export type JoinAccount = { name: string; email: string | null };
 
 export type JoinPrefill = { token: string; name: string; phone: string; telegram: string | null; hasPhoto: boolean };
 
+const ONE = {
+  ru: { title: "Регистрация через Telegram — в одно касание", text: "Нажмите кнопку и подтвердите вход в окне Telegram — анкета откроется уже с вашим именем, а заявки будут приходить в Telegram. Регистрация бесплатная.", btn: "Зарегистрироваться через Telegram", orBot: "Или через бота — он заодно подтвердит ваш номер телефона:", botBtn: "Открыть бота NomerOk", tgOn: "Telegram подключён ✓ Осталось заполнить анкету" },
+  en: { title: "Sign up with Telegram in one tap", text: "Tap the button and confirm in the Telegram window — the form opens with your name filled in, and requests will come to Telegram. Sign-up is free.", btn: "Sign up with Telegram", orBot: "Or use the bot — it also confirms your phone number:", botBtn: "Open NomerOk bot", tgOn: "Telegram connected ✓ Just fill in the form" },
+  ka: { title: "რეგისტრაცია Telegram-ით — ერთი შეხებით", text: "დააჭირეთ ღილაკს და დაადასტურეთ Telegram-ის ფანჯარაში — ანკეტა გაიხსნება თქვენი სახელით, განაცხადები კი Telegram-ში მოვა. რეგისტრაცია უფასოა.", btn: "რეგისტრაცია Telegram-ით", orBot: "ან ბოტით — ის ტელეფონის ნომერსაც დაადასტურებს:", botBtn: "NomerOk ბოტის გახსნა", tgOn: "Telegram დაკავშირებულია ✓ დარჩა ანკეტის შევსება" },
+} as const;
+
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export function JoinForm({
@@ -51,10 +58,12 @@ export function JoinForm({
   account,
   google = false,
   facebook = false,
+  tgBotId,
 }: {
   lang: Locale;
   prefill?: JoinPrefill | null;
   tgFastLink?: string | null;
+  tgBotId?: string | null;
   account?: JoinAccount | null;
   google?: boolean;
   facebook?: boolean;
@@ -113,6 +122,33 @@ export function JoinForm({
       <div className="rounded-2xl border border-line bg-white p-5 sm:p-6">
         <p className="mb-4 text-[15px] leading-relaxed">{ja.needEmail}</p>
         <LoginBox lang={lang} intent="join" google={false} facebook={false} />
+      </div>
+    );
+  }
+
+  if (!prefill && !account && tgBotId) {
+    const o = ONE[lang];
+    return (
+      <div className="space-y-4">
+        <div className="rounded-2xl border border-[#229ED9]/30 bg-[#eaf6fc] p-5 sm:p-6">
+          <p className="text-[18px] font-bold text-[#0f5c82]">{o.title}</p>
+          <p className="mt-2 text-[15px] leading-relaxed text-[#2f5d74]">{o.text}</p>
+          <div className="mt-5">
+            <TgLoginButton botId={tgBotId} lang={lang} intent="join" label={o.btn} />
+          </div>
+          {tgFastLink && (
+            <>
+              <p className="mt-4 text-[13px] text-[#2f5d74]">{o.orBot}</p>
+              <a href={tgFastLink} data-ev="join_tg" target="_blank" rel="noopener noreferrer" className="btn mt-2 h-10 w-full bg-white text-[14px] text-[#0f5c82] hover:bg-[#f4fbfe]">
+                {o.botBtn}
+              </a>
+            </>
+          )}
+        </div>
+        <div className="rounded-2xl border border-line bg-white p-5 sm:p-6">
+          <p className="mb-4 text-[15px] leading-relaxed text-muted">{ja.noTg}</p>
+          <LoginBox lang={lang} intent="join" google={google} facebook={facebook} />
+        </div>
       </div>
     );
   }
@@ -210,7 +246,7 @@ export function JoinForm({
         </p>
       ) : prefill ? (
         <p className="flex items-center gap-2 rounded-2xl bg-brand-soft p-4 text-[15px] font-semibold text-brand-dark">
-          <CheckCircle2 className="h-5 w-5 shrink-0" /> {t.filled}
+          <CheckCircle2 className="h-5 w-5 shrink-0" /> {prefill.phone ? t.filled : ONE[lang].tgOn}
         </p>
       ) : (
         !account && tgFastLink && (
@@ -319,7 +355,7 @@ export function JoinForm({
         </div>
       </fieldset>
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <Field label={t.phone} hint={prefill ? t.phoneLocked : t.phoneHint} error={errors.phone}>
+        <Field label={t.phone} hint={prefill?.phone ? t.phoneLocked : t.phoneHint} error={errors.phone}>
           <input
             name="phone"
             type="tel"

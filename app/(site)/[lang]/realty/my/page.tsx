@@ -1,3 +1,4 @@
+import { telegramBotId } from "@/lib/telegram";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -96,7 +97,7 @@ export default async function MyListings({ params, searchParams }: LangParams & 
         <h1 className="text-[26px] font-bold leading-tight">🏠 {t.login}</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-muted">{t.loginHint}</p>
         <div className="mt-6">
-          <LoginBox lang={lang} intent="client" next={next} google={providerEnabled("google")} facebook={providerEnabled("facebook")} />
+          <LoginBox lang={lang} intent="client" next={next} google={providerEnabled("google")} facebook={providerEnabled("facebook")} tgBotId={telegramBotId()} />
         </div>
       </div>
     );

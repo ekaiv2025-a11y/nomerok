@@ -12,7 +12,7 @@ import { localizeMasters } from "@/lib/translate-db";
 import { listPublishedMasters } from "@/lib/db";
 import { hasReviewFrom } from "@/lib/reviews-db";
 import { reviewToken } from "@/lib/signed";
-import { botLink } from "@/lib/telegram";
+import { botLink, telegramBotId } from "@/lib/telegram";
 import { categoryLabel } from "@/lib/categories";
 import { MY } from "@/lib/my-text";
 import { getOffer, referralsOfChat } from "@/lib/referral-db";
@@ -80,7 +80,7 @@ export default async function MyPage({ params, searchParams }: LangParams & { se
         <p className="mt-2 text-[15px] leading-relaxed text-muted">{t.loginLead}</p>
         {expired && <p className="mt-3 rounded-xl bg-[#fdf6e6] p-3 text-[14px]">⏰ Ссылка устарела — войдите ещё раз.</p>}
         <div className="mt-6">
-          <LoginBox lang={lang} intent="client" google={providerEnabled("google")} facebook={providerEnabled("facebook")} tgLink={link} tgLabel={t.loginBtn} />
+          <LoginBox lang={lang} intent="client" google={providerEnabled("google")} facebook={providerEnabled("facebook")} tgLink={link} tgLabel={t.loginBtn} tgBotId={telegramBotId()} />
         </div>
         <p className="mt-2 text-center text-[13px] text-muted">{t.loginNote}</p>
       </div>

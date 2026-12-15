@@ -1,3 +1,4 @@
+import { telegramBotId } from "@/lib/telegram";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LoginBox } from "@/components/LoginBox";
@@ -28,7 +29,7 @@ export default async function DevCabinet({ searchParams }: { searchParams: Promi
         </p>
         <p className="mt-2 text-[14px] text-muted">Войдите через Telegram, почту или Google — пароль не нужен.</p>
         <div className="mt-6">
-          <LoginBox lang="ru" intent="client" next={`/ru/realty/dev${claim ? `?claim=${claim}` : ""}`} google={providerEnabled("google")} facebook={providerEnabled("facebook")} />
+          <LoginBox lang="ru" intent="client" next={`/ru/realty/dev${claim ? `?claim=${claim}` : ""}`} google={providerEnabled("google")} facebook={providerEnabled("facebook")} tgBotId={telegramBotId()} />
         </div>
       </div>
     );

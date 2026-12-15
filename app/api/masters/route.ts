@@ -190,7 +190,7 @@ export async function POST(req: Request) {
         `<b>Город:</b> ${cityLabel(cityOf(body.city), "ru")}`,
         `<b>Язык сайта:</b> ${LOCALE_NAMES[lang]}`,
         acc ? `📧 Без Telegram: вход и заявки через почту ${escapeHtml(acc.email ?? "")} (${acc.google_sub ? "Google" : acc.facebook_id ? "Facebook" : "код на почту"}). Номер телефона НЕ подтверждён.` : "",
-        pre ? (normalizePhone(m.phone) === tgPhone ? "✅ Номер подтверждён через Telegram" : `✅ Telegram подключён (в Telegram другой номер: ${escapeHtml(formatPhone(tgPhone ?? ""))})`) : "",
+        pre ? (!tgPhone ? "✅ Telegram подключён (вход в одно касание, номер не подтверждён)" : normalizePhone(m.phone) === tgPhone ? "✅ Номер подтверждён через Telegram" : `✅ Telegram подключён (в Telegram другой номер: ${escapeHtml(formatPhone(tgPhone ?? ""))})`) : "",
         `\nПроверить и опубликовать: ${SITE_URL}/admin/masters/${m.id}`,
       ]
         .filter(Boolean)

@@ -8,7 +8,7 @@ import { readJoinToken } from "@/lib/join-token";
 import { after } from "next/server";
 import { joinOpened } from "@/lib/join-starts";
 import { formatPhone } from "@/lib/phone";
-import { botUsername } from "@/lib/telegram";
+import { botUsername, telegramBotId } from "@/lib/telegram";
 import { currentAccount } from "@/lib/account-auth";
 import { providerEnabled } from "@/lib/oauth";
 
@@ -51,6 +51,7 @@ export default async function JoinPage({ params, searchParams }: Props) {
           lang={lang}
           prefill={prefill}
           tgFastLink={bot ? `https://t.me/${bot}?start=j_${lang}` : null}
+          tgBotId={prefill ? null : telegramBotId()}
           account={acc ? { name: acc.name, email: acc.email } : null}
           google={providerEnabled("google")}
           facebook={providerEnabled("facebook")}

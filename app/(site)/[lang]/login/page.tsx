@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginBox, type LoginIntent } from "@/components/LoginBox";
-import { botLink } from "@/lib/telegram";
+import { botLink, telegramBotId } from "@/lib/telegram";
 import { providerEnabled } from "@/lib/oauth";
 import { currentAccount, safeNext } from "@/lib/account-auth";
 import { href } from "@/lib/i18n";
@@ -83,7 +83,7 @@ export default async function LoginPage({ params, searchParams }: LangParams & {
           </p>
         )}
         <div className="mt-6">
-          <LoginBox lang={lang} intent={intent} next={next} claim={claim} google={providerEnabled("google")} facebook={providerEnabled("facebook")} tgLink={tgLink} />
+          <LoginBox lang={lang} intent={intent} next={next} claim={claim} google={providerEnabled("google")} facebook={providerEnabled("facebook")} tgLink={tgLink} tgBotId={telegramBotId()} />
         </div>
       </div>
       {other[0] && (
