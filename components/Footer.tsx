@@ -5,7 +5,7 @@ import { SOCIAL } from "@/lib/social-text";
 import { MY } from "@/lib/my-text";
 import { PH } from "@/lib/phones";
 import { getDict, href, type Locale } from "@/lib/i18n";
-import { SITE_NAME } from "@/lib/site";
+import { SITE_NAME, TG_CHANNEL } from "@/lib/site";
 import { CATEGORIES, categoryPlural } from "@/lib/categories";
 import { seoCategoryIds } from "@/lib/seo-categories";
 
@@ -44,6 +44,11 @@ export function Footer({ lang }: { lang: Locale }) {
             {lang === "ru" && <L to="/novostroyki">🏗 Новостройки Грузии</L>}
             <L to="/realty">🏠 {lang === "ru" ? "Аренда и продажа жилья" : lang === "en" ? "Rent & buy property" : "ქირა და გაყიდვა"}</L>
             {lang === "ru" && <L to="/guide">Журнал</L>}
+            {TG_CHANNEL && (
+              <li>
+                <a className="hover:text-ink" href={`https://t.me/${TG_CHANNEL}`} target="_blank" rel="noopener noreferrer">📢 NomerOk в Telegram</a>
+              </li>
+            )}
           </ul>
         </div>
         <div>
