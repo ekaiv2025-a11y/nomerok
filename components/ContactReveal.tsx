@@ -9,7 +9,7 @@ import { SITE_NAME } from "@/lib/site";
 
 type Contacts = { phone: string | null; telegram: string | null; whatsapp: boolean; instagram: string | null };
 
-export function ContactReveal({ masterId, slug, lang, hideRequest = false }: { masterId: string; slug: string; lang: Locale; hideRequest?: boolean }) {
+export function ContactReveal({ masterId, slug, lang, hideRequest = false, footer }: { masterId: string; slug: string; lang: Locale; hideRequest?: boolean; /** тихая строка внизу карточки: «Сохранить», «Поделиться» */ footer?: React.ReactNode }) {
   const t = getDict(lang).reveal;
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
   const [error, setError] = useState("");
@@ -60,7 +60,7 @@ export function ContactReveal({ masterId, slug, lang, hideRequest = false }: { m
             {t.show}
           </button>
           {state === "error" && <p className="mt-2 text-center text-[13px] text-danger">{error}</p>}
-          <p className="mt-3 text-center text-[12px] leading-snug text-muted">{t.noFee(SITE_NAME)}</p>
+
         </>
       ) : (
         <div className="space-y-2.5">
@@ -83,13 +83,11 @@ export function ContactReveal({ masterId, slug, lang, hideRequest = false }: { m
         </div>
       )}
       {!hideRequest && (
-        <div className="mt-4 border-t border-line pt-4 text-center">
-          <Link href={href(lang, `/master/${slug}/message`)} className="btn-ghost h-11 w-full">
-            <Mail className="h-4 w-4" /> {t.orMessage}
-          </Link>
-          <p className="mt-2 text-[12px] leading-snug text-muted">{t.orMessageHint}</p>
-        </div>
+        <Link href={href(lang, `/master/${slug}/message`)} className="btn-ghost mt-2.5 h-11 w-full">
+          <Mail className="h-4 w-4" /> {t.orMessage}
+        </Link>
       )}
+      {footer && <div className="mt-4 border-t border-line pt-3">{footer}</div>}
     </div>
   );
 }

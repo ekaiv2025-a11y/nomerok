@@ -25,14 +25,13 @@ import { AvatarZoom } from "@/components/AvatarZoom";
 import { subcatLabel, subcatsOf } from "@/lib/subcats";
 import { SOCIAL } from "@/lib/social-text";
 import { TRANSLATE_TEXT, textLang, translateUrl } from "@/lib/translate-link";
-import { FavButton } from "@/components/FavButton";
 import { SocialLinks } from "@/components/SocialLinks";
 import { seoCategoryIds } from "@/lib/seo-categories";
 import { cityIn, cityLabel } from "@/lib/cities";
 import { ContactReveal } from "@/components/ContactReveal";
 import { StickyContactBar } from "@/components/StickyContactBar";
 import { ViewTracker } from "@/components/ViewTracker";
-import { ProfileShare } from "@/components/ProfileShare";
+import { SaveShareRow } from "@/components/SaveShareRow";
 import { DemoBadge, MasterCard, PL, VerifiedBadge, priceText } from "@/components/MasterCard";
 import { RatingLine, Stars } from "@/components/Stars";
 import { formatDay } from "@/lib/availability";
@@ -286,16 +285,12 @@ export default async function MasterPage({ params, searchParams }: Props) {
                       {(m.slots ?? []).filter((x) => x.t && x.d === (m.slots ?? []).find((y) => freeDay([y]))?.d).map((x) => `, ${x.t}`).join("")}
                     </p>
                   )}
-                  <ContactReveal masterId={m.id} slug={m.slug} lang={lang} />
-                  <div className="mt-2 space-y-2">
-                    <a href={`/api/tg-start?p=sv_${m.id.replace(/-/g, "")}`} target="_blank" rel="noopener" className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#eef8fd] text-[14px] font-semibold text-[#14608a] hover:bg-[#e2f2fb]">
-                      📲 {SAVE_TG[lang]}
-                    </a>
-                    <div className="flex gap-2">
-                      <FavButton slug={m.slug} lang={lang} variant="block" />
-                      <ProfileShare url={url} text={t.shareText(m.name, cat)} lang={lang} />
-                    </div>
-                  </div>
+                  <ContactReveal
+                    masterId={m.id}
+                    slug={m.slug}
+                    lang={lang}
+                    footer={<SaveShareRow slug={m.slug} tgHref={`/api/tg-start?p=sv_${m.id.replace(/-/g, "")}`} url={url} text={t.shareText(m.name, cat)} lang={lang} />}
+                  />
                   <StickyContactBar contactsLabel={t.stickyContacts} writeLabel={t.stickyWrite} writeHref={href(lang, `/master/${m.slug}/message`)} />
                 </>
               )}
@@ -731,4 +726,3 @@ const MORE_REVIEWS = { ru: (n: number) => `Показать все отзывы 
 // мягкие цвета для кружков с первой буквой имени в отзывах
 const AVA = ["bg-brand-soft text-brand-dark", "bg-[#fdf1d8] text-[#8a5a00]", "bg-[#e8eefc] text-[#2d4a9a]", "bg-[#fbe7ea] text-[#9a2d40]", "bg-[#ece7fb] text-[#4d2d9a]"];
 
-const SAVE_TG = { ru: "Сохранить контакты в Telegram", en: "Save contacts to Telegram", ka: "კონტაქტების შენახვა Telegram-ში" } as const;
