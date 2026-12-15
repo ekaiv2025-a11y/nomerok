@@ -2,13 +2,13 @@ import Link from "next/link";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { notFound, redirect } from "next/navigation";
 import { isAdmin } from "@/lib/admin-auth";
-import { adminGetMaster } from "@/lib/db";
+import { adminGetMaster, adminListMasters } from "@/lib/db";
 import { MasterEditForm } from "@/components/MasterEditForm";
 import { botLink } from "@/lib/telegram";
 import { profileSteps } from "@/lib/profile";
 import { signedUrls } from "@/lib/documents";
 import { AdminDocs } from "@/components/AdminDocs";
-import { adminLoginLink, askMasterFixPhone, deleteMaster, messageMaster, setMasterStatus, verifyPhoneManually } from "../../actions";
+import { adminLoginLink, askMasterFixPhone, deleteMaster, mergeMastersAction, messageMaster, setMasterStatus, verifyPhoneManually } from "../../actions";
 import { formatPhone, telegramLink } from "@/lib/phone";
 import { isFakePhone } from "@/lib/validation";
 import { AdminQuickMessage } from "@/components/AdminQuickMessage";
@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 const LABEL = { pending: "На проверке", published: "Опубликован", hidden: "Скрыт", rejected: "Отклонён" } as const;
 
-export default async function EditMasterPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; error?: string; sent?: string; login?: string }> }) {
+export default async function EditMasterPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; error?: string; sent?: string; login?: string; merged?: string }> }) {
   if (!(await isAdmin())) redirect("/admin/login");
   const { id } = await params;
   const sp = await searchParams;
@@ -29,6 +29,17 @@ export default async function EditMasterPage({ params, searchParams }: { params:
   const { percent } = profileSteps(m);
   const docs = Array.isArray(m.documents) ? m.documents : [];
   const docUrls = await signedUrls(docs.map((d) => d.path)).catch(() => ({}) as Record<string, string>);
+  // возможные дубли: тот же Telegram, телефон, аккаунт или имя
+  const digits = (p: string) => (p ?? "").replace(/\D/g, "").slice(-9);
+  const nm = (s: string) => s.toLowerCase().replace(/[^\p{L}\d]+/gu, " ").trim();
+  const twins = m.archived_at
+    ? []
+    : (await adminListMasters().catch(() => [])).filter(
+        (x) =>
+          x.id !== m.id &&
+          !x.archived_at &&
+          ((m.tg_chat_id && x.tg_chat_id === m.tg_chat_id) || (digits(m.phone).length >= 9 && digits(x.phone) === digits(m.phone)) || (m.account_id && x.account_id === m.account_id) || nm(x.name) === nm(m.name)),
+      );
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -174,6 +185,32 @@ export default async function EditMasterPage({ params, searchParams }: { params:
         </div>
       )}
       <div className="mt-4"><MasterEditForm m={m} /></div>
+
+      {sp.merged && <p className="mt-4 rounded-xl bg-brand-soft p-3 text-[14px] font-semibold text-brand-dark">✅ Анкеты объединены: {sp.merged}</p>}
+      {twins.length > 0 && (
+        <div className="mt-4 rounded-2xl border-2 border-accent/50 bg-white p-4">
+          <h2 className="font-semibold">🔗 Похоже на дубль — объединить с этой анкетой</h2>
+          <p className="mt-1 text-[13px] text-muted">
+            Эта анкета ({m.name}) остаётся основной. Из второй сюда переедут отзывы, заявки и отклики, просмотры, избранное клиентов, бонус, фото работ, услуги и адрес (например, студия + выезд → «и у себя, и выезд»). Вторая уйдёт в архив, её ссылка будет вести сюда. Отменить нельзя.
+          </p>
+          <ul className="mt-3 space-y-2">
+            {twins.map((x) => (
+              <li key={x.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-cream px-3 py-2 text-[14px]">
+                <Link href={`/admin/masters/${x.id}`} className="font-semibold underline">{x.name}</Link>
+                <span className="text-[13px] text-muted">{x.slug} · {LABEL[x.status]} · {x.work_mode}{x.place_address ? ` · ${x.place_address}` : ""}</span>
+                <span className="grow" />
+                <form action={mergeMastersAction}>
+                  <input type="hidden" name="keep" value={m.id} />
+                  <input type="hidden" name="dup" value={x.id} />
+                  <ConfirmButton message={`Перенести всё из «${x.name}» (${x.slug}) в эту анкету и убрать её в архив? Отменить нельзя.`} className="btn h-9 bg-accent px-3 text-[13px] font-semibold text-ink hover:bg-[#cf9620]">
+                    Объединить сюда
+                  </ConfirmButton>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <form action={deleteMaster} className="mt-6">
         <input type="hidden" name="id" value={m.id} />

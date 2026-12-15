@@ -589,3 +589,16 @@ export async function sendClientNews(formData: FormData) {
   if (ch) q.set("nch", ch);
   redirect(`/admin/broadcast?${q}#news`);
 }
+
+/** Объединить дубли анкет одного специалиста: вторая → в основную, вторая уходит в архив. */
+export async function mergeMastersAction(formData: FormData) {
+  await requireAdmin();
+  const keep = String(formData.get("keep") ?? "");
+  const dup = String(formData.get("dup") ?? "");
+  const { mergeMasters } = await import("@/lib/merge-masters");
+  const r = await mergeMasters(keep, dup);
+  revalidatePath("/", "layout");
+  if (!r.ok) redirect(`/admin/masters/${keep}?error=${encodeURIComponent(r.error ?? "не получилось")}`);
+  const what = Object.entries(r.moved).filter(([, n]) => n > 0).map(([k, n]) => `${k}: ${n}`).join(", ") || "переносить было нечего";
+  redirect(`/admin/masters/${keep}?merged=${encodeURIComponent(what)}`);
+}

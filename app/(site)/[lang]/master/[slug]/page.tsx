@@ -9,7 +9,7 @@ import { EventCard } from "@/components/EventCard";
 import { portfolioSections } from "@/lib/portfolio";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { orgsOfMaster } from "@/lib/org-db";
 import { placeName, placeAddr } from "@/lib/places";
 import { formatPhone } from "@/lib/phone";
@@ -79,7 +79,12 @@ export default async function MasterPage({ params, searchParams }: Props) {
   const raw = await getPublishedMasterBySlug(slug);
   const tr = await localizeMaster(raw, lang);
   const m = showOrig ? raw : tr;
-  if (!m) notFound();
+  if (!m) {
+    // анкету объединили с другой — ведём на основную
+    const to = await import("@/lib/merge-masters").then((x) => x.mergedTarget(slug)).catch(() => null);
+    if (to) permanentRedirect(`/${lang}/master/${to}`);
+    notFound();
+  }
   const d = getDict(lang);
   const t = d.master;
   const rv = d.reviews;

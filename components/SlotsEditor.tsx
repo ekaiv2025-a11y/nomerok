@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Loader2, X } from "lucide-react";
-import { SLOT_TEXT, slotLabel, todayTbilisiStr, type Slot } from "@/lib/slots";
+import { DAILY, SLOT_TEXT, slotLabel, todayTbilisiStr, type Slot } from "@/lib/slots";
 import type { Locale } from "@/lib/i18n";
 
 /** Кабинет: свободные окна (дата + время). */
@@ -46,7 +46,13 @@ export function SlotsEditor({ lang, initial }: { lang: Locale; initial: Slot[] }
         <button type="button" onClick={() => save([...slots, { d: quick(1), t: "" }])} className="btn-ghost h-11 px-4 text-[15px] capitalize">
           {slotLabel({ d: quick(1), t: "" }, lang)}
         </button>
+        {!slots.some((s) => s.d === DAILY) && (
+          <button type="button" onClick={() => save([{ d: DAILY, t: "" }, ...slots])} className="btn-ghost h-11 px-4 text-[15px]">
+            {t.daily}
+          </button>
+        )}
       </div>
+      <p className="mt-2 text-[12.5px] text-muted">{t.dailyHint}</p>
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <input type="date" value={d} min={today} onChange={(e) => setD(e.target.value)} className="field h-10 w-auto py-0" />
         <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="field h-10 w-auto py-0" aria-label={t.time} title={t.time} />

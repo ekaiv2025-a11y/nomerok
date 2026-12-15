@@ -175,9 +175,9 @@ async function onSubscribe(cb: TgCallback, on: boolean) {
   return sendTo(cb.from.id, on ? sub(masters[0].lang).on : sub(masters[0].lang).off);
 }
 
-const OKNA: Record<string, { ask: string; today: string; tomorrow: string; clear: string; done: (l: string) => string; cleared: string }> = {
-  ru: { ask: "🟢 <b>Есть свободное время?</b>\nОтметьте — на вашей карточке появится «Есть время сегодня», клиенты смогут выбрать только свободных, а срочные заявки («нужно сегодня») придут вам в первую очередь. Отметка сама исчезает на следующий день. Точное время можно указать в кабинете.", today: "🟢 Сегодня", tomorrow: "Завтра", clear: "Убрать отметку", done: (l) => `✅ Отмечено: есть время ${l}. Клиенты видят это на сайте.`, cleared: "🧹 Отметка убрана." },
-  en: { ask: "🟢 <b>Free time?</b>\nMark it — your card will show “Free today”, clients can filter free specialists, and urgent requests come to you first. The mark disappears the next day.", today: "🟢 Today", tomorrow: "Tomorrow", clear: "Remove mark", done: (l) => `✅ Marked: free ${l}.`, cleared: "🧹 Mark removed." },
+const OKNA: Record<string, { ask: string; today: string; tomorrow: string; clear: string; done: (l: string) => string; cleared: string; daily?: string; dailyDone?: string }> = {
+  ru: { ask: "🟢 <b>Есть свободное время?</b>\nОтметьте — на вашей карточке появится «Есть время сегодня», клиенты смогут выбрать только свободных, а срочные заявки («нужно сегодня») придут вам в первую очередь. Отметка сама исчезает на следующий день. Точное время можно указать в кабинете.", today: "🟢 Сегодня", tomorrow: "Завтра", clear: "Убрать отметку", done: (l) => `✅ Отмечено: есть время ${l}. Клиенты видят это на сайте.`, cleared: "🧹 Отметка убрана.", daily: "♾ Каждый день", dailyDone: "✅ Готово: «Есть время сегодня» теперь стоит на вашей карточке каждый день. Убрать — /free → «Убрать отметку»." },
+  en: { ask: "🟢 <b>Free time?</b>\nMark it — your card will show “Free today”, clients can filter free specialists, and urgent requests come to you first. The mark disappears the next day.", today: "🟢 Today", tomorrow: "Tomorrow", clear: "Remove mark", done: (l) => `✅ Marked: free ${l}.`, cleared: "🧹 Mark removed.", daily: "♾ Every day", dailyDone: "✅ Done: “Free today” now shows on your card every day. To remove: /free → “Remove mark”." },
   ka: { ask: "🗓 <b>თავისუფალი დრო</b>", today: "დღეს თავისუფალი ვარ", tomorrow: "ხვალ თავისუფალი ვარ", clear: "გასუფთავება", done: (l) => `✅ მონიშნულია: ${l}.`, cleared: "🧹 გასუფთავდა." },
 };
 
@@ -187,6 +187,7 @@ async function askSlots(m: Master) {
   const o = OKNA[m.lang] ?? OKNA.ru;
   await sendTo(m.tg_chat_id, o.ask, [
     [{ text: o.today, callback_data: "slot:0" }, { text: o.tomorrow, callback_data: "slot:1" }],
+    ...(o.daily ? [[{ text: o.daily, callback_data: "slot:daily" }]] : []),
     [{ text: o.clear, callback_data: "slot:clear" }],
     [await cabinetButton(m)],
   ]);
@@ -201,6 +202,10 @@ async function onSlot(cb: TgCallback, arg: string) {
   if (arg === "clear") {
     for (const x of masters) await adminUpdateMaster(x.id, { slots: [] });
     return sendTo(cb.from.id, o.cleared);
+  }
+  if (arg === "daily") {
+    for (const x of masters) await adminUpdateMaster(x.id, { slots: cleanSlots([{ d: "daily", t: "" }, ...(x.slots ?? [])]), last_active_at: new Date().toISOString() });
+    return sendTo(cb.from.id, o.dailyDone ?? OKNA.ru.dailyDone!);
   }
   const d = new Date(Date.parse(todayTbilisiStr()) + Number(arg) * 86400000).toISOString().slice(0, 10);
   for (const x of masters) await adminUpdateMaster(x.id, { slots: cleanSlots([...(x.slots ?? []), { d, t: "" }]), last_active_at: new Date().toISOString() });

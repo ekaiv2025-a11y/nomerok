@@ -77,9 +77,10 @@ export function categoryPlural(id: string, lang: Locale = "ru"): string {
 }
 
 /* Единицы цены хранятся в базе по-русски — показываем на языке посетителя. */
-export const PRICE_UNITS = ["час", "занятие", "приём", "выезд", "услуга", "м²", "день"] as const;
+export const PRICE_UNITS = ["час", "сеанс", "занятие", "приём", "выезд", "услуга", "м²", "день"] as const;
 const UNIT_LABELS: Record<string, L> = {
   час: { ru: "час", ka: "საათი", en: "hour" },
+  сеанс: { ru: "сеанс", ka: "სეანსი", en: "session" },
   занятие: { ru: "занятие", ka: "გაკვეთილი", en: "lesson" },
   приём: { ru: "приём", ka: "ვიზიტი", en: "visit" },
   выезд: { ru: "выезд", ka: "გამოძახება", en: "call-out" },
