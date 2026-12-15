@@ -10,6 +10,7 @@ import { formatPhone, telegramLink } from "@/lib/phone";
 import type { Master, RequestStatus } from "@/lib/types";
 import { adminUnarchive, connectBot, deleteReview, logout, removeDemo, runFollowupsNow, runImportsNow, approveRequestAction, setComplaintStatus, changeRequestCategory, deleteMaster, deleteRequest, distributeNow, offerUnsubscribed, sendToChosen, remindVerifyAll, messageClient, moveMasterCategory, setMasterStatus, setRequestStatus, setReviewStatus } from "./actions";
 import { adminListComplaints, adminListReviews } from "@/lib/reviews-db";
+import { adminListComments } from "@/lib/comments-db";
 import { getDict } from "@/lib/i18n";
 import { signedUrls } from "@/lib/documents";
 import { AdminDocs } from "@/components/AdminDocs";
@@ -53,6 +54,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     adminListComplaints().catch(() => ((needMigration = true), [])),
   ]);
   const pendingReviews = reviews.filter((r) => r.status === "pending").length;
+  const pendingComments = (await adminListComments("pending").catch(() => [])).length;
   const docsToCheck = masters.flatMap((m) => (m.documents ?? []).filter((d) => d.status === "pending").map((d) => ({ m, d })));
   const docUrls = tab === "docs" ? await signedUrls(docsToCheck.map((x) => x.d.path)).catch(() => ({}) as Record<string, string>) : {};
   const newComplaints = complaints.filter((c) => c.status === "new").length;
@@ -107,6 +109,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <Link href="/admin/events" className="btn-ghost h-10 text-[14px]">🎟 Афиша</Link>
           <Link href="/admin/broadcast" className="btn-ghost h-10 text-[14px]">📣 Рассылка</Link>
           <Link href="/admin/posts" className="btn-ghost h-10 text-[14px]">📰 Журнал</Link>
+          <Link href="/admin/comments" className="btn-ghost h-10 text-[14px]">💬 Комментарии{pendingComments ? ` · ${pendingComments}` : ""}</Link>
           <Link href="/admin/places" className="btn-ghost h-10 text-[14px]">📍 Места</Link>
           <Link href="/admin/realty" className="btn-ghost h-10 text-[14px]">🏠 Недвижимость</Link>
           <Link href="/admin/projects" className="btn-ghost h-10 text-[14px]">🏗 Новостройки</Link>

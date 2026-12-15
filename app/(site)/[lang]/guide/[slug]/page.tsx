@@ -7,6 +7,8 @@ import { RUBRICS, formatArticleDate, readingMinutes } from "@/lib/articles";
 import { journalArticle, journalArticles } from "@/lib/journal";
 import { ArticleGallery } from "@/components/ArticleGallery";
 import { ArticleViewTracker } from "@/components/ArticleViewTracker";
+import { ArticleComments } from "@/components/ArticleComments";
+import { publishedComments } from "@/lib/comments-db";
 import { articleViews } from "@/lib/article-views";
 import { posStyle } from "@/lib/photo-pos";
 import { PlaceCard } from "@/components/PlaceCard";
@@ -40,6 +42,7 @@ export default async function ArticlePage({ params }: Props) {
   if (!a) notFound();
   const ARTICLES = await journalArticles();
   const views = (await articleViews([a.slug]).catch(() => ({}) as Record<string, number>))[a.slug] ?? 0;
+  const comments = (await publishedComments(a.slug).catch(() => [])).map((c) => ({ id: c.id, author_name: c.author_name, text: c.text, reply: c.reply, created_at: c.created_at }));
   const refs = a.body.flatMap((b) => ("places" in b ? b.places : []));
   const placeList = refs.length ? await placesByRefs(refs) : [];
   // У мест подборки нет точки на карте — ищем координаты по адресу в фоне (страница не ждёт)
@@ -359,6 +362,8 @@ export default async function ArticlePage({ params }: Props) {
       )}
 
 
+
+      <ArticleComments slug={a.slug} comments={comments} />
 
       {(topicCats.length > 0 || cityOk) && (
         <section className="mt-10 rounded-2xl bg-brand-soft p-5">

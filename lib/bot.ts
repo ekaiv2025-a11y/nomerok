@@ -920,6 +920,28 @@ async function onListingModerate(cb: TgCallback, act: string, id: string) {
   return answer("Опубликовано на сайте, автору сообщили");
 }
 
+/** Админ: «✅ Опубликовать» / «🗑 Отклонить» под комментарием к статье. */
+async function onCommentModerate(cb: TgCallback, act: string, id: string) {
+  const answer = (text: string) => tg("answerCallbackQuery", { callback_query_id: cb.id, text, show_alert: true });
+  const chat = telegramChatId();
+  if (!chat || (String(cb.message?.chat.id) !== chat && String(cb.from.id) !== chat)) return answer("Это может сделать только администратор");
+  const { getComment, updateComment } = await import("./comments-db");
+  const c = await getComment(id).catch(() => null);
+  if (!c) return answer("Комментарий не найден — возможно, его уже удалили");
+  const msgId = (cb.message as { message_id?: number } | undefined)?.message_id;
+  const done = async (label: string) => {
+    if (cb.message && msgId) await tg("editMessageReplyMarkup", { chat_id: cb.message.chat.id, message_id: msgId, reply_markup: { inline_keyboard: [[{ text: label, callback_data: "noop" }]] } }).catch(() => null);
+  };
+  if (act === "cr") {
+    await updateComment(c.id, { status: "rejected" });
+    await done("🗑 Отклонён");
+    return answer("Комментарий отклонён");
+  }
+  await updateComment(c.id, { status: "published" });
+  await done("✅ Опубликован");
+  return answer("Комментарий опубликован на сайте");
+}
+
 /** Админ: «✅ Опубликовать» / «🗑 Отклонить» у ЖК из кабинета застройщика. */
 async function onDevModerate(cb: TgCallback, act: string, id: string) {
   const answer = (text: string) => tg("answerCallbackQuery", { callback_query_id: cb.id, text, show_alert: true });
@@ -1547,6 +1569,7 @@ export async function handleUpdate(u: TgUpdate): Promise<void> {
     if (data.startsWith("ap:") || data.startsWith("rj:")) return void (await onModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
     if (data.startsWith("lp:") || data.startsWith("lr:")) return void (await onListingModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
     if (data.startsWith("dp:") || data.startsWith("dr:")) return void (await onDevModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
+    if (data.startsWith("cp:") || data.startsWith("cr:")) return void (await onCommentModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
     if (data.startsWith("alx:")) {
       const cb = u.callback_query;
       const { activeAlerts, updateAlert } = await import("./realty-extras-db");
