@@ -114,7 +114,7 @@ export function HomeHero({ lang, city, cities, countLabel, cats, keep }: { lang:
                 className="inline-flex items-baseline gap-1 rounded-lg text-brand underline decoration-accent decoration-[0.14em] underline-offset-[0.14em] outline-offset-4 hover:text-brand-dark"
               >
                 {here.inName}
-                <ChevronDown className="h-[0.5em] w-[0.5em] self-center" strokeWidth={3} aria-hidden />
+                <ChevronDown className="-ml-0.5 h-[0.45em] w-[0.45em] self-center" strokeWidth={3} aria-hidden />
               </button>
               {open && (
                 <div role="listbox" className="absolute left-0 top-full z-40 mt-2 w-64 rounded-2xl border border-line bg-white p-2 font-sans text-[15px] font-normal tracking-normal text-ink shadow-[0_12px_32px_rgba(28,27,24,0.14)]">
@@ -135,7 +135,7 @@ export function HomeHero({ lang, city, cities, countLabel, cats, keep }: { lang:
                 </div>
               )}
             </span>
-            ?
+            <span aria-hidden>?</span>
           </h1>
           <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted sm:text-[17px]">{t.sub}</p>
 

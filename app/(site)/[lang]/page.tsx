@@ -79,7 +79,9 @@ export default async function Home({ params, searchParams }: LangParams & { sear
       <>
         <HomeHero lang={lang} city={city} cities={heroCities} countLabel={COUNT_T[lang](count, cityIn(city, lang))} cats={heroCats} keep="new" />
         <BonusStrip lang={lang} masters={masters} city={city} />
-        <Catalog key={city} masters={masters} lang={lang} city={city} catPages={seoCategoryIds()} />
+        <div className="mt-6">
+          <Catalog key={city} masters={masters} lang={lang} city={city} catPages={seoCategoryIds()} hero />
+        </div>
         <LatestOrders lang={lang} />
         <CitySeo lang={lang} city={city} masters={masters} cats={seoCategoryIds()} />
         <HomeJournal lang={lang} />

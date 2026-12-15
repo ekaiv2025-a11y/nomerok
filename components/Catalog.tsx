@@ -31,7 +31,9 @@ const INTENT_HINT = { ru: "Похоже, вам нужен:", en: "Looks like yo
  * pageCat — каталог стоит на странице направления (/services/<cat>): оно выбрано сразу.
  * catPages — у каких направлений есть своя страница: чипы ведут на неё (отдельная страница с SEO-текстом), остальные фильтруют на месте.
  */
-export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages = [] }: { masters: PublicMaster[]; lang: Locale; city: CityScope; pageCat?: string; pageSub?: string; catPages?: string[] }) {
+const HERO_LIST = { ru: (w: string) => `Все специалисты ${w}`, en: (w: string) => `All specialists ${w}`, ka: (w: string) => `ყველა სპეციალისტი ${w}` } as const;
+
+export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages = [], hero = false }: { masters: PublicMaster[]; lang: Locale; city: CityScope; pageCat?: string; pageSub?: string; catPages?: string[]; /** над каталогом новая шапка главной: поиск, город и направления уже там */ hero?: boolean }) {
   const t = getDict(lang).catalog;
   const router = useRouter();
   // Город: показываем специалистов выбранного города; в списке — Батуми и города, где уже кто-то есть
@@ -253,8 +255,15 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
   );
 
   return (
-    <section id="masters" className="mx-auto max-w-6xl px-4 sm:px-6">
-      <div className="flex h-12 items-center rounded-full border-2 border-line bg-white pl-4 pr-1.5 focus-within:border-brand">
+    <section id="masters" className={`mx-auto max-w-6xl px-4 sm:px-6 ${hero ? "scroll-mt-20" : ""}`}>
+      {hero && (
+        <h2 className="pt-2 text-[22px] font-bold sm:text-[26px]">
+          {cat !== "all" ? `${categoryPlural(cat, lang)} ${cityIn(city, lang)}` : HERO_LIST[lang](cityIn(city, lang))}
+        </h2>
+      )}
+      {/* В новой шапке поиск уже есть — здесь строка поиска появляется, когда запрос задан (чтобы уточнить или сбросить) */}
+      {(!hero || q) && (
+      <div className={`flex h-12 items-center rounded-full border-2 border-line bg-white pl-4 pr-1.5 focus-within:border-brand ${hero ? "mt-3" : ""}`}>
         <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden />
         <input
           value={q}
@@ -269,6 +278,7 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
           </button>
         )}
       </div>
+      )}
 
       {intents.length > 0 && (
         <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[13px] text-muted">
@@ -289,7 +299,7 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
         </p>
       )}
 
-      {(home || cities.length > 1) && (
+      {!hero && (home || cities.length > 1) && (
         <label className="mt-3 inline-flex h-10 items-center gap-2 rounded-full border border-line bg-white pl-3.5 pr-2 text-[14px] font-semibold">
           <MapPin className="h-4 w-4 text-brand" aria-hidden />
           <select
@@ -313,7 +323,7 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
         </label>
       )}
 
-      {visibleCats.length > 1 && (
+      {visibleCats.length > 1 && (!hero || cat !== "all") && (
         <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" style={{ scrollbarWidth: "none" }}>
           <Chip active={cat === "all"} onClick={() => chooseCat("all")} href={pageCat ? pageHref("all") : null}>
             <CategoryIcon id="all" className={ICO} />
