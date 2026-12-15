@@ -75,6 +75,8 @@ export function RequestForm({ lang, defaultCategory, defaultCity, defaultText, o
   const t = d.request;
   const { state, errors, message, submit, result } = useSubmit("/api/requests", lang, "request");
   const [when, setWhen] = useState("");
+  // как удобнее связаться: пишем рядом со сроком, специалист увидит это в заявке
+  const [pref, setPref] = useState<"" | "call" | "tg">("");
   const [files, setFiles] = useState<File[]>([]);
   const [catSel, setCatSel] = useState<string>("");
   const [desc, setDesc] = useState(defaultText ?? "");
@@ -159,7 +161,7 @@ export function RequestForm({ lang, defaultCategory, defaultCity, defaultText, o
       category: f.get("category"),
       city: f.get("city"),
       description,
-      when_text: f.get("when_text"),
+      when_text: [String(f.get("when_text") ?? "").trim(), pref ? CONTACT_PREF[lang][pref].note : ""].filter(Boolean).join(" · ").slice(0, 100),
       name: f.get("name"),
       phone: f.get("phone"),
       website: f.get("website"),
@@ -325,6 +327,23 @@ export function RequestForm({ lang, defaultCategory, defaultCity, defaultText, o
         </div>
         {photoErr && <p className="mt-1 text-[13px] text-danger">{photoErr}</p>}
       </div>
+      <div>
+        <p className="text-[14px] font-semibold">
+          {CONTACT_PREF[lang].label} <span className="font-normal text-muted">{d.form.optional}</span>
+        </p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {(["call", "tg"] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setPref(pref === k ? "" : k)}
+              className={`rounded-full border px-3 py-1.5 text-[13.5px] font-medium transition ${pref === k ? "border-brand bg-brand-soft text-brand-dark" : "border-line bg-white hover:border-ink"}`}
+            >
+              {CONTACT_PREF[lang][k].btn}
+            </button>
+          ))}
+        </div>
+      </div>
       <ContactFields
         lang={lang}
         me={me}
@@ -349,4 +368,10 @@ const WHEN_URGENT_HINT = {
   ru: "Срочную заявку в первую очередь увидят специалисты, у которых сегодня есть свободное время.",
   en: "Specialists who are free today will see an urgent request first.",
   ka: "სასწრაფო განაცხადს პირველად ნახავენ სპეციალისტები, რომლებიც დღეს თავისუფლები არიან.",
+} as const;
+
+const CONTACT_PREF = {
+  ru: { label: "Как вам удобнее, чтобы специалист связался?", call: { btn: "📞 Пусть позвонит", note: "📞 удобнее звонок" }, tg: { btn: "💬 Пусть напишет в Telegram", note: "💬 удобнее Telegram" } },
+  en: { label: "How would you like the specialist to contact you?", call: { btn: "📞 Call me", note: "📞 prefers a call" }, tg: { btn: "💬 Message me in Telegram", note: "💬 prefers Telegram" } },
+  ka: { label: "როგორ გირჩევნიათ, დაგიკავშირდეთ სპეციალისტი?", call: { btn: "📞 დამირეკოს", note: "📞 სჯობს ზარი" }, tg: { btn: "💬 მომწეროს Telegram-ში", note: "💬 სჯობს Telegram" } },
 } as const;
