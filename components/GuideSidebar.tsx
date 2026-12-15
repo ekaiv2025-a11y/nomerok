@@ -18,6 +18,11 @@ export function GuideSidebar({ articles, current }: { articles: Article[]; curre
           </button>
         </form>
 
+        <Link href="/ru/ceny" className="block rounded-2xl border border-line bg-[#fff8e6] p-4 hover:shadow-sm">
+          <span className="block text-[15px] font-bold">💰 Сколько стоят услуги</span>
+          <span className="mt-0.5 block text-[13px] text-muted">Цены в Батуми и Тбилиси из открытых прайсов — в одном месте</span>
+        </Link>
+
         <section className="rounded-2xl border border-line bg-white p-4">
           <h2 className="text-[13px] font-bold uppercase tracking-wide text-muted">Свежие статьи</h2>
           <ul className="mt-3 space-y-3">

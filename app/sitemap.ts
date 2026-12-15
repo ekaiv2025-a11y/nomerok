@@ -58,6 +58,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ]),
     // Статьи — пока только на русском
     { url: `${SITE_URL}/ru/guide`, priority: 0.6 },
+    { url: `${SITE_URL}/ru/ceny`, priority: 0.7 },
     ...ARTICLES.map((a) => ({ url: `${SITE_URL}/ru/guide/${a.slug}`, priority: 0.7, lastModified: a.date })),
     // Главная по городам (без ?city= — вся Грузия)
     ...CITIES.filter((c) => masters.some((m) => !m.demo && (m.city ?? "batumi") === c.id)).flatMap((c) => entry(`?city=${c.id}`, 0.9)),

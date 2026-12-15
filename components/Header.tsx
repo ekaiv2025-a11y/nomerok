@@ -57,6 +57,7 @@ export function Header({ lang }: { lang: Locale }) {
     ...(lang === "ru" ? [{ href: href(lang, "/novostroyki"), label: "🏗 Новостройки" }] : []),
     { href: href(lang, "/phones"), label: "📞 " + PH[lang].nav },
     ...(lang === "ru" ? [{ href: href(lang, "/guide"), label: "📰 Журнал" }] : []),
+    ...(lang === "ru" ? [{ href: href(lang, "/ceny"), label: "💰 Сколько стоят услуги" }] : []),
     { href: href(lang, "/how"), label: t.nav.how },
     { href: href(lang, "/join"), label: t.footer.placeProfile },
     { href: href(lang, "/cabinet"), label: isSpec ? "👤 " + MYCAB[lang] : t.nav.cabinet },
