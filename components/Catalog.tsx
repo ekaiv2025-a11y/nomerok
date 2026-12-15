@@ -93,6 +93,21 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
     const v = new URLSearchParams(window.location.search).get("q");
     if (v) setQ(v.slice(0, 80));
   }, []);
+  // Поиск и плитки направлений в шапке главной (HomeHero) передают запрос сюда без перезагрузки
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ q?: string; cat?: string }>).detail ?? {};
+      if (d.cat) {
+        setQ("");
+        chooseCat(d.cat);
+      } else if (d.q !== undefined) {
+        chooseCat("all");
+        setQ(d.q.slice(0, 80));
+      }
+    };
+    window.addEventListener("nm:catalog", on);
+    return () => window.removeEventListener("nm:catalog", on);
+  });
   const [fMode, setFMode] = useState("");
   const [fLang, setFLang] = useState("");
   const [fPrice, setFPrice] = useState(false);

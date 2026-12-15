@@ -15,13 +15,19 @@ import { SITE_NAME } from "@/lib/site";
 import type { PublicMaster } from "@/lib/types";
 import { cityIn, cityLabel, inScope, scopeOf } from "@/lib/cities";
 import { CitySeo } from "@/components/CitySeo";
+import { HomeHero, type HeroCat, type HeroCity } from "@/components/HomeHero";
+import { ALL_GEORGIA, CITIES } from "@/lib/cities";
+import { categoryPlural } from "@/lib/categories";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params, searchParams }: LangParams & { searchParams: Promise<{ city?: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: LangParams & { searchParams: Promise<{ city?: string; design?: string }> }): Promise<Metadata> {
   const lang = await langOf(params);
   const t = getDict(lang).meta;
-  const city = scopeOf((await searchParams).city);
+  const sp0 = await searchParams;
+  // предпросмотр нового дизайна главной — не для поиска
+  if (sp0.design) return { ...pageMeta(lang, "/", t.title(SITE_NAME), t.description), robots: { index: false, follow: false } };
+  const city = scopeOf(sp0.city);
   if (city === "batumi") return pageMeta(lang, "/?city=batumi", t.title(SITE_NAME), t.description);
   // Отдельный заголовок и описание для каждого города — чтобы поиск показывал страницу по запросу «мастер в Тбилиси»
   const l = cityLabel(city, lang);
@@ -33,9 +39,11 @@ export async function generateMetadata({ params, searchParams }: LangParams & { 
   return pageMeta(lang, city === "all" ? "/" : `/?city=${city}`, META[lang][0], META[lang][1]);
 }
 
-export default async function Home({ params, searchParams }: LangParams & { searchParams: Promise<{ city?: string }> }) {
+export default async function Home({ params, searchParams }: LangParams & { searchParams: Promise<{ city?: string; design?: string }> }) {
   const lang = await langOf(params);
-  const city = scopeOf((await searchParams).city);
+  const sp = await searchParams;
+  const city = scopeOf(sp.city);
+  const v2 = sp.design === "new";
   const t = getDict(lang).home;
   let masters: PublicMaster[] = [];
   let broken = false;
@@ -56,6 +64,28 @@ export default async function Home({ params, searchParams }: LangParams & { sear
   if (broken && process.env.VERCEL_ENV === "production") throw new Error("catalog unavailable");
 
   const count = masters.filter((m) => !m.demo && inScope(m.city, city)).length;
+  // Новый дизайн шапки (предпросмотр ?design=new): поиск в заголовке, город — прямо в вопросе, плитки направлений
+  const live = masters.filter((m) => !m.demo);
+  const heroCities: HeroCity[] = [
+    ...CITIES.map((c) => ({ id: c.id, label: c.label[lang], inName: c.in[lang], count: live.filter((m) => (m.city ?? "batumi") === c.id).length })).filter((c) => c.count > 0 || c.id === "batumi"),
+    { id: "all", label: ALL_GEORGIA.label[lang], inName: ALL_GEORGIA.in[lang], count: live.length },
+  ];
+  const inCity = live.filter((m) => inScope(m.city, city));
+  const catCount = new Map<string, number>();
+  for (const m of inCity) for (const c of new Set([m.category, ...(m.extra_categories ?? [])])) if (c && c !== "other") catCount.set(c, (catCount.get(c) ?? 0) + 1);
+  const heroCats: HeroCat[] = [...catCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 7).map(([id, n]) => ({ id, label: categoryPlural(id, lang), count: n }));
+  if (v2 && !broken) {
+    return (
+      <>
+        <HomeHero lang={lang} city={city} cities={heroCities} countLabel={COUNT_T[lang](count, cityIn(city, lang))} cats={heroCats} keep="new" />
+        <BonusStrip lang={lang} masters={masters} city={city} />
+        <Catalog key={city} masters={masters} lang={lang} city={city} catPages={seoCategoryIds()} />
+        <LatestOrders lang={lang} />
+        <CitySeo lang={lang} city={city} masters={masters} cats={seoCategoryIds()} />
+        <HomeJournal lang={lang} />
+      </>
+    );
+  }
   return (
     <>
       <section className="mx-auto max-w-6xl px-4 pb-4 pt-5 sm:px-6 sm:pt-8">
@@ -104,6 +134,12 @@ export default async function Home({ params, searchParams }: LangParams & { sear
     </>
   );
 }
+
+const COUNT_T = {
+  ru: (n: number, where: string) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "специалист" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "специалиста" : "специалистов"} ${where} — смотрите анкеты ниже`,
+  en: (n: number, where: string) => `${n} specialists ${where} — see the profiles below`,
+  ka: (n: number, where: string) => `${n} სპეციალისტი ${where} — ანკეტები ქვემოთაა`,
+} as const;
 
 const HERO = {
   ru: {
