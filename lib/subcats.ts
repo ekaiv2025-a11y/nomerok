@@ -37,6 +37,7 @@ export const SUBCATS: Record<string, Sub[]> = {
     { id: "coffee", label: { ru: "Кофемашины", en: "Coffee machines", ka: "ყავის აპარატები" }, re: /кофемаш|coffee|ყავის/i },
   ],
   repair: [
+    { id: "design", label: { ru: "Дизайн-проект интерьера", en: "Interior design", ka: "ინტერიერის დიზაინი" }, re: /дизайн[- ]?проект|дизайн[а-яё]* интерьер|дизайнер[а-яё]* интерьер|interior design|ინტერიერის დიზაინ/i },
     { id: "turnkey", label: { ru: "Ремонт под ключ", en: "Full renovation", ka: "სრული რემონტი" }, re: /под ключ|капитальн|комплексн[а-яёa-z]* ремонт|turnkey|full renovation|სრული რემონტ/i },
     { id: "tiles", label: { ru: "Плитка", en: "Tiling", ka: "ფილა" }, re: /плитк|кафел|tile|ფილ|კაფელ/i },
     { id: "paint", label: { ru: "Покраска и обои", en: "Painting & wallpaper", ka: "შეღებვა" }, re: /покраск|маляр|обо[ия]|шпаклев|paint|wallpaper|შეღებ|შპალერ/i },

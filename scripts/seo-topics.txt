@@ -49,8 +49,8 @@
 [x] Стоматология в Батуми: цены на лечение, чистку, импланты и виниры | batumi | dentist | health | stomatolog-batumi-ceny-2026
 [ ] Массаж в Тбилиси: виды, цены, массаж на дому | tbilisi | massage | health
 [ ] Массаж в Батуми: виды, цены, массаж на дому | batumi | massage | health
-[ ] Психолог в Тбилиси и онлайн на русском: цены и как выбрать | tbilisi | psychologist | health
-[ ] Психолог в Батуми и онлайн на русском: цены и как выбрать | batumi | psychologist | health
+[x] Психолог в Тбилиси и онлайн на русском: цены и как выбрать | tbilisi | psychologist | health | psiholog-tbilisi-ceny-2026
+[x] Психолог в Батуми и онлайн на русском: цены и как выбрать | batumi | psychologist | health | psiholog-batumi-ceny-2026
 [ ] Фитнес-тренер в Тбилиси: цены на персональные тренировки | tbilisi | fitness | health
 [ ] Фитнес-тренер в Батуми: цены на персональные тренировки | batumi | fitness | health
 [x] Ветеринарная клиника в Тбилиси: цены на приём, прививки, стерилизацию | tbilisi | vet | family | veterinar-tbilisi-ceny-2026
@@ -75,9 +75,15 @@
 [ ] Перевод документов с нотариальным заверением и апостиль в Батуми: цены | batumi | translator | life
 [ ] Риелтор в Тбилиси: комиссия, как работают и как не потерять деньги | tbilisi | realtor | life
 [ ] Риелтор в Батуми: комиссия, как работают и как не потерять деньги | batumi | realtor | life
-[ ] Нотариус в Тбилиси: тарифы на услуги и как записаться | tbilisi | notary | life
-[ ] Нотариус в Батуми: тарифы на услуги и как записаться | batumi | notary | life
+[x] Нотариус в Тбилиси: тарифы на услуги и как записаться | tbilisi | notary | life | notarius-tbilisi-ceny-2026
+[x] Нотариус в Батуми: тарифы на услуги и как записаться | batumi | notary | life | notarius-batumi-ceny-2026
 [x] Сборка мебели и монтаж ТВ в Батуми: цены 2026 | sborka-mebeli-batumi-ceny-2026
 [x] Сборка мебели и монтаж ТВ в Тбилиси: цены 2026 | sborka-mebeli-tbilisi-ceny-2026
 [x] Логопед в Батуми: цены 2026 | logoped-batumi-ceny-2026
 [x] Логопед в Тбилиси: цены 2026 | logoped-tbilisi-ceny-2026
+[x] Переводчик в Батуми: нотариальный перевод, цены 2026 | perevodchik-batumi-ceny-2026
+[x] Переводчик в Тбилиси: нотариальный и устный перевод, цены 2026 | perevodchik-tbilisi-ceny-2026
+[x] Репетитор по английскому в Батуми: цены и курсы 2026 | angliyskiy-repetitor-batumi-ceny-2026
+[x] Репетитор по английскому в Тбилиси: цены и курсы 2026 | angliyskiy-repetitor-tbilisi-ceny-2026
+[x] Дизайн-проект квартиры в Батуми: цены за м² 2026 | dizayn-proekt-kvartiry-batumi-ceny-2026
+[x] Дизайн-проект квартиры в Тбилиси: цены за м² 2026 | dizayn-proekt-kvartiry-tbilisi-ceny-2026
