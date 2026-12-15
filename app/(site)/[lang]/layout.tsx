@@ -10,6 +10,7 @@ import { ADSENSE_CLIENT, SITE_NAME } from "@/lib/site";
 import { Analytics } from "@vercel/analytics/next";
 import { AdsLoader } from "@/components/SiteScripts";
 import { HtmlLang } from "@/components/HtmlLang";
+import { SoftTelegramPrompt } from "@/components/SoftTelegramPrompt";
 
 // Счётчики: номер Яндекс Метрики и идентификатор Google Analytics 4 (G-…) — задаются в Vercel → Settings → Environment Variables
 const YM_ID = process.env.NEXT_PUBLIC_YM_ID?.replace(/\D/g, "") || "";
@@ -39,6 +40,7 @@ export default async function LangLayout({ children, params }: { children: React
       <main>{children}</main>
       <Footer lang={lang} />
       <BackToTop label={getDict(lang).nav.toTop} />
+      <SoftTelegramPrompt lang={lang} />
       <VisitTracker />
       <FunnelTracker lang={lang} />
       <HtmlLang lang={lang} />

@@ -109,7 +109,7 @@ type BotDict = {
 };
 
 const ru: BotDict = {
-  welcome: (site) => `👋 Здравствуйте! Это бот сервиса <b>${site}</b> — специалисты в Батуми.\n\nЗдесь специалисты подтверждают номер и получают заявки, а клиенты — отклики на свои заявки.`,
+  welcome: (site) => `👋 Здравствуйте! Это бот <b>${site}</b> — специалисты по всей Грузии.\n\nЧто здесь можно:\n• получать ответы специалистов на свои заявки;\n• сохранять контакты мастеров — кнопка «Сохранить в Telegram» в анкете;\n• подписаться на сезонные напоминания по дому;\n• искать мастеров в любом чате: напишите имя бота через @ и, например, «сантехник Батуми».\n\nСпециалисты здесь подтверждают номер и получают заявки.`,
   btnFind: "🔎 Найти специалиста",
   btnJoin: "🧑‍🔧 Зарегистрироваться как специалист",
   btnCabinet: "👤 Мой кабинет",
@@ -231,7 +231,7 @@ const ru: BotDict = {
 };
 
 const en: BotDict = {
-  welcome: (site) => `👋 Hello! This is the <b>${site}</b> bot — specialists in Batumi.\n\nSpecialists confirm their number and receive requests here; clients receive responses to their requests.`,
+  welcome: (site) => `👋 Hello! This is the <b>${site}</b> bot — specialists all over Georgia.\n\nWhat you can do here:\n• get specialists' replies to your requests;\n• save specialists' contacts — the “Save to Telegram” button on a profile;\n• subscribe to seasonal home reminders;\n• search for specialists in any chat: type the bot's @name and e.g. “plumber Batumi”.\n\nSpecialists confirm their number and receive requests here.`,
   btnFind: "🔎 Find a specialist",
   btnJoin: "🧑‍🔧 Sign up as a specialist",
   btnCabinet: "👤 My dashboard",
@@ -353,7 +353,7 @@ const en: BotDict = {
 };
 
 const ka: BotDict = {
-  welcome: (site) => `👋 გამარჯობა! ეს არის <b>${site}</b>-ის ბოტი — სპეციალისტები ბათუმში.\n\nაქ სპეციალისტები ადასტურებენ ნომერს და იღებენ განაცხადებს, კლიენტები კი — გამოხმაურებებს.`,
+  welcome: (site) => `👋 გამარჯობა! ეს არის <b>${site}</b>-ის ბოტი — სპეციალისტები მთელ საქართველოში.\n\nაქ შეგიძლიათ:\n• მიიღოთ სპეციალისტების პასუხები განაცხადებზე;\n• შეინახოთ ოსტატების კონტაქტები;\n• გამოიწეროთ სეზონური შეხსენებები სახლისთვის.\n\nსპეციალისტები აქ ადასტურებენ ნომერს და იღებენ განაცხადებს.`,
   btnFind: "🔎 სპეციალისტის პოვნა",
   btnJoin: "🧑‍🔧 რეგისტრაცია სპეციალისტად",
   btnCabinet: "👤 ჩემი კაბინეტი",

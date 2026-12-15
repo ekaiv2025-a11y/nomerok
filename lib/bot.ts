@@ -337,6 +337,7 @@ async function welcome(chatId: number, lang: string) {
   await sendTo(chatId, b.welcome(SITE_NAME), [
     [{ text: b.btnFind, url: `${siteUrl()}/${lang}` }],
     [{ text: MY_BTN[lang] ?? MY_BTN.ru, url: myLoginUrl(chatId, lang) }],
+    [{ text: "🔔 " + (({ ru: "Напоминания по дому", en: "Home reminders", ka: "შეხსენებები" } as Record<string, string | undefined>)[lang] ?? "Напоминания по дому"), url: `${siteUrl()}/${lang}/napominaniya` }],
     [{ text: b.btnJoin, url: `${siteUrl()}/${lang}/join` }],
   ]);
 }
