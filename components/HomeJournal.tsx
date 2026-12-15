@@ -56,20 +56,29 @@ const PROMO = [
 export async function HomeJournal({ lang }: { lang: Locale }) {
   if (lang !== "ru") return null;
   const all = await journalArticles().catch(() => [] as Article[]);
-  // Три свежие статьи с фото (без фото — в конец), чтобы главная не была бесконечной
-  const fresh = [...all.filter((a) => a.cover), ...all.filter((a) => !a.cover)].slice(0, 3);
+  // Свежие собственные статьи (цены и советы), а не новости: на главной — то, что написали мы сами
+  const own = all.filter((a) => a.rubric !== "news");
+  const fresh = [...own.filter((a) => a.cover), ...own.filter((a) => !a.cover)].slice(0, 6);
 
   return (
     <div className="mx-auto mt-14 max-w-6xl space-y-14 px-4 sm:px-6">
       {fresh.length > 0 && (
         <section>
-          <Head title="📰 Журнал: Грузия сегодня" more={{ label: "Все статьи →", to: "/guide" }} lang={lang} />
+          <Head title="📖 Журнал: сколько стоят услуги и как выбрать специалиста" more={{ label: "Все статьи →", to: "/guide" }} lang={lang} />
+          <p className="mt-1 max-w-3xl text-[14px] leading-relaxed text-muted">
+            Цены — из открытых прайсов мастеров, клиник и бюро, с датой проверки. Все цены в одном месте — в{" "}
+            <Link href="/ru/ceny" className="font-semibold text-brand underline">
+              справочнике цен
+            </Link>
+            .
+          </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             {fresh.map((a) => (
               <Link key={a.slug} href={url(a)} className="group flex overflow-hidden rounded-2xl border border-line bg-white transition hover:border-brand sm:block">
                 <Cover a={a} h="h-auto min-h-20 sm:aspect-[16/10] sm:h-auto" cls="w-24 shrink-0 sm:w-auto [&>.emo]:text-[34px] sm:[&>.emo]:text-[46px]" />
                 <span className="block p-3 sm:p-4">
                   <span className="block text-[15px] font-semibold leading-snug group-hover:text-brand sm:text-[16px]">{a.title}</span>
+                  <span className="mt-1 hidden text-[13px] leading-snug text-muted sm:line-clamp-3">{a.description}</span>
                   <span className="mt-1 block text-[12px] text-muted">
                     {RUBRICS[a.rubric ?? "home"].label} · {formatArticleDate(a.date)}
                   </span>

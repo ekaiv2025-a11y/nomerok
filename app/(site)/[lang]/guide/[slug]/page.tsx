@@ -100,9 +100,20 @@ export default async function ArticlePage({ params }: Props) {
             ✍️ {author.name}, {categoryLabel(author.category, "ru").toLowerCase()}
           </Link>
         ) : (
-          "Редакция NomerOk"
+          <Link href="/ru/about" className="hover:text-brand">
+            Редакция NomerOk
+          </Link>
         )}{" "}
         · {formatArticleDate(a.date)} · {readingMinutes(a)} мин чтения{views > 0 ? ` · 👁 ${views}` : ""}
+        {a.rubric !== "news" && !author && (
+          <>
+            {" "}
+            ·{" "}
+            <Link href="/ru/about" className="underline hover:text-brand">
+              как мы проверяем цены
+            </Link>
+          </>
+        )}
       </p>
       <div className="mt-3">
         <ArticleShare url={`${SITE_URL}/ru/guide/${a.slug}`} title={a.h1} compact />
