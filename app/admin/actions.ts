@@ -169,6 +169,12 @@ export async function sendBroadcast(formData: FormData) {
   const { broadcastToMasters } = await import("@/lib/bot");
   // **жирный** → <b>жирный</b>
   const html = escapeHtml(text).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  if (formData.get("test") === "1") {
+    const { sendTo, telegramChatId } = await import("@/lib/telegram");
+    const admin = telegramChatId();
+    const ok = admin ? await sendTo(admin, html).catch(() => null) : null;
+    redirect(`/admin/broadcast?stest=${ok ? 1 : 0}`);
+  }
   const r = await broadcastToMasters(html, { onlyPublished: formData.get("all") !== "on", cabinet: formData.get("cabinet") === "on", subscribe: formData.get("subscribe") === "on" });
   redirect(`/admin/broadcast?sent=${r.sent}&failed=${r.failed}`);
 }

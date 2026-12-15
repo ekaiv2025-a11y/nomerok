@@ -10,21 +10,23 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const CLIENT_NEWS = `Здравствуйте! Это NomerOk 👋
+const CLIENT_NEWS = `Здравствуйте! Это Дмитрий из NomerOk 👋
 
-Что у нас нового:
+Пока за окном декабрь, мы кое-что доделали — рассказываю коротко.
 
-🔔 **Напоминания по дому.** Бот напомнит в нужный месяц: почистить кондиционер, проверить котёл, помыть окна. Выбрать напоминания: nomerok.ge/ru/napominaniya
+🔔 **Напоминания по дому.** Бот сам напомнит в нужный месяц: почистить кондиционер до жары, проверить котёл до холодов, помыть окна весной. Выбрать: nomerok.ge/ru/napominaniya
 
-📲 **Контакты в Telegram.** На странице специалиста есть кнопка «Сохранить контакты в Telegram» — карточка придёт сюда, в чат с ботом.
+📲 **Контакты — в Telegram.** На странице специалиста есть кнопка «Сохранить контакты в Telegram». Карточка придёт сюда, и «того самого сантехника» больше не придётся искать по всем чатам.
 
-🔎 **Поиск в любом чате.** Напишите в сообщении @NomerokGeBot и что нужно, например «@NomerokGeBot сантехник Батуми», — и отправьте контакт соседу или другу.
+🔎 **Поиск в любом чате.** Напишите в сообщении @NomerokGeBot и что нужно — например, «@NomerokGeBot сантехник Батуми» — и отправьте контакт соседу или другу.
 
-🏠 **Бот для домового чата.** Добавьте бота в чат своего дома — когда соседи ищут мастера, он подскажет специалистов. Как подключить: nomerok.ge/ru/bot-v-chat
+🏠 **Бот для чата дома.** Добавьте бота в чат своего дома: когда соседи ищут мастера, он подскажет. Как подключить: nomerok.ge/ru/bot-v-chat
 
-💰 **Справочник цен** на услуги в Батуми и Тбилиси: nomerok.ge/ru/ceny
+💰 **Сколько стоят услуги** в Батуми и Тбилиси — справочник цен: nomerok.ge/ru/ceny
 
-📢 Наш канал — цены, новые специалисты и сезонные советы: t.me/nomerok_ge
+📢 А ещё у нас появился канал: цены, новые специалисты и сезонные советы — t.me/nomerok_ge
+
+Если что-то не работает или есть идея — просто ответьте на это сообщение.
 
 Дмитрий, NomerOk.ge`;
 
@@ -39,23 +41,43 @@ const CARD_TEXT = `Здравствуйте! Это NomerOk 👋
 
 Дмитрий, NomerOk.ge`;
 
-const DEFAULT = `Здравствуйте! Это NomerOk 👋
+const DEFAULT = `Здравствуйте! Это Дмитрий из NomerOk 👋
 
-Что нового для специалистов:
+Собрал в одно сообщение всё, что NomerOk умеет для вас. Читать — пара минут, а пользы, надеюсь, на несколько новых клиентов 🙂
 
-✍️ **Статьи от специалистов.** Напишите полезную статью в личном кабинете (вкладка «Статьи»). После проверки она выйдет в журнале NomerOk с вашим именем и ссылкой на анкету.
+📩 **Заявки — прямо сюда.** Клиент описывает задачу, бот присылает её специалистам нужного направления. Включить или выключить — кнопками ниже или командой /zayavki.
 
-⚡ **Значок «Отвечает быстро».** Появляется у тех, кто обычно откликается на заявки в течение часа.
+🕐 **«Есть время сегодня».** Команда /free — и в каталоге рядом с вами появится такая отметка. Срочные заявки приходят таким специалистам первыми.
 
-🌙 **Работаете круглосуточно?** Напишите в часах работы «24/7» — клиенты увидят отметку, а срочные заявки будут приходить вам в числе первых.
+🌙 **Работаете круглосуточно?** Напишите «24/7» в часах работы. Клиенты, у которых ночью потёк кран, это оценят.
 
-📱 **Кабинет прямо в Telegram.** Кнопка «Открыть» внизу чата с ботом — вход без пароля. Оттуда же можно выложить свою карточку в сторис Telegram (вкладка «Продвижение»).
+🏖 **Отпуск.** /pause — заявки не приходят, пока вы отдыхаете. /resume — снова в строю.
 
-📢 Наш канал: t.me/nomerok_ge — там рассказываем о новых специалистах.
+⚡ **Значок «Отвечает быстро»** появляется сам, если вы обычно откликаетесь на заявки в течение часа.
+
+📸 **Фото работ и прайс.** До 12 фото в кабинете: глазам клиенты верят больше, чем словам.
+
+⭐ **Отзывы.** Попросите довольных клиентов оставить отзыв на вашей странице — лучшей рекламы пока не придумали.
+
+🔗 **Короткая ссылка** вида nomerok.ge/anna — для шапки Instagram и сообщений клиентам.
+
+🖼 **Карточка для сторис** с QR-кодом на ваш профиль — в кабинете, вкладка «Продвижение».
+
+🎁 **Бонус за рекомендацию.** Клиенты советуют вас друзьям по личному коду, а какой будет бонус — решаете вы.
+
+✍️ **Статьи.** Напишите полезную статью в кабинете (вкладка «Статьи»). После проверки она выйдет в журнале NomerOk с вашим именем — отличный способ показать, что вы знаете своё дело.
+
+🏠 **«Работал в ЖК».** Когда клиент из жилого комплекса подтверждает, что договорился с вами, этот дом появляется на вашей странице. Соседи такое замечают.
+
+📱 **Кабинет в Telegram.** Кнопка «Открыть» внизу этого чата — вход без пароля.
+
+📢 **Наш канал** t.me/nomerok_ge — рассказываем там о новых специалистах и ценах.
+
+Размещение по-прежнему бесплатное. Вопросы и идеи — просто ответьте на это сообщение, я прочитаю.
 
 Дмитрий, NomerOk.ge`
 
-export default async function BroadcastPage({ searchParams }: { searchParams: Promise<{ sent?: string; failed?: string; cs?: string; cf?: string; ct?: string; cfrom?: string; cnext?: string; ntest?: string; ns?: string; nf?: string; nt?: string; nfrom?: string; nnext?: string; nch?: string }> }) {
+export default async function BroadcastPage({ searchParams }: { searchParams: Promise<{ sent?: string; failed?: string; cs?: string; cf?: string; ct?: string; cfrom?: string; cnext?: string; ntest?: string; ns?: string; nf?: string; nt?: string; nfrom?: string; nnext?: string; nch?: string; stest?: string }> }) {
   if (!(await isAdmin())) redirect("/admin/login");
   const sp = await searchParams;
   const all = await adminListMasters();
@@ -71,6 +93,7 @@ export default async function BroadcastPage({ searchParams }: { searchParams: Pr
       <p className="text-[14px] text-muted">
         Специалистам (внизу страницы): сообщение придёт от бота всем, у кого подключён Telegram: опубликованным — {published}, всего с ботом — {withBot.length}. Ответы придут вам как «Сообщение боту».
       </p>
+      {sp.stest && <p className="rounded-xl bg-brand-soft p-3 text-[14px] font-semibold text-brand-dark">{sp.stest === "1" ? "Сообщение для специалистов отправили вам в Telegram — проверьте ✅" : "Не получилось отправить вам — проверьте, что бот подключён"}</p>}
       {sp.sent && (
         <p className="rounded-xl bg-brand-soft p-3 text-[14px] font-semibold text-brand-dark">
           Отправлено: {sp.sent}
@@ -131,7 +154,7 @@ export default async function BroadcastPage({ searchParams }: { searchParams: Pr
       <h2 className="pt-2 text-[17px] font-bold">Сообщение специалистам</h2>
       <form action={sendBroadcast} className="space-y-3 rounded-2xl bg-white p-4">
         <textarea name="text" rows={16} defaultValue={DEFAULT} required className="field w-full py-2 text-[14px]" />
-        <p className="text-[12px] text-muted">**текст** — жирным. Не рассылайте чаще раза в неделю, иначе люди отключают бота.</p>
+        <p className="text-[12px] text-muted">**текст** — жирным. Не рассылайте чаще раза в неделю, иначе люди отключают бота. Пишите по-дружески, на «вы», можно с юмором.</p>
         <label className="flex items-center gap-2 text-[14px]">
           <input type="checkbox" name="cabinet" defaultChecked className="h-4 w-4 accent-[#1f6b4f]" /> Добавить кнопку «Личный кабинет» (у каждого своя ссылка для входа)
         </label>
@@ -141,9 +164,12 @@ export default async function BroadcastPage({ searchParams }: { searchParams: Pr
         <label className="flex items-center gap-2 text-[14px]">
           <input type="checkbox" name="all" className="h-4 w-4 accent-[#1f6b4f]" /> Отправить и тем, чья анкета ещё не опубликована
         </label>
-        <ConfirmButton message="Отправить сообщение всем специалистам?" className="btn-primary h-11 px-5">
-          📣 Отправить
-        </ConfirmButton>
+        <div className="flex flex-wrap gap-2">
+          <button name="test" value="1" className="btn-ghost h-11 px-5">👀 Сначала себе</button>
+          <ConfirmButton message="Отправить сообщение всем специалистам?" className="btn-primary h-11 px-5">
+            📣 Отправить специалистам
+          </ConfirmButton>
+        </div>
       </form>
     </div>
   );
