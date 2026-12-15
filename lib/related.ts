@@ -1,4 +1,5 @@
 import type { Article } from "./articles";
+import { CATEGORIES } from "./categories";
 
 /* Перекрёстные ссылки в журнале: город статьи и «Читайте также» по общим темам. */
 
@@ -27,10 +28,30 @@ const fresh = (a: Article) => {
   return days < 3 ? 2 : days < 14 ? 1 : 0;
 };
 
-/** «Читайте также»: общие разделы каталога, тот же город, та же рубрика, свежесть. Новости одна за другой не идут — в подборке разные рубрики. */
+// Слова, по которым статьи не «похожи» (есть почти в каждой)
+const STOP = new Set(["сколько", "стоит", "стоят", "цены", "ценах", "батуми", "тбилиси", "грузии", "грузия", "грузию", "который", "которые", "можно", "нужно", "чтобы", "когда", "также", "очень", "более", "после", "перед", "через", "почему", "какой", "какие", "какая", "специалист", "специалиста", "специалисты", "мастер", "мастера", "услуги", "услуга", "выбрать", "найти", "nomerok", "сейчас", "своими", "всегда", "только", "стоимость"]);
+const COMMON = "работа работы работе работу люди людей время места место можете сделать много часто лучше просто нужен нужна здесь будет этого такой своей своих всего вопрос ответ первый первые новый новые новая важно сначала правильно стоимость рассказываем рассказали разбираем".split(" ");
+const STOP_STEM = new Set(COMMON.map((w) => w.slice(0, 6)));
+const stemCache = new WeakMap<Article, Set<string>>();
+/** Основы слов статьи (первые 6 букв слов от 5 букв): «поясницы» и «поясничный» совпадут. */
+function stems(a: Article): Set<string> {
+  const hit = stemCache.get(a);
+  if (hit) return hit;
+  const text = `${a.h1} ${a.title} ${a.description} ${a.lead}`.toLowerCase().replace(/ё/g, "е");
+  const out = new Set((text.match(/[а-яa-z]{5,}/g) ?? []).filter((w) => !STOP.has(w)).map((w) => w.slice(0, 6)).filter((w) => !STOP_STEM.has(w)));
+  stemCache.set(a, out);
+  return out;
+}
+/** Близкие по смыслу направления: статья тренера ближе к статьям о здоровье, чем о стрижках. */
+const AFFINITY: Record<string, string> = { fitness: "body", massage: "body", doctor: "body", dentist: "body", psychologist: "body", speech: "kids", nanny: "kids", tutor: "kids", languages: "kids", music: "kids" };
+const groupOf = (cat: string) => AFFINITY[cat] ?? CATEGORIES.find((c) => c.id === cat)?.group;
+
+/** «Похожие статьи»: общие слова в заголовке и описании, общие разделы каталога и их группа, тот же город, та же рубрика, свежесть. Новости одна за другой не идут — в подборке разные рубрики. */
 export function relatedArticles(a: Article, all: Article[], n = 6): Article[] {
   const city = articleCity(a);
   const cats = new Set(a.cats ?? []);
+  const groups = new Set((a.cats ?? []).map(groupOf).filter(Boolean));
+  const words = stems(a);
   const scored = all
     .filter((x) => x.slug !== a.slug)
     .map((x) => {
@@ -38,10 +59,15 @@ export function relatedArticles(a: Article, all: Article[], n = 6): Article[] {
       let shared = 0;
       for (const c of x.cats ?? []) if (cats.has(c)) shared++;
       s += Math.min(2, shared) * 2;
+      if (!shared && (x.cats ?? []).some((c) => groups.has(groupOf(c)))) s += 1.5;
+      let common = 0;
+      for (const w of stems(x)) if (words.has(w)) common++;
+      s += Math.min(4, common) * 1.5;
       const xc = articleCity(x);
       if (city && xc === city) s += 6;
       else if (city && xc && xc !== city) s -= 2; // статья про другой город — ниже
-      if (x.rubric === a.rubric) s += 1;
+      if (x.rubric === a.rubric) s += 1.5;
+      if (x.rubric === "news" && a.rubric !== "news") s -= 1.5; // к статье-совету новости — только если очень по теме
       if ((x.rubric === "news" || x.rubric === "events") && s > 1) s += fresh(x); // свежесть — только если по теме или городу
       if (x.cover) s += 0.5;
       return { x, s };

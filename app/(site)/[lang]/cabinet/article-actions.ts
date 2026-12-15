@@ -1,5 +1,7 @@
 "use server";
 
+import { rubricForCategory } from "@/lib/rubric-guess";
+
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { currentSpecialistId } from "@/lib/spec-auth";
@@ -29,7 +31,7 @@ export async function submitArticle(fd: FormData) {
   const title = String(fd.get("title") ?? "").replace(/\s+/g, " ").trim().slice(0, 140);
   const lead = String(fd.get("lead") ?? "").replace(/\s+/g, " ").trim().slice(0, 400);
   const body = String(fd.get("body") ?? "").replace(/\r/g, "").trim().slice(0, 20000);
-  const rubric = String(fd.get("rubric") ?? "pros");
+  const rubric = String(fd.get("rubric") ?? "");
   if (title.length < 10) err("Заголовок слишком короткий — от 10 знаков");
   if (body.split(/\s+/).filter(Boolean).length < 200) err("Текст слишком короткий — нужно хотя бы 200 слов. Расскажите подробнее: цены, как выбрать, частые ошибки.");
   if (LINK.test(title) || LINK.test(lead) || LINK.test(body)) err("Уберите ссылки из текста — ваша анкета и контакты будут в блоке под статьёй");
@@ -52,7 +54,7 @@ export async function submitArticle(fd: FormData) {
     title,
     lead,
     body,
-    rubric: (AUTHOR_RUBRICS as readonly string[]).includes(rubric) && rubric in RUBRICS ? rubric : "pros",
+    rubric: (AUTHOR_RUBRICS as readonly string[]).includes(rubric) && rubric in RUBRICS ? rubric : rubricForCategory(m.category),
     emoji: "✍️",
     cover_url: cover,
     photos: prev?.photos ?? [],

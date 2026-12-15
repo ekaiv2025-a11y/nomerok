@@ -5,8 +5,10 @@ import { posStyle } from "@/lib/photo-pos";
 import { TG_CHANNEL } from "@/lib/site";
 
 /** Боковая колонка статьи (только на компьютере): поиск по журналу, свежие статьи, рубрики, призывы. */
-export function GuideSidebar({ articles, current }: { articles: Article[]; current: string }) {
-  const fresh = articles.filter((a) => a.slug !== current && a.rubric !== "news").slice(0, 6);
+export function GuideSidebar({ articles, current, related = [] }: { articles: Article[]; current: string; related?: Article[] }) {
+  // по смыслу похожие статьи; если подобрать нечего — свежие
+  const fresh = related.length >= 3 ? related.slice(0, 5) : articles.filter((a) => a.slug !== current && a.rubric !== "news").slice(0, 6);
+  const freshTitle = related.length >= 3 ? "Похожие статьи" : "Свежие статьи";
   const counts = new Map<string, number>();
   for (const a of articles) counts.set(a.rubric ?? "home", (counts.get(a.rubric ?? "home") ?? 0) + 1);
   return (
@@ -25,7 +27,7 @@ export function GuideSidebar({ articles, current }: { articles: Article[]; curre
         </Link>
 
         <section className="rounded-2xl border border-line bg-white p-4">
-          <h2 className="text-[13px] font-bold uppercase tracking-wide text-muted">Свежие статьи</h2>
+          <h2 className="text-[15px] font-bold">{freshTitle}</h2>
           <ul className="mt-3 space-y-3">
             {fresh.map((a) => (
               <li key={a.slug}>
@@ -47,7 +49,7 @@ export function GuideSidebar({ articles, current }: { articles: Article[]; curre
         </section>
 
         <section className="rounded-2xl border border-line bg-white p-4">
-          <h2 className="text-[13px] font-bold uppercase tracking-wide text-muted">Рубрики</h2>
+          <h2 className="text-[15px] font-bold">Рубрики</h2>
           <ul className="mt-2 space-y-0.5">
             {(Object.keys(RUBRICS) as Rubric[])
               .filter((k) => counts.get(k))

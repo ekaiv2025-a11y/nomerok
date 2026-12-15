@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AUTHOR_RUBRICS, RUBRICS } from "@/lib/articles";
+import { rubricForCategory } from "@/lib/rubric-guess";
 import { postsByAuthor, type Post } from "@/lib/posts-db";
 import type { Master } from "@/lib/types";
 import { deleteMyArticle, submitArticle } from "@/app/(site)/[lang]/cabinet/article-actions";
@@ -86,13 +87,14 @@ export async function CabinetArticles({ m, lang, edit, ok, err }: { m: Master; l
           </label>
           <label className="block">
             <span className="text-[14px] font-semibold">Рубрика</span>
-            <select name="rubric" defaultValue={editing?.rubric ?? "pros"} className={field}>
+            <select name="rubric" defaultValue={editing?.rubric ?? rubricForCategory(m.category)} className={field}>
               {AUTHOR_RUBRICS.map((k) => (
                 <option key={k} value={k}>
-                  {RUBRICS[k].emoji} {RUBRICS[k].label}
+                  {RUBRICS[k].emoji} {k === "pros" ? "Коллегам-специалистам: о работе и клиентах" : RUBRICS[k].label}
                 </option>
               ))}
             </select>
+            <span className="mt-1 block text-[12.5px] text-muted">Статья для клиентов — выберите тему. «Коллегам-специалистам» — только если пишете для других мастеров.</span>
           </label>
           <label className="block">
             <span className="text-[14px] font-semibold">Текст статьи</span>

@@ -62,7 +62,8 @@ export default async function ArticlePage({ params }: Props) {
   const noGeo = placeList.filter((x) => x.lat == null && !x.geo_tried).map((x) => x.id);
   if (noGeo.length) after(() => geocodeMissing(noGeo.length, noGeo).catch(() => undefined));
   let placeN = 0;
-  const others = relatedArticles(a, ARTICLES, 6);
+  // похожие по смыслу: 5 — в колонке справа (на компьютере), внизу — следующие; на телефоне колонки нет, внизу — все
+  const others = relatedArticles(a, ARTICLES, 11);
   // ссылки в тексте: [текст](/ru/…) и автоссылки на статьи и разделы каталога
   const city = articleCity(a);
   const cityOk = isCity(city) ? city : null;
@@ -474,8 +475,8 @@ export default async function ArticlePage({ params }: Props) {
         <section className="mt-10">
           <h2 className="text-[20px] font-bold">Читайте также</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {others.map((o) => (
-              <Link key={o.slug} href={href(lang, `/guide/${o.slug}`)} className="group overflow-hidden rounded-2xl border border-line bg-white transition hover:shadow-md">
+            {others.map((o, i) => (
+              <Link key={o.slug} href={href(lang, `/guide/${o.slug}`)} className={`group overflow-hidden rounded-2xl border border-line bg-white transition hover:shadow-md ${i < 5 && others.length >= 8 ? "lg:hidden" : ""} ${i >= 6 ? "hidden lg:block" : ""}`}>
                 <span className={`relative flex aspect-[16/10] items-center justify-center overflow-hidden bg-gradient-to-br ${RUBRICS[o.rubric ?? "home"].bg}`}>
                   {o.cover ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -496,7 +497,7 @@ export default async function ArticlePage({ params }: Props) {
         </section>
       )}
       </div>
-      <GuideSidebar articles={ARTICLES} current={a.slug} />
+      <GuideSidebar articles={ARTICLES} current={a.slug} related={others} />
     </div>
   );
 }
