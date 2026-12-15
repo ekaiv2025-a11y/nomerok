@@ -162,6 +162,9 @@ export default async function BroadcastPage({ searchParams }: { searchParams: Pr
           <input type="checkbox" name="subscribe" defaultChecked className="h-4 w-4 accent-[#1f6b4f]" /> Добавить кнопки «🔔 Получать заявки / 🔕 Не получать»
         </label>
         <label className="flex items-center gap-2 text-[14px]">
+          <input type="checkbox" name="invite" className="h-4 w-4 accent-[#1f6b4f]" /> Добавить кнопку «🤝 Пригласить коллегу» (откроет выбор чата с готовым текстом)
+        </label>
+        <label className="flex items-center gap-2 text-[14px]">
           <input type="checkbox" name="all" className="h-4 w-4 accent-[#1f6b4f]" /> Отправить и тем, чья анкета ещё не опубликована
         </label>
         <div className="flex flex-wrap gap-2">

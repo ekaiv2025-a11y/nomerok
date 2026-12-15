@@ -44,6 +44,7 @@ import { getDict } from "./i18n";
 import { SITE_NAME, SITE_URL } from "./site";
 import { downloadTelegramFile, escapeHtml, notifyAdmin, sendTo, telegramChatId, tg, webhookSecret } from "./telegram";
 import { makeJoinToken } from "./join-token";
+import { INVITE_TEXT, INVITE_UI, inviteLink, inviteShareUrl } from "./invite";
 import type { ClientRequest, Master, MasterStatus } from "./types";
 
 /** Сколько специалистов могут откликнуться на одну общую заявку. */
@@ -214,7 +215,7 @@ export async function notifyMasterStatus(m: Master, status: MasterStatus): Promi
   const b = botDict(m.lang);
   if (status === "published") {
     const url = `${siteUrl()}/${m.lang}/master/${m.slug}`;
-    await sendTo(m.tg_chat_id, `${b.approved(url)}\n\n${stepsText(m)}`, [[await cabinetButton(m)]]);
+    await sendTo(m.tg_chat_id, `${b.approved(url)}\n\n${stepsText(m)}`, [[await cabinetButton(m)], [inviteButton(m.lang)]]);
     if (!m.notify_requests) await askSubscribe(m);
   } else if (status === "rejected") {
     await sendTo(m.tg_chat_id, b.rejected);
@@ -224,7 +225,7 @@ export async function notifyMasterStatus(m: Master, status: MasterStatus): Promi
 }
 
 /** Админка → «Рассылка»: одно сообщение всем специалистам с подключённым ботом (с кнопкой входа в кабинет). */
-export async function broadcastToMasters(html: string, opts: { onlyPublished: boolean; cabinet: boolean; subscribe?: boolean }): Promise<{ sent: number; failed: number }> {
+export async function broadcastToMasters(html: string, opts: { onlyPublished: boolean; cabinet: boolean; subscribe?: boolean; invite?: boolean }): Promise<{ sent: number; failed: number }> {
   const all = await adminListMasters();
   let sent = 0;
   let failed = 0;
@@ -234,6 +235,7 @@ export async function broadcastToMasters(html: string, opts: { onlyPublished: bo
     const rows = [
       ...(opts.subscribe ? [[{ text: sub(m.lang).btnOn, callback_data: "sub:1" }, { text: sub(m.lang).btnOff, callback_data: "sub:0" }]] : []),
       ...(opts.cabinet ? [[await cabinetButton(m)]] : []),
+      ...(opts.invite ? [[inviteButton(m.lang)]] : []),
     ];
     const ok = await sendTo(m.tg_chat_id, html, rows.length ? rows : undefined).catch(() => null);
     if (ok) sent++;
@@ -1277,7 +1279,7 @@ async function sendWeeklyStats(force = false): Promise<number> {
             ? b.statsTipReviews
             : b.statsTipDone;
     const o = OKNA[m.lang] ?? OKNA.ru;
-    await sendTo(m.tg_chat_id, `${b.weeklyStats(st.views, st.contacts, st.taken)}\n\n${tip}`, [[{ text: o.today, callback_data: "slot:0" }, { text: o.tomorrow, callback_data: "slot:1" }], [await cabinetButton(m)]]);
+    await sendTo(m.tg_chat_id, `${b.weeklyStats(st.views, st.contacts, st.taken)}\n\n${tip}`, [[{ text: o.today, callback_data: "slot:0" }, { text: o.tomorrow, callback_data: "slot:1" }], [await cabinetButton(m)], [inviteButton(m.lang)]]);
     await adminUpdateMaster(m.id, { stats_sent_at: new Date().toISOString() });
     n++;
   }
@@ -1613,7 +1615,7 @@ async function menuButtonOnce() {
   menuChecked = true;
   const sb = supabase();
   if (!sb) return;
-  const r = await sb.from("_nm_once").insert({ key: "bot-setup-v3" });
+  const r = await sb.from("_nm_once").insert({ key: "bot-setup-v4" });
   if (r.error) return;
   await setCommands().catch(() => null); // + /zayavki в списке команд
   await ensureMenuButton(process.env.NEXT_PUBLIC_SITE_URL || "https://nomerok.ge").catch(() => null);
@@ -1777,6 +1779,11 @@ export async function handleUpdate(u: TgUpdate): Promise<void> {
   const text = msg.text ?? "";
   if (text.startsWith("/start")) return void (await onStart(msg, text.split(/\s+/)[1] ?? ""));
   if (text === "/my") return void (await sendMyLink(msg.chat.id, guessLang(msg.from), msg.from));
+  if (text === "/invite" || text.startsWith("/invite@")) {
+    await import("./feedback").then((f) => f.botAction(msg.chat.id, "invite")).catch(() => null);
+    const ms = await getMastersByChatId(msg.chat.id);
+    return void (await sendInvite(msg.chat.id, (ms[0]?.lang ?? guessLang(msg.from)) as string));
+  }
   if (text === "/zayavki" || text === "/requests") {
     await import("./feedback").then((f) => f.botAction(msg.chat.id, "zayavki")).catch(() => null);
     const ms = await getMastersByChatId(msg.chat.id);
@@ -2011,6 +2018,19 @@ export async function setupBot(baseUrl: string, secret: string): Promise<{ ok: b
   return { ok: ok !== null, url };
 }
 
+const inviteButton = (lang: string) => {
+  const l = (lang === "en" || lang === "ka" ? lang : "ru") as "ru" | "en" | "ka";
+  return { text: INVITE_UI[l].btn, url: inviteShareUrl(l) };
+};
+
+/** «Пригласить коллегу»: готовый текст + кнопка, которая открывает выбор чата в Telegram. */
+async function sendInvite(chatId: number, lang: string) {
+  const l = (lang === "en" || lang === "ka" ? lang : "ru") as "ru" | "en" | "ka";
+  const t = INVITE_UI[l];
+  const text = `<b>${t.title}</b>\n\n${esc(t.lead)}\n\n<i>${esc(INVITE_TEXT[l])} ${inviteLink(l)}</i>`;
+  return sendTo(chatId, text, [[{ text: t.send, url: inviteShareUrl(l) }]]);
+}
+
 const ZAYAVKI_CMD = { ru: "Заявки: включить или выключить", en: "Requests: turn on or off", ka: "განაცხადები: ჩართვა ან გამორთვა" } as const;
 
 /** Список команд — появляется, когда человек набирает «/» в чате с ботом. */
@@ -2024,6 +2044,7 @@ async function setCommands() {
         { command: "free", description: b.commands.free },
         { command: "pause", description: b.commands.pause },
         { command: "resume", description: b.commands.resume },
+        { command: "invite", description: INVITE_UI[lang].cmd },
         { command: "alerts", description: "Подписки на новые квартиры" },
         { command: "help", description: b.commands.help },
       ],

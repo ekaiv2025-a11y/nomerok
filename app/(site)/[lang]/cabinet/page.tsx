@@ -13,6 +13,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CabinetArticles } from "@/components/CabinetArticles";
 import { TgStoryButton } from "@/components/TgStoryButton";
+import { InviteColleague } from "@/components/InviteColleague";
 import Script from "next/script";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -506,6 +507,7 @@ export default async function CabinetPage({ params, searchParams }: Props) {
               />
             </>
           )}
+          {m.status === "published" && <InviteColleague lang={lang} />}
           <ReferralEditor
             lang={lang}
             initial={refStatus?.offer ?? null}

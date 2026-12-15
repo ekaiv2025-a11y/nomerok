@@ -10,6 +10,7 @@ const ACTIONS: [string, string][] = [
   ["sub_on", "🔔 Включили заявки"],
   ["sub_off", "🔕 Отключили заявки"],
   ["zayavki", "📩 Открыли /zayavki"],
+  ["invite", "🤝 Открыли «Пригласить коллегу» (/invite)"],
   ["free", "🕐 Отметили «Есть время» (/free)"],
   ["pause", "🏖 Поставили паузу (/pause)"],
   ["resume", "▶️ Сняли паузу (/resume)"],

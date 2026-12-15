@@ -175,7 +175,7 @@ export async function sendBroadcast(formData: FormData) {
     const ok = admin ? await sendTo(admin, html).catch(() => null) : null;
     redirect(`/admin/broadcast?stest=${ok ? 1 : 0}`);
   }
-  const r = await broadcastToMasters(html, { onlyPublished: formData.get("all") !== "on", cabinet: formData.get("cabinet") === "on", subscribe: formData.get("subscribe") === "on" });
+  const r = await broadcastToMasters(html, { onlyPublished: formData.get("all") !== "on", cabinet: formData.get("cabinet") === "on", subscribe: formData.get("subscribe") === "on", invite: formData.get("invite") === "on" });
   redirect(`/admin/broadcast?sent=${r.sent}&failed=${r.failed}`);
 }
 
