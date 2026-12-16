@@ -56,6 +56,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   ]);
   const pendingReviews = reviews.filter((r) => r.status === "pending").length;
   const pendingComments = (await adminListComments("pending").catch(() => [])).length;
+  // диалоги, где человек написал последним и ждёт ответа
+  const waiting = (await import("@/lib/feedback").then((f) => f.recentDialogs(100)).catch(() => [])).filter((d) => d.waiting).length;
   const docsToCheck = masters.flatMap((m) => (m.documents ?? []).filter((d) => d.status === "pending").map((d) => ({ m, d })));
   const docUrls = tab === "docs" ? await signedUrls(docsToCheck.map((x) => x.d.path)).catch(() => ({}) as Record<string, string>) : {};
   const newComplaints = complaints.filter((c) => c.status === "new").length;
@@ -110,6 +112,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <Link href="/admin/events" className="btn-ghost h-10 text-[14px]">🎟 Афиша</Link>
           <Link href="/admin/broadcast" className="btn-ghost h-10 text-[14px]">📣 Рассылка</Link>
           <Link href="/admin/posts" className="btn-ghost h-10 text-[14px]">📰 Журнал</Link>
+          <Link href="/admin/messages" className="btn-ghost h-10 text-[14px]">💬 Сообщения{waiting ? ` · ${waiting}` : ""}</Link>
           <Link href="/admin/feedback" className="btn-ghost h-10 text-[14px]">📥 Отклики</Link>
           <Link href="/admin/comments" className="btn-ghost h-10 text-[14px]">💬 Комментарии{pendingComments ? ` · ${pendingComments}` : ""}</Link>
           <Link href="/admin/places" className="btn-ghost h-10 text-[14px]">📍 Места</Link>
@@ -633,6 +636,7 @@ function MasterRow({ m, views, back }: { m: Master; views: number; back: string 
           </form>
         )}
         <Link href={`/admin/masters/${m.id}`} className="btn-ghost h-9 px-4 text-[13px]">Редактировать</Link>
+        <Link href={`/admin/messages?m=${m.id}`} className="btn-ghost h-9 px-4 text-[13px]">💬 Написать</Link>
         {m.archived_at && (
           <form action={adminUnarchive}>
             <input type="hidden" name="id" value={m.id} />

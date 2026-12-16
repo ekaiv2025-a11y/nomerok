@@ -131,8 +131,8 @@ export async function messageMaster(formData: FormData) {
   const m = await adminGetMaster(id);
   if (!m || !text) redirect(`/admin/masters/${id}`);
   if (!m.tg_chat_id) redirect(`/admin/masters/${id}?error=${encodeURIComponent("У специалиста не подключён Telegram-бот — напишите ему по номеру или в Telegram")}`);
-  const { sendTo, escapeHtml } = await import("@/lib/telegram");
-  const ok = await sendTo(m.tg_chat_id, `💬 <b>Сообщение от NomerOk</b>\n\n${escapeHtml(text)}\n\n<i>Ответьте сюда — мы увидим.</i>`).catch(() => null);
+  const { sendAdminMessage } = await import("@/lib/admin-message");
+  const ok = await sendAdminMessage(m.tg_chat_id, text, m.id);
   redirect(`/admin/masters/${id}?${ok ? "sent=1" : `error=${encodeURIComponent("Не удалось отправить: возможно, специалист остановил бота")}`}`);
 }
 
@@ -145,9 +145,8 @@ export async function messageClient(formData: FormData) {
   const r = (await adminListRequests()).find((x) => x.id === id);
   if (!r || !text) redirect("/admin?tab=requests");
   if (!r.client_tg_chat_id) redirect(`/admin?tab=requests&msg=${encodeURIComponent("❌ Клиент не подключил Telegram-бот")}`);
-  const { sendTo, escapeHtml } = await import("@/lib/telegram");
-  const html = escapeHtml(text).replace(/(https?:\/\/\S+)/g, '<a href="$1">$1</a>');
-  const ok = await sendTo(r.client_tg_chat_id, `💬 <b>Сообщение от NomerOk</b>\n\n${html}\n\n<i>Ответьте сюда — мы увидим.</i>`).catch(() => null);
+  const { sendAdminMessage } = await import("@/lib/admin-message");
+  const ok = await sendAdminMessage(r.client_tg_chat_id, text, null);
   redirect(`/admin?tab=requests&msg=${encodeURIComponent(ok ? `✓ Сообщение отправлено: ${r.name || "клиенту"}` : "❌ Не удалось отправить: возможно, человек остановил бота")}`);
 }
 
@@ -602,4 +601,17 @@ export async function mergeMastersAction(formData: FormData) {
   if (!r.ok) redirect(`/admin/masters/${keep}?error=${encodeURIComponent(r.error ?? "не получилось")}`);
   const what = Object.entries(r.moved).filter(([, n]) => n > 0).map(([k, n]) => `${k}: ${n}`).join(", ") || "переносить было нечего";
   redirect(`/admin/masters/${keep}?merged=${encodeURIComponent(what)}`);
+}
+
+/** «💬 Сообщения»: написать человеку из переписки (специалисту или клиенту, который писал боту). */
+export async function sendChatMessage(fd: FormData) {
+  await requireAdmin();
+  const chat = Number(fd.get("chat"));
+  const mid = String(fd.get("m") ?? "") || null;
+  const text = String(fd.get("text") ?? "").trim().slice(0, 3500);
+  const back = `/admin/messages?${mid ? `m=${mid}` : `chat=${chat}`}`;
+  if (!Number.isFinite(chat) || !chat || !text) redirect(back);
+  const { sendAdminMessage } = await import("@/lib/admin-message");
+  const ok = await sendAdminMessage(chat, text, mid);
+  redirect(`${back}&${ok ? "sent=1" : `error=${encodeURIComponent("Не удалось отправить: возможно, человек остановил бота")}`}#end`);
 }

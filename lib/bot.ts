@@ -1567,7 +1567,9 @@ async function onText(msg: TgMessage) {
   // Админ ответил (Reply) на «Сообщение боту» — пересылаем ответ этому человеку
   const replyTo = msg.reply_to_message?.text?.match(/#u(-?\d+)/);
   if (replyTo && text && String(chatId) === telegramChatId()) {
-    const ok = await sendTo(Number(replyTo[1]), `💬 <b>Ответ от NomerOk</b>\n\n${esc(text)}`).catch(() => null);
+    const to = Number(replyTo[1]);
+    const { sendAdminMessage } = await import("./admin-message");
+    const ok = await sendAdminMessage(to, text, (await getMastersByChatId(to).catch(() => []))[0]?.id ?? null, "Ответ от NomerOk");
     return void (await sendTo(chatId, ok ? "✓ Ответ отправлен" : "⚠️ Не удалось отправить: возможно, человек остановил бота"));
   }
   // Админ ответил на уведомление, где нет Telegram человека (сообщение с сайта, заявка без Telegram) — переслать некуда
@@ -1651,7 +1653,7 @@ async function onText(msg: TgMessage) {
   const tag = msg.from?.username ? ` @${msg.from.username}` : "";
   const spec = masters[0] ? ` (специалист: ${masters[0].name})` : "";
   await import("./feedback").then((f) => f.saveInbox({ chat_id: chatId, name: who, username: msg.from?.username ?? null, master_id: masters[0]?.id ?? null, text })).catch(() => null);
-  await notifyAdmin(`💬 <b>Сообщение боту</b> от ${esc(who || "—")}${esc(tag)}${esc(spec)}:\n\n${esc(text)}\n\n<i>↩️ Чтобы ответить — смахните это сообщение влево (или «Ответить») и напишите текст: бот перешлёт его человеку. #u${chatId}</i>`);
+  await notifyAdmin(`💬 <b>Сообщение боту</b> от ${esc(who || "—")}${esc(tag)}${esc(spec)}:\n\n${esc(text)}\n\n<i>↩️ Чтобы ответить — смахните это сообщение влево (или «Ответить») и напишите текст: бот перешлёт его человеку. Вся переписка: ${siteUrl()}/admin/messages?chat=${chatId} #u${chatId}</i>`);
   await sendTo(chatId, b.forwarded);
 }
 

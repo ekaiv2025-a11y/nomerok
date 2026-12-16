@@ -8,7 +8,7 @@ import { botLink } from "@/lib/telegram";
 import { profileSteps } from "@/lib/profile";
 import { signedUrls } from "@/lib/documents";
 import { AdminDocs } from "@/components/AdminDocs";
-import { adminLoginLink, askMasterFixPhone, deleteMaster, mergeMastersAction, messageMaster, setMasterStatus, verifyPhoneManually } from "../../actions";
+import { adminLoginLink, askMasterFixPhone, deleteMaster, mergeMastersAction, setMasterStatus, verifyPhoneManually } from "../../actions";
 import { formatPhone, telegramLink } from "@/lib/phone";
 import { isFakePhone } from "@/lib/validation";
 import { AdminQuickMessage } from "@/components/AdminQuickMessage";
@@ -47,6 +47,9 @@ export default async function EditMasterPage({ params, searchParams }: { params:
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{m.name}</h1>
         <span className="rounded-full bg-white px-3 py-1 text-[14px]">{LABEL[m.status]}</span>
+        <Link href={`/admin/messages?m=${m.id}`} className="btn-primary h-9 px-4 text-[13px]">
+          💬 Написать{m.tg_chat_id ? "" : " (без бота)"}
+        </Link>
       </div>
       <p className="mt-1 text-[13px] text-muted">
         Согласие на публикацию: {m.consent_at ? new Date(m.consent_at).toLocaleDateString("ru-RU") : "не отмечено"}
@@ -124,18 +127,12 @@ export default async function EditMasterPage({ params, searchParams }: { params:
           </form>
         )}
         {m.tg_chat_id ? (
-          <form action={messageMaster} className="mt-2 space-y-2">
-            <input type="hidden" name="id" value={m.id} />
-            <textarea
-              name="text"
-              required
-              rows={4}
-              className="field w-full py-2"
-              placeholder="Текст сообщения"
-            />
-            <button className="btn-primary h-9 px-4 text-[13px]">Отправить через бота</button>
-            <p className="text-[12px] text-muted">Придёт от бота NomerOk. Ответ специалиста придёт вам в Telegram как «Сообщение боту».</p>
-          </form>
+          <p className="mt-2">
+            <Link href={`/admin/messages?m=${m.id}`} className="btn-primary h-9 px-4 text-[13px]">
+              💬 Открыть переписку и написать
+            </Link>
+            <span className="ml-2 text-[12px] text-muted">Вся история сообщений с ним, ответ — прямо там</span>
+          </p>
         ) : (
           <>
             <p className="mt-1 text-muted">Бот у специалиста не подключён — отправьте ему ссылку, чтобы он закончил регистрацию:</p>

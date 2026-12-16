@@ -82,12 +82,15 @@ export default async function AdminFeedback({ searchParams }: { searchParams: Pr
                     <span>· {fmt(x.created_at)}</span>
                   </div>
                   <p className="mt-1 whitespace-pre-line">{x.text}</p>
+                  <Link href={m ? `/admin/messages?m=${m.id}` : `/admin/messages?chat=${x.chat_id}`} className="mt-1.5 inline-block text-[13px] font-semibold text-brand underline">
+                    💬 Ответить
+                  </Link>
                 </li>
               );
             })}
           </ul>
         )}
-        <p className="mt-2 text-[12px] text-muted">Ответить человеку можно в Telegram: смахните его сообщение от бота влево и напишите ответ.</p>
+        <p className="mt-2 text-[12px] text-muted">Ответить можно здесь («💬 Ответить») или в Telegram: смахните сообщение от бота влево и напишите ответ.</p>
       </section>
     </div>
   );
