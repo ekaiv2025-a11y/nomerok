@@ -194,6 +194,8 @@ export default async function MasterPage({ params, searchParams }: Props) {
         },
       ];
 
+  // короткое «образование» (одна строка) — в карточку вверху, длинное — отдельным разделом
+  const shortCreds = !!m.credentials?.trim() && m.credentials.trim().length <= 160 && !m.credentials.trim().includes("\n");
   return (
     <div className="mx-auto max-w-5xl px-4 pb-24 pt-5 sm:px-6 sm:pt-8 lg:pb-8">
       {ld.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />}
@@ -300,6 +302,27 @@ export default async function MasterPage({ params, searchParams }: Props) {
 
         <div className="order-1">
           {!m.demo && !m.imported && <RefBanner lang={lang} slug={m.slug} />}
+          {(() => {
+            // Главное о работе — одной карточкой вверху, а не отдельными разделами внизу страницы
+            const label = (x: string) => x.replace(/:\s*$/, "");
+            const facts: { k: string; label: string; value: string }[] = [
+              { k: "where", label: t.where, value: t.modes[m.work_mode] },
+              ...((m.work_mode === "at_client" || m.work_mode === "both") && m.service_area ? [{ k: "area", label: label(t.serviceArea), value: m.service_area }] : []),
+              ...(m.work_hours ? [{ k: "hours", label: label(t.workHours), value: m.work_hours }] : []),
+              ...(m.languages.length ? [{ k: "lang", label: t.languages, value: m.languages.map((l) => languageLabel(l, lang)).join(", ") }] : []),
+              ...(shortCreds ? [{ k: "edu", label: t.credentials, value: m.credentials.trim() }] : []),
+            ];
+            return (
+              <dl className="mb-8 grid gap-x-6 gap-y-3 rounded-2xl bg-cream px-4 py-3.5 sm:grid-cols-2">
+                {facts.map((x) => (
+                  <div key={x.k} className="min-w-0">
+                    <dt className="text-[12.5px] text-muted">{x.label}</dt>
+                    <dd className="mt-0.5 text-[15px] leading-snug">{x.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            );
+          })()}
           {events.length > 0 && (
             <section className="mb-8">
               <h2 className="text-[18px] font-bold">🎟 {EV_T[lang]}</h2>
@@ -367,24 +390,13 @@ export default async function MasterPage({ params, searchParams }: Props) {
 
           <SocialLinks links={m.links} lang={lang} tgMasterId={m.has_tg && !m.demo ? m.id : null} />
 
-          <section className="mt-8">
-            <h2 className="text-[18px] font-bold">{t.where}</h2>
-            <p className="mt-2 text-[15px]">{t.modes[m.work_mode]}</p>
-            {(m.work_mode === "at_client" || m.work_mode === "both") && m.service_area && (
-              <p className="mt-1 text-[15px] text-[#3a3935]">
-                <span className="text-muted">{t.serviceArea}</span> {m.service_area}
-              </p>
-            )}
-            {m.work_hours && (
-              <p className="mt-1 text-[15px] text-[#3a3935]">
-                <span className="text-muted">{t.workHours}</span> {m.work_hours}
-              </p>
-            )}
-            {(() => {
+          {(() => {
               // основной адрес + второй (если указан): у каждого — адрес и кнопки маршрута, на карте обе точки
               const places = allPlaces(m);
               if (!places.length) return null;
               return (
+          <section className="mt-8">
+            <h2 className="text-[18px] font-bold">{MAP_T[lang]}</h2>
                 <div className="mt-3">
                   <Map height={260} points={places.map((p) => ({ lat: p.lat, lng: p.lng, title: p.address || undefined }))} />
                   {places.map((p, i) => (
@@ -404,9 +416,9 @@ export default async function MasterPage({ params, searchParams }: Props) {
                     </div>
                   ))}
                 </div>
+          </section>
               );
             })()}
-          </section>
 
           {m.about && (
             <section className="mt-8">
@@ -415,7 +427,7 @@ export default async function MasterPage({ params, searchParams }: Props) {
             </section>
           )}
 
-          {m.credentials && (
+          {m.credentials && !shortCreds && (
             <section className="mt-8">
               <h2 className="text-[18px] font-bold">{t.credentials}</h2>
               <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-[#3a3935]">{m.credentials}</p>
@@ -466,19 +478,6 @@ export default async function MasterPage({ params, searchParams }: Props) {
             </section>
           )}
 
-          {m.languages.length > 0 && (
-            <section className="mt-8">
-              <h2 className="text-[18px] font-bold">{t.languages}</h2>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {m.languages.map((l) => (
-                  <span key={l} className="rounded-full bg-cream px-3 py-1 text-[13px]">
-                    {languageLabel(l, lang)}
-                  </span>
-                ))}
-              </div>
-            </section>
-          )}
-
           {myArticles.length > 0 && (
             <section className="mt-8">
               <h2 className="text-[18px] font-bold">✍️ {AUTHOR_T[lang].title}</h2>
@@ -503,16 +502,17 @@ export default async function MasterPage({ params, searchParams }: Props) {
                 {showOrig ? TR_SHOW[lang] : TR_ORIG[lang]}
               </Link>
             </p>
-          ) : (
-            <p className="mt-6 text-[12px] text-muted">{t.ownLanguageNote}</p>
-          )}
-          {!tr?.tr_from && (() => {
+          ) : (() => {
+            // «Описание — на языке специалиста» и «Перевести» — только если текст не на языке страницы
             const full = [m.services, m.about, m.credentials].filter(Boolean).join("\n\n");
             const tl = textLang(full);
             return tl && tl !== lang ? (
-              <a href={translateUrl(full, lang)} target="_blank" rel="noopener noreferrer" className="btn-ghost mt-2 h-10 px-4 text-[14px]">
-                {TRANSLATE_TEXT[lang]}
-              </a>
+              <>
+                <p className="mt-6 text-[12px] text-muted">{t.ownLanguageNote}</p>
+                <a href={translateUrl(full, lang)} target="_blank" rel="noopener noreferrer" className="btn-ghost mt-2 h-10 px-4 text-[14px]">
+                  {TRANSLATE_TEXT[lang]}
+                </a>
+              </>
             ) : null;
           })()}
 
@@ -721,6 +721,7 @@ const AUTHOR_T = {
   en: { title: "Shares expertise", sub: (n: number) => (n === 1 ? "Article in the NomerOk journal" : "Articles in the NomerOk journal") },
   ka: { title: "გამოცდილებას უზიარებს", sub: () => "სტატიები NomerOk-ის ჟურნალში" },
 } as const;
+const MAP_T = { ru: "Адрес на карте", en: "On the map", ka: "რუკაზე" } as const;
 const REVIEW_NOTE = { ru: "Отзыв подтверждается через Telegram — накрутить нельзя", en: "Reviews are confirmed via Telegram", ka: "შეფასება დასტურდება Telegram-ით" } as const;
 const MORE_REVIEWS = { ru: (n: number) => `Показать все отзывы (${n})`, en: (n: number) => `Show all reviews (${n})`, ka: (n: number) => `ყველა შეფასება (${n})` } as const;
 // мягкие цвета для кружков с первой буквой имени в отзывах

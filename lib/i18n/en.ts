@@ -448,7 +448,7 @@ const en: Dict = {
   reviews: {
     count: (n) => `${n} ${n === 1 ? "review" : "reviews"}`,
     title: "Reviews",
-    none: "No reviews yet. We only publish reviews from real clients — every author confirms themselves via Telegram.",
+    none: "No reviews yet. Worked with this specialist? Tell others how it went.",
     leave: "Leave a review",
     leaveHint: "Worked with this specialist? Reviews are confirmed via Telegram, so every review on the site is genuine.",
     reply: "Specialist's reply",
