@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "crypto";
+import { SITE_URL } from "./site";
 
 export function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -199,4 +200,14 @@ export function telegramBotId(): string | null {
   if (!ONE_TAP) return null;
   const id = (telegramToken() ?? "").split(":")[0];
   return /^\d{5,}$/.test(id) ? id : null;
+}
+
+/**
+ * Подпись под уведомлением админу о человеке с Telegram: смахнуть сообщение влево — ответить ему через бота (#u…),
+ * плюс ссылка на переписку в админке. Отрицательные id — служебные (вход по почте), им бот написать не может.
+ */
+export function replyHint(chatId: number | string | null | undefined, masterId?: string | null): string {
+  const id = Number(chatId);
+  if (!Number.isFinite(id) || id <= 0) return "";
+  return `\n<i>↩️ Ответить — смахните это сообщение влево и напишите текст, бот перешлёт. Переписка: ${SITE_URL}/admin/messages?${masterId ? `m=${masterId}` : `chat=${id}`} #u${id}</i>`;
 }

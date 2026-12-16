@@ -8,7 +8,7 @@ import { addMember } from "@/lib/org-db";
 import { getPlace } from "@/lib/places-db";
 import { setSpecCookies } from "@/lib/spec-auth";
 import { botDict } from "@/lib/i18n/bot";
-import { botLink, downloadTelegramFile, notifyAdmin, escapeHtml, sendTo, telegramToken } from "@/lib/telegram";
+import { botLink, downloadTelegramFile, notifyAdmin, escapeHtml, sendTo, telegramToken, replyHint } from "@/lib/telegram";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/request-info";
 import { categoryLabel } from "@/lib/categories";
@@ -193,6 +193,7 @@ export async function POST(req: Request) {
         acc ? `📧 Без Telegram: вход и заявки через почту ${escapeHtml(acc.email ?? "")} (${acc.google_sub ? "Google" : acc.facebook_id ? "Facebook" : "код на почту"}). Номер телефона НЕ подтверждён.` : "",
         pre ? (!tgPhone ? "✅ Telegram подключён (вход в одно касание, номер не подтверждён)" : normalizePhone(m.phone) === tgPhone ? "✅ Номер подтверждён через Telegram" : `✅ Telegram подключён (в Telegram другой номер: ${escapeHtml(formatPhone(tgPhone ?? ""))})`) : "",
         `\nПроверить и опубликовать: ${SITE_URL}/admin/masters/${m.id}`,
+        replyHint(pre?.chatId, m.id),
       ]
         .filter(Boolean)
         .join("\n"),

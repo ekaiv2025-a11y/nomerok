@@ -43,7 +43,7 @@ import { formatPhone, normalizePhone, normalizeTelegram, telegramLink } from "./
 import { profileSteps } from "./profile";
 import { getDict } from "./i18n";
 import { SITE_NAME, SITE_URL } from "./site";
-import { downloadTelegramFile, escapeHtml, notifyAdmin, sendTo, telegramChatId, tg, webhookSecret } from "./telegram";
+import { downloadTelegramFile, escapeHtml, notifyAdmin, sendTo, telegramChatId, tg, webhookSecret, replyHint } from "./telegram";
 import { makeJoinToken } from "./join-token";
 import { INVITE_TEXT, INVITE_UI, inviteLink, inviteShareUrl } from "./invite";
 import { mediaGroup } from "./request-media";
@@ -820,7 +820,7 @@ async function onPhoneChoice(cb: TgCallback, data: string) {
     const phone = normalizePhone("+" + data.slice(6));
     if (!phone) return;
     await adminUpdateMaster(m.id, { ...base, phone, phone_verified_at: now });
-    await notifyAdmin(`✅ <b>${esc(m.name)}</b> подтвердил(а) Telegram и заменил(а) номер в анкете на ${esc(formatPhone(phone))}\n${siteUrl()}/admin/masters/${m.id}`, { silent: true });
+    await notifyAdmin(`✅ <b>${esc(m.name)}</b> подтвердил(а) Telegram и заменил(а) номер в анкете на ${esc(formatPhone(phone))}\n${siteUrl()}/admin/masters/${m.id}${replyHint(m.tg_chat_id, m.id)}`, { silent: true });
     return sendTo(chatId, `${b.verified}\n${next}`);
   }
   try {
@@ -829,7 +829,7 @@ async function onPhoneChoice(cb: TgCallback, data: string) {
     // таблица ещё без новой колонки — не оставляем человека без заявок
     await adminUpdateMaster(m.id, { ...base, phone_verified_at: now });
   }
-  await notifyAdmin(`ℹ️ <b>${esc(m.name)}</b> подключил(а) Telegram (номер в Telegram другой), в анкете оставил(а) ${esc(formatPhone(m.phone))}. Заявки получает, отметки «Номер подтверждён» нет.\n${siteUrl()}/admin/masters/${m.id}`, { silent: true });
+  await notifyAdmin(`ℹ️ <b>${esc(m.name)}</b> подключил(а) Telegram (номер в Telegram другой), в анкете оставил(а) ${esc(formatPhone(m.phone))}. Заявки получает, отметки «Номер подтверждён» нет.\n${siteUrl()}/admin/masters/${m.id}${replyHint(m.tg_chat_id, m.id)}`, { silent: true });
   return sendTo(chatId, `${b.keptForm(formatPhone(m.phone))}\n${next}`);
 }
 

@@ -8,7 +8,7 @@ import { adminGetMaster, adminUpdateMaster } from "@/lib/db";
 import { normalizePhone } from "@/lib/phone";
 import { cabinetSchema, firstErrors, isFakePhone, langFromBody } from "@/lib/validation";
 import { currentSpecialistId } from "@/lib/spec-auth";
-import { notifyAdmin, escapeHtml } from "@/lib/telegram";
+import { notifyAdmin, escapeHtml, replyHint } from "@/lib/telegram";
 import { getDict } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/site";
 import { CATEGORY_IDS } from "@/lib/categories";
@@ -99,7 +99,7 @@ export async function POST(req: Request) {
   });
   // Правки сразу видны на сайте, подтверждать не нужно. Сообщаем тихо и только если поменялся текст анкеты.
   const textChanged = (["name", "services", "about", "credentials"] as const).some((k) => (m[k] ?? "") !== (d[k] ?? ""));
-  if (phonePatch.phone) await notifyAdmin(`📱 <b>${escapeHtml(d.name)}</b> сменил(а) номер: ${escapeHtml(m.phone)} → ${escapeHtml(String(phonePatch.phone))}\n${SITE_URL}/admin/masters/${id}`, { silent: true });
-  if (textChanged) await notifyAdmin(`✏️ <b>${escapeHtml(d.name)}</b> изменил(а) текст профиля\n${SITE_URL}/admin/masters/${id}`, { silent: true });
+  if (phonePatch.phone) await notifyAdmin(`📱 <b>${escapeHtml(d.name)}</b> сменил(а) номер: ${escapeHtml(m.phone)} → ${escapeHtml(String(phonePatch.phone))}\n${SITE_URL}/admin/masters/${id}${replyHint(m.tg_chat_id, id)}`, { silent: true });
+  if (textChanged) await notifyAdmin(`✏️ <b>${escapeHtml(d.name)}</b> изменил(а) текст профиля\n${SITE_URL}/admin/masters/${id}${replyHint(m.tg_chat_id, id)}`, { silent: true });
   return NextResponse.json({ ok: true });
 }

@@ -3,7 +3,7 @@ import type { Post } from "./posts-db";
 import { lineDiff } from "./text-diff";
 import { RUBRICS, type Rubric } from "./articles";
 import type { Master } from "./types";
-import { escapeHtml, notifyAdmin, sendTo, telegramChatId } from "./telegram";
+import { escapeHtml, notifyAdmin, replyHint, sendTo, telegramChatId } from "./telegram";
 import { SITE_URL } from "./site";
 
 /* Статьи специалистов: уведомление админу с кнопками и ответ автору после проверки. */
@@ -16,6 +16,7 @@ export async function askAdminToReview(p: Post, m: Master, again: boolean) {
     `Автор: <a href="${SITE_URL}/ru/master/${m.slug}">${escapeHtml(m.name)}</a> · ${words} слов`,
     p.lead ? `\n${escapeHtml(p.lead.slice(0, 400))}` : "",
     `\nПрочитать и поправить: ${SITE_URL}/admin/posts/${p.id}`,
+    replyHint(m.tg_chat_id, m.id),
   ]
     .filter(Boolean)
     .join("\n");
@@ -64,6 +65,7 @@ export async function askAdminToReviewEdit(p: Post, m: Master) {
     "",
     ...revisionSummary(p),
     `\nВсе изменения: ${SITE_URL}/admin/posts/${p.id}`,
+    replyHint(m.tg_chat_id, m.id),
   ].join("\n");
   const chat = telegramChatId();
   const sent = chat
