@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { curOf, money, type Currency } from "@/lib/money";
 import { REF_TEXT } from "@/lib/referral-text";
 import { CardPhotos } from "./CardPhotos";
 import { FavButton } from "./FavButton";
@@ -19,19 +20,20 @@ import type { PublicMaster } from "@/lib/types";
 
 /** Подписи прайса на карточке и в анкете. */
 export const PL = {
-  ru: { from: (n: number) => `от ${n} ₾`, deal: "по договорённости", more: (n: number) => `+ ещё ${n} ${n % 10 === 1 && n % 100 !== 11 ? "услуга" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "услуги" : "услуг"}`, title: "Цены на услуги" },
-  en: { from: (n: number) => `from ${n} ₾`, deal: "negotiable", more: (n: number) => `+ ${n} more`, title: "Prices" },
-  ka: { from: (n: number) => `${n} ₾-დან`, deal: "შეთანხმებით", more: (n: number) => `+ კიდევ ${n}`, title: "ფასები" },
+  ru: { from: (n: number, c: Currency = "GEL") => `от ${money(n, c)}`, deal: "по договорённости", more: (n: number) => `+ ещё ${n} ${n % 10 === 1 && n % 100 !== 11 ? "услуга" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "услуги" : "услуг"}`, title: "Цены на услуги" },
+  en: { from: (n: number, c: Currency = "GEL") => `from ${money(n, c)}`, deal: "negotiable", more: (n: number) => `+ ${n} more`, title: "Prices" },
+  ka: { from: (n: number, c: Currency = "GEL") => `${money(n, c)}-დან`, deal: "შეთანხმებით", more: (n: number) => `+ კიდევ ${n}`, title: "ფასები" },
 } as const;
 
-export function priceText(m: Pick<PublicMaster, "price_from" | "price_unit"> & { price_list?: PublicMaster["price_list"] }, lang: Locale) {
+export function priceText(m: Pick<PublicMaster, "price_from" | "price_unit"> & { price_list?: PublicMaster["price_list"]; price_currency?: string }, lang: Locale) {
   const t = getDict(lang).card;
+  const cur = curOf(m);
   if (m.price_from == null) {
     // общей цены нет, но есть прайс — показываем самую низкую цену «от»
     const min = Math.min(...(m.price_list ?? []).map((x) => x.from ?? Infinity));
-    return Number.isFinite(min) ? PL[lang].from(min) : t.byAgreement;
+    return Number.isFinite(min) ? PL[lang].from(min, cur) : t.byAgreement;
   }
-  return t.from(m.price_from, unitLabel(m.price_unit, lang));
+  return t.from(money(m.price_from, cur), unitLabel(m.price_unit, lang));
 }
 
 export function MasterCard({ m, lang }: { m: PublicMaster; lang: Locale }) {
@@ -122,7 +124,7 @@ export function MasterCard({ m, lang }: { m: PublicMaster; lang: Locale }) {
               <li key={i} className="flex items-baseline gap-1.5">
                 <span className="min-w-0 truncate text-[#3a3935]">{x.name}</span>
                 <span className="grow border-b border-dotted border-line" aria-hidden />
-                <span className="shrink-0 font-semibold">{x.from == null ? PL[lang].deal : PL[lang].from(x.from)}</span>
+                <span className="shrink-0 font-semibold">{x.from == null ? PL[lang].deal : PL[lang].from(x.from, curOf(m))}</span>
               </li>
             ))}
             {prices.length > 3 && <li className="text-[12px] text-brand">{PL[lang].more(prices.length - 3)}</li>}

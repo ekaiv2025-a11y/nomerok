@@ -51,7 +51,15 @@ export function MasterEditForm({ m }: { m?: Master }) {
       <L label="Образование и документы" hint="Диплом, лицензия, место работы. Обязательно проверьте у врачей"><textarea name="credentials" rows={3} defaultValue={m?.credentials} className="field" /></L>
       <div className="grid grid-cols-3 gap-4">
         <L label="Опыт, лет"><input name="experience_years" type="number" min={0} defaultValue={m?.experience_years ?? ""} className="field" /></L>
-        <L label="Цена от, ₾"><input name="price_from" type="number" min={0} defaultValue={m?.price_from ?? ""} className="field" /></L>
+        <L label="Цена от">
+          <div className="flex gap-1.5">
+            <input name="price_from" type="number" min={0} defaultValue={m?.price_from ?? ""} className="field min-w-0 grow" />
+            <select name="price_currency" defaultValue={m?.price_currency === "USD" ? "USD" : "GEL"} className="field w-[60px] shrink-0 px-2">
+              <option value="GEL">₾</option>
+              <option value="USD">$</option>
+            </select>
+          </div>
+        </L>
         <L label="За что">
           <select name="price_unit" defaultValue={m?.price_unit ?? "час"} className="field">
             {PRICE_UNITS.map((u) => <option key={u} value={u}>за {u === "услуга" ? "услугу" : u}</option>)}

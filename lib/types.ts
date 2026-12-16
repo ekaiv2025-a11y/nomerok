@@ -39,6 +39,8 @@ export type Master = {
   languages: string[];
   price_from: number | null;
   price_unit: string;
+  /** валюта цены: GEL (по умолчанию) или USD */
+  price_currency?: string;
   phone: string;
   telegram: string | null;
   whatsapp: boolean;
@@ -127,6 +129,7 @@ export type PublicMaster = Pick<
   | "languages"
   | "price_from"
   | "price_unit"
+  | "price_currency"
   | "price_list"
   | "photo_url"
   | "created_at"

@@ -1,4 +1,5 @@
 import "server-only";
+import { curOf, money } from "./money";
 import type { ReactElement } from "react";
 import QRCode from "qrcode";
 import type { PublicMaster } from "./types";
@@ -71,7 +72,7 @@ export function cardData(m: PublicMaster, lang: Locale, site: string): CardData 
     picked.push(s);
     lines += n;
   }
-  const price = m.price_from ? `${t.from} ${m.price_from} ₾${m.price_unit ? " / " + unitLabel(m.price_unit, lang) : ""}`.trim() : null;
+  const price = m.price_from ? `${t.from} ${money(m.price_from, curOf(m))}${m.price_unit ? " / " + unitLabel(m.price_unit, lang) : ""}`.trim() : null;
   return {
     name: clip(m.name, 40),
     category: categoryLabel(m.category, lang),

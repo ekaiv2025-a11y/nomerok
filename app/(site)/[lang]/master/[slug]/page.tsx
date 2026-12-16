@@ -1,4 +1,5 @@
 import { allPlaces } from "@/lib/extra-places";
+import { curOf, money } from "@/lib/money";
 import { indexableProfile } from "@/lib/seo-quality";
 import { registryPhones } from "@/lib/registry-import";
 import { listingsOf } from "@/lib/realty-db";
@@ -172,7 +173,7 @@ export default async function MasterPage({ params, searchParams }: Props) {
           ...(m.place_address ? { address: { "@type": "PostalAddress", streetAddress: m.place_address, addressLocality: cityLabel(m.city, lang), addressCountry: "GE" } } : {}),
           ...(m.place_lat != null && m.place_lng != null ? { geo: { "@type": "GeoCoordinates", latitude: m.place_lat, longitude: m.place_lng } } : {}),
           ...(m.languages.length ? { knowsLanguage: m.languages } : {}),
-          ...(m.price_from != null ? { priceRange: `от ${m.price_from} ₾`, currenciesAccepted: "GEL" } : {}),
+          ...(m.price_from != null ? { priceRange: `от ${money(m.price_from, curOf(m))}`, currenciesAccepted: curOf(m) } : {}),
           ...(services.length
             ? { hasOfferCatalog: { "@type": "OfferCatalog", name: cat, itemListElement: services.slice(0, 12).map((x) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: x.replace(/^[-•·*]\s*/, "").slice(0, 120) } })) } }
             : {}),
@@ -350,7 +351,7 @@ export default async function MasterPage({ params, searchParams }: Props) {
                 {m.price_list!.map((x, i) => (
                   <li key={i} className="flex items-baseline justify-between gap-4 px-4 py-2.5 text-[15px]">
                     <span>{x.name}</span>
-                    <span className="shrink-0 font-semibold">{x.from == null ? PL[lang].deal : PL[lang].from(x.from)}</span>
+                    <span className="shrink-0 font-semibold">{x.from == null ? PL[lang].deal : PL[lang].from(x.from, curOf(m))}</span>
                   </li>
                 ))}
               </ul>

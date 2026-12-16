@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CATEGORY_IDS, LANGUAGES, PRICE_UNITS } from "./categories";
+import { CURRENCIES } from "./money";
 import { normalizePhone, normalizeTelegram } from "./phone";
 import { getDict, isLocale, type Locale } from "./i18n";
 
@@ -70,6 +71,7 @@ export function masterApplicationSchema(lang: Locale) {
     languages: z.array(z.enum(LANGUAGES)).default([]),
     price_from: z.coerce.number().int().min(0).max(100000).nullable().optional(),
     price_unit: z.enum(PRICE_UNITS).default("час"),
+    price_currency: z.enum(CURRENCIES).catch("GEL").default("GEL"),
     phone: phone(lang),
     telegram: z
       .string()

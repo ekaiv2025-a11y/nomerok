@@ -1,5 +1,6 @@
 "use client";
 
+import { curOf, toGel } from "@/lib/money";
 import { useEffect, useMemo, useState, useRef } from "react";
 import Link from "next/link";
 import { List, Map as MapIcon, Search, X } from "lucide-react";
@@ -200,7 +201,9 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
     const other: Record<string, number> = {};
     if (city !== "all" && (query || cat !== "all")) for (const m of all) if ((m.city ?? "batumi") !== city && match(m)) other[m.city ?? "batumi"] = (other[m.city ?? "batumi"] ?? 0) + 1;
     if (sort === "reviews") return { list: [...list].sort((a, b) => (b.reviews ?? 0) - (a.reviews ?? 0) || (b.rating ?? 0) - (a.rating ?? 0)), other };
-    if (sort === "cheap") return { list: [...list].sort((a, b) => (a.price_from ?? 1e9) - (b.price_from ?? 1e9)), other };
+    // разные валюты сравниваем по примерному курсу — только для порядка, числа не показываем
+    const gel = (m: PublicMaster) => (m.price_from == null ? 1e9 : toGel(m.price_from, curOf(m)));
+    if (sort === "cheap") return { list: [...list].sort((a, b) => gel(a) - gel(b)), other };
     return { list, other };
   }, [masters, all, city, cat, sub, q, intents, fMode, fLang, fPrice, fBonus, fFree, f247, sort]);
   const elsewhereList = CITIES.filter((c) => elsewhere[c.id]).sort((a, b) => elsewhere[b.id] - elsewhere[a.id]);

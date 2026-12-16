@@ -268,6 +268,7 @@ function toPublic(m: Master | PublicRow): PublicMaster {
     languages: m.languages,
     price_from: m.price_from,
     price_unit: m.price_unit,
+    price_currency: (m as { price_currency?: string }).price_currency === "USD" ? "USD" : "GEL",
     price_list: Array.isArray((m as { price_list?: unknown }).price_list) ? (m as { price_list: PublicMaster["price_list"] }).price_list : [],
     photo_url: m.photo_url,
     created_at: m.created_at,
@@ -326,7 +327,8 @@ const COLUMNS_0040 = COLUMNS_0017 + ",subcats";
 const COLUMNS_0048 = COLUMNS_0040 + ",source_url,imported_at";
 const COLUMNS_0050 = COLUMNS_0048 + ",price_list";
 const COLUMNS_0063 = COLUMNS_0050 + ",extra_places";
-const COLUMN_SETS = [COLUMNS_0063, COLUMNS_0050, COLUMNS_0048, COLUMNS_0040, COLUMNS_0017, PUBLIC_COLUMNS, COLUMNS_0009, COLUMNS_0007, COLUMNS_0006, COLUMNS_0005, COLUMNS_0004, BASE_COLUMNS];
+const COLUMNS_0073 = COLUMNS_0063 + ",price_currency";
+const COLUMN_SETS = [COLUMNS_0073, COLUMNS_0063, COLUMNS_0050, COLUMNS_0048, COLUMNS_0040, COLUMNS_0017, PUBLIC_COLUMNS, COLUMNS_0009, COLUMNS_0007, COLUMNS_0006, COLUMNS_0005, COLUMNS_0004, BASE_COLUMNS];
 
 /** Если миграция 0004 ещё не выполнена — читаем без новых колонок, чтобы сайт не падал. */
 function isMissingColumn(err: { message: string } | null): boolean {

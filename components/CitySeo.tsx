@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { curOf } from "@/lib/money";
 import { href, type Locale } from "@/lib/i18n";
 import { CITIES, cityIn, cityLabel } from "@/lib/cities";
 import { categoryPlural } from "@/lib/categories";
@@ -80,7 +81,7 @@ export function CitySeo({ lang, city, masters, cats }: { lang: Locale; city: str
     .flatMap((cat) =>
       (SUBCATS[cat] ?? []).map((sub) => {
         const ms = local.filter((m) => subcatsOf(m, cat).includes(sub.id));
-        const prices = ms.flatMap((m) => (m.price_list ?? []).filter((x) => x.from != null && x.from > 0 && sub.re.test(x.name)).map((x) => x.from!));
+        const prices = ms.filter((m) => curOf(m) === "GEL").flatMap((m) => (m.price_list ?? []).filter((x) => x.from != null && x.from > 0 && sub.re.test(x.name)).map((x) => x.from!));
         return { cat, sub, n: ms.length, min: prices.length ? Math.min(...prices) : null };
       }),
     )

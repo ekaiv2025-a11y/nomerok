@@ -1,4 +1,5 @@
 import "server-only";
+import { curOf, money } from "./money";
 import { journalArticles } from "./journal";
 import { adminListMasters, supabase } from "./db";
 import { escapeHtml, tg } from "./telegram";
@@ -63,7 +64,7 @@ async function newMastersPost(week: string): Promise<boolean> {
   const list = (await adminListMasters()).filter((m) => (ids.has(m.id) || m.created_at >= since) && m.status === "published" && !m.archived_at && !m.slug.startsWith("demo-") && !m.imported_at);
   if (!list.length) return false;
   const lines = list.slice(0, 15).map((m) => {
-    const price = m.price_from ? ` · от ${m.price_from} ₾` : "";
+    const price = m.price_from ? ` · от ${money(m.price_from, curOf(m))}` : "";
     return `• <a href="${SITE_URL}/ru/master/${m.slug}">${esc(m.name)}</a> — ${esc(categoryLabel(m.category, "ru").toLowerCase())} ${cityIn(m.city ?? "batumi", "ru")}${price}`;
   });
   const more = list.length > 15 ? `\n…и ещё ${list.length - 15}` : "";

@@ -1,6 +1,8 @@
 "use client";
 
 import { PriceListEditor } from "./PriceListEditor";
+import { PriceFromField } from "./PriceFromField";
+import { curOf, type Currency } from "@/lib/money";
 
 /* eslint-disable @next/next/no-img-element */
 import { PhotoPositioner } from "./PhotoPositioner";
@@ -29,6 +31,7 @@ type Initial = {
   experience_years: number | null;
   price_from: number | null;
   price_unit: string;
+  price_currency?: string;
   languages: string[];
   telegram: string | null;
   whatsapp: boolean;
@@ -62,6 +65,7 @@ export function CabinetForm({ lang, phone, initial }: { lang: Locale; phone: str
   const opt = d.form.optional;
   const router = useRouter();
   const [photo, setPhoto] = useState(initial.photo_url);
+  const [cur, setCur] = useState<Currency>(curOf(initial));
   const [photoState, setPhotoState] = useState<"idle" | "loading">("idle");
   const [photoError, setPhotoError] = useState("");
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -126,6 +130,7 @@ export function CabinetForm({ lang, phone, initial }: { lang: Locale; phone: str
           experience_years: num("experience_years"),
           price_from: num("price_from"),
           price_unit: f.get("price_unit"),
+          price_currency: f.get("price_currency"),
           price_list: (() => {
             try {
               return JSON.parse(String(f.get("price_list") ?? "[]"));
@@ -228,7 +233,7 @@ export function CabinetForm({ lang, phone, initial }: { lang: Locale; phone: str
           <input name="experience_years" type="number" min={0} max={70} defaultValue={initial.experience_years ?? ""} className={fc(errors.experience_years)} />
         </Field>
         <Field label={j.priceFrom} optional={opt} error={errors.price_from}>
-          <input name="price_from" type="number" min={0} defaultValue={initial.price_from ?? ""} className={fc(errors.price_from)} />
+          <PriceFromField defaultValue={initial.price_from} cur={cur} onCur={setCur} className={fc(errors.price_from)} lang={lang} />
         </Field>
         <Field label={j.per}>
           <select name="price_unit" defaultValue={initial.price_unit} className="field">
@@ -240,7 +245,7 @@ export function CabinetForm({ lang, phone, initial }: { lang: Locale; phone: str
           </select>
         </Field>
       </div>
-      <PriceListEditor initial={initial.price_list} lang={lang} />
+      <PriceListEditor initial={initial.price_list} lang={lang} cur={cur} />
       <fieldset>
         <legend className="text-[14px] font-semibold">{j.languages}</legend>
         <div className="mt-2 flex flex-wrap gap-2">

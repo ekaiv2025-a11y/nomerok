@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { curOf } from "@/lib/money";
 import { articlesForCat } from "@/lib/articles";
 import { guideFor } from "@/lib/seo/guides";
 import Link from "next/link";
@@ -115,7 +116,7 @@ export default async function ServicePage({ params, searchParams }: Props) {
     : [];
   // Цена «от» — только по настоящим специалистам, примеры не считаем
   const priced = masters
-    .filter((m) => !m.demo && m.category === cat && m.price_from != null)
+    .filter((m) => !m.demo && m.category === cat && m.price_from != null && curOf(m) === "GEL")
     .sort((a, b) => a.price_from! - b.price_from!);
   const price = priced[0] ? priceText(priced[0], lang).toLowerCase() : null;
   const faq = [{ q: t.priceQ, a: t.priceA(price) }, ...t.faq];
@@ -182,7 +183,7 @@ export default async function ServicePage({ params, searchParams }: Props) {
       {(() => {
         // Короткая сводка по реальным анкетам: сколько специалистов, цены «от» в анкетах, отзывы
         const live = masters.filter((m) => !m.demo);
-        const prices = live.map((m) => m.price_from).filter((p): p is number => typeof p === "number" && p > 0).sort((a, b) => a - b);
+        const prices = live.filter((m) => curOf(m) === "GEL").map((m) => m.price_from).filter((p): p is number => typeof p === "number" && p > 0).sort((a, b) => a - b);
         const reviews = live.reduce((a, m) => a + (m.reviews ?? 0), 0);
         if (live.length < 2) return null;
         const F = {

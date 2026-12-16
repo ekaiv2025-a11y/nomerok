@@ -1,4 +1,5 @@
 import "server-only";
+import { curOf, money } from "./money";
 import { cityLabel } from "./cities";
 import { isFakePhone } from "./validation";
 import {
@@ -1721,7 +1722,7 @@ async function onInlineQuery(q: { id: string; from: TgUser; query: string }) {
     for (const m of hits) {
       const url = `${site}/${l}/master/${m.slug}`;
       const cityName = cityLabel(m.city ?? "batumi", l);
-      const price = m.price_from != null ? `${T.from} ${m.price_from} ₾` : "";
+      const price = m.price_from != null ? `${T.from} ${money(m.price_from, curOf(m))}` : "";
       const rating = m.rating != null && m.reviews > 0 ? `★ ${m.rating.toFixed(1)} · ${m.reviews} ${T.rev}` : "";
       const desc = [cityName, price, rating].filter(Boolean).join(" · ");
       results.push(
@@ -2032,7 +2033,7 @@ async function sendSavedCard(chatId: number, raw: string, lang: string) {
   const phone = c?.phone && !isFakePhone(c.phone) ? formatPhone(c.phone) : null;
   const tgUser = (c?.telegram ?? "").replace(/^@/, "");
   const site = siteUrl();
-  const price = m.price_from != null ? `💰 ${t.from} ${m.price_from} ₾${m.price_unit ? ` / ${esc(m.price_unit)}` : ""}` : "";
+  const price = m.price_from != null ? `💰 ${t.from} ${money(m.price_from, curOf(m))}${m.price_unit ? ` / ${esc(m.price_unit)}` : ""}` : "";
   const text = [
     `👤 <b>${esc(m.name)}</b> — ${esc(categoryLabel(m.category, l))}, ${esc(cityLabel(m.city ?? "batumi", l))}`,
     price,

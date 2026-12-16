@@ -311,6 +311,7 @@ function parseMasterForm(formData: FormData) {
       experience_years: n("experience_years"),
       price_from: n("price_from"),
       price_unit: (PRICE_UNITS as readonly string[]).includes(unit) ? unit : "час",
+      price_currency: s("price_currency") === "USD" ? "USD" : "GEL",
       languages: formData.getAll("languages").map(String).filter((l) => (LANGUAGES as readonly string[]).includes(l)),
       phone: phone ?? "",
       telegram,

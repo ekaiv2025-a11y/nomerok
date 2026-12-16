@@ -1,5 +1,6 @@
 "use client";
 
+import { PriceFromField } from "./PriceFromField";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Camera, CheckCircle2, Loader2 } from "lucide-react";
@@ -220,6 +221,7 @@ export function JoinForm({
       experience_years: num("experience_years"),
       price_from: num("price_from"),
       price_unit: f.get("price_unit"),
+      price_currency: f.get("price_currency"),
       languages: f.getAll("languages"),
       phone: f.get("phone"),
       telegram: f.get("telegram"),
@@ -328,7 +330,7 @@ export function JoinForm({
           <input name="experience_years" type="number" min={0} max={70} inputMode="numeric" className={fc(errors.experience_years)} />
         </Field>
         <Field label={t.priceFrom} optional={opt} error={errors.price_from}>
-          <input name="price_from" type="number" min={0} inputMode="numeric" className={fc(errors.price_from)} />
+          <PriceFromField cur="GEL" className={fc(errors.price_from)} lang={lang} />
         </Field>
         <Field label={t.per} error={errors.price_unit}>
           <select name="price_unit" defaultValue="час" className={fc(errors.price_unit)}>

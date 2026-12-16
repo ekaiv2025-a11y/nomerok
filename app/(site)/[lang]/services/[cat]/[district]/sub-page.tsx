@@ -1,4 +1,5 @@
 import { articlesForCat } from "@/lib/articles";
+import { curOf } from "@/lib/money";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -89,7 +90,7 @@ function priceStats(masters: PublicMaster[], cat: string, sub: string) {
   const s = subOf(cat, sub)!;
   const vals: number[] = [];
   for (const m of masters) {
-    if (m.demo) continue;
+    if (m.demo || curOf(m) !== "GEL") continue;
     for (const x of m.price_list ?? []) if (x.from != null && x.from > 0 && s.re.test(x.name)) vals.push(x.from);
   }
   if (!vals.length) return null;
