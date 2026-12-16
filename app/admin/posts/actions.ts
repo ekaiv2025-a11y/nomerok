@@ -88,3 +88,20 @@ export async function deletePostAction(fd: FormData) {
   revalidatePath("/ru/guide");
   redirect("/admin/posts?deleted=1");
 }
+
+/** Правка опубликованной статьи от автора: применить или отклонить. */
+export async function revisionAction(fd: FormData) {
+  await requireAdmin();
+  const p = await getPost(String(fd.get("id")));
+  if (!p) redirect("/admin/posts");
+  if (!p.revision) redirect(`/admin/posts/${p.id}`);
+  const { adminGetMaster } = await import("@/lib/db");
+  const { applyRevision, declineRevision } = await import("@/lib/post-moderation");
+  const m = p.author_master_id ? await adminGetMaster(p.author_master_id).catch(() => null) : null;
+  const apply = fd.get("apply") === "1";
+  if (apply) await applyRevision(p, m);
+  else await declineRevision(p, m, String(fd.get("reason") ?? "").trim().slice(0, 600) || undefined);
+  revalidatePath("/ru/guide");
+  revalidatePath(`/ru/guide/${p.slug}`);
+  redirect(`/admin/posts/${p.id}?ok=${apply ? "rev" : "revno"}`);
+}

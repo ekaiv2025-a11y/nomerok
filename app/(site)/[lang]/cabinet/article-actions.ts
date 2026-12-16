@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { currentSpecialistId } from "@/lib/spec-auth";
 import { adminGetMaster, uploadPhoto } from "@/lib/db";
 import { deletePost, getPost, postsByAuthor, savePost, slugify } from "@/lib/posts-db";
-import { askAdminToReview } from "@/lib/post-moderation";
+import { askAdminToReview, askAdminToReviewEdit } from "@/lib/post-moderation";
 import { AUTHOR_RUBRICS, RUBRICS } from "@/lib/articles";
 
 // Ссылки на сторонние сайты не принимаем: контакты автора и так будут в блоке под статьёй
@@ -24,7 +24,6 @@ export async function submitArticle(fd: FormData) {
   const editId = String(fd.get("id") ?? "") || null;
   const prev = editId ? await getPost(editId) : null;
   if (editId && (!prev || prev.author_master_id !== m.id)) redirect(back(lang, { err: "Статья не найдена" }));
-  if (prev?.status === "published") redirect(back(lang, { err: "Статья уже опубликована. Чтобы что-то поменять, напишите нам." }));
   const err = (e: string) => redirect(back(lang, { err: e, ...(editId ? { edit: editId } : { edit: "new" }) }));
 
   if (m.status !== "published") err("Статьи могут писать специалисты с опубликованной анкетой. Дождитесь проверки анкеты.");
@@ -40,12 +39,22 @@ export async function submitArticle(fd: FormData) {
     if (mine.filter((p) => p.status === "pending").length >= 2) err("У вас уже 2 статьи на проверке. Дождитесь ответа — обычно это 1–2 дня.");
   }
 
-  let cover = prev?.cover_url ?? null;
+  let cover = prev?.revision?.cover_url ?? prev?.cover_url ?? null;
   const file = fd.get("cover");
   if (file instanceof File && file.size > 0) {
     if (file.size > 3.8 * 1024 * 1024) err("Фото больше 4 МБ — уменьшите его");
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) err("Обложка — фото в формате JPG, PNG или WEBP");
     cover = await uploadPhoto("journal", file, file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg");
+  }
+
+  const rub = (AUTHOR_RUBRICS as readonly string[]).includes(rubric) && rubric in RUBRICS ? rubric : rubricForCategory(m.category);
+
+  // Опубликованная статья: правка ждёт проверки, на сайте пока прежний текст
+  if (prev?.status === "published") {
+    const saved = await savePost({ ...prev, revision: { title, lead, body, rubric: rub, cover_url: cover, at: new Date().toISOString() } });
+    await askAdminToReviewEdit(saved, m).catch((e) => console.error("[article edit notify]", e));
+    revalidatePath("/[lang]/cabinet", "page");
+    redirect(back(lang, { ok: "edit" }));
   }
 
   const saved = await savePost({
@@ -54,7 +63,7 @@ export async function submitArticle(fd: FormData) {
     title,
     lead,
     body,
-    rubric: (AUTHOR_RUBRICS as readonly string[]).includes(rubric) && rubric in RUBRICS ? rubric : rubricForCategory(m.category),
+    rubric: rub,
     emoji: "✍️",
     cover_url: cover,
     photos: prev?.photos ?? [],

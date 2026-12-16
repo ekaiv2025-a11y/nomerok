@@ -26,10 +26,14 @@ export type Post = {
   author_master_id?: string | null;
   /** почему отклонена — видит автор в кабинете */
   reject_reason?: string | null;
+  /** правка опубликованной статьи от автора: ждёт проверки, на сайте пока прежний текст */
+  revision?: PostRevision | null;
   published_at: string | null;
   created_at: string;
   updated_at: string;
 };
+
+export type PostRevision = { title: string; lead: string; body: string; rubric: string; cover_url: string | null; at: string };
 
 const TR: Record<string, string> = { а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sch", ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya" };
 export function slugify(title: string): string {
@@ -177,6 +181,11 @@ export async function savePost(input: Omit<Post, "id" | "created_at" | "updated_
     // колонки «photos» ещё нет (миграция 0020 не выполнена) — сохраняем без галереи
     if (r.error && /photos/i.test(r.error.message)) {
       const { photos: _skip, ...rest } = row; // eslint-disable-line @typescript-eslint/no-unused-vars
+      r = await sb.from("posts").upsert(rest).select("*").single();
+    }
+    // колонки «revision» ещё нет (миграция 0072 не выполнена) — сохраняем без правки
+    if (r.error && /revision/i.test(r.error.message)) {
+      const { revision: _rev, ...rest } = row; // eslint-disable-line @typescript-eslint/no-unused-vars
       r = await sb.from("posts").upsert(rest).select("*").single();
     }
     if (r.error) throw new Error(/does not exist|schema cache/i.test(r.error.message) ? "Таблица журнала ещё не создана — откройте админку → Telegram-бот → проверка базы (миграция 0019)" : r.error.message);

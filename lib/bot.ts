@@ -994,6 +994,37 @@ async function onPostModerate(cb: TgCallback, act: string, id: string) {
   return answer("Статья опубликована, автору сообщили");
 }
 
+/** Админ: «✅ Применить правку» / «✖️ Отклонить» под правкой опубликованной статьи. */
+async function onRevisionModerate(cb: TgCallback, act: string, id: string) {
+  const answer = (text: string) => tg("answerCallbackQuery", { callback_query_id: cb.id, text, show_alert: true });
+  const chat = telegramChatId();
+  if (!chat || (String(cb.message?.chat.id) !== chat && String(cb.from.id) !== chat)) return answer("Это может сделать только администратор");
+  const { getPost } = await import("./posts-db");
+  const { applyRevision, declineRevision } = await import("./post-moderation");
+  const p = await getPost(id).catch(() => null);
+  const msgId = (cb.message as { message_id?: number } | undefined)?.message_id;
+  const done = async (label: string) => {
+    if (cb.message && msgId) await tg("editMessageReplyMarkup", { chat_id: cb.message.chat.id, message_id: msgId, reply_markup: { inline_keyboard: [[{ text: label, callback_data: "noop" }]] } }).catch(() => null);
+  };
+  if (!p) return answer("Статья не найдена — возможно, её удалили");
+  if (!p.revision) {
+    await done("Правки уже нет");
+    return answer("Эту правку уже применили или отклонили");
+  }
+  const m = p.author_master_id ? await adminGetMaster(p.author_master_id).catch(() => null) : null;
+  if (act === "pd") {
+    await declineRevision(p, m);
+    await done("✖️ Правка отклонена — автору сообщили");
+    return answer("Отклонено. Чтобы написать автору причину, откройте статью в админке");
+  }
+  const saved = await applyRevision(p, m);
+  const { revalidatePath } = await import("next/cache");
+  revalidatePath(`/ru/guide/${saved.slug}`);
+  revalidatePath("/ru/guide");
+  await done("✅ Правка на сайте");
+  return answer("Правка применена, автору сообщили");
+}
+
 /** Админ: «✅ Опубликовать» / «🗑 Отклонить» под комментарием к статье. */
 async function onCommentModerate(cb: TgCallback, act: string, id: string) {
   const answer = (text: string) => tg("answerCallbackQuery", { callback_query_id: cb.id, text, show_alert: true });
@@ -1740,6 +1771,7 @@ export async function handleUpdate(u: TgUpdate): Promise<void> {
     if (data.startsWith("dp:") || data.startsWith("dr:")) return void (await onDevModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
     if (data.startsWith("cp:") || data.startsWith("cr:")) return void (await onCommentModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
     if (data.startsWith("pp:") || data.startsWith("pr:")) return void (await onPostModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
+    if (data.startsWith("pa:") || data.startsWith("pd:")) return void (await onRevisionModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
     if (data.startsWith("cax:")) {
       const { alertTexts, unsubscribeAlert } = await import("./category-alerts");
       const cb = u.callback_query;

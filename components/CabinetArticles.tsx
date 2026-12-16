@@ -15,7 +15,10 @@ const STATUS: Record<Post["status"], { label: string; cls: string }> = {
 /** Кабинет → «Статьи»: специалист пишет статью для журнала, она выходит после проверки. */
 export async function CabinetArticles({ m, lang, edit, ok, err }: { m: Master; lang: string; edit?: string; ok?: string; err?: string }) {
   const mine = await postsByAuthor(m.id);
-  const editing = edit === "new" ? null : mine.find((p) => p.id === edit && p.status !== "published") ?? null;
+  const found = edit === "new" ? null : mine.find((p) => p.id === edit) ?? null;
+  // у опубликованной статьи правим последнюю присланную версию (если правка уже ждёт проверки)
+  const editing = found ? { ...found, ...(found.status === "published" && found.revision ? found.revision : {}) } : null;
+  const live = found?.status === "published";
   const showForm = edit === "new" || !!editing;
   const field = "mt-1 w-full rounded-xl border border-line bg-white px-3 py-2.5 text-[15px] outline-none focus:border-brand";
   return (
@@ -34,6 +37,9 @@ export async function CabinetArticles({ m, lang, edit, ok, err }: { m: Master; l
         </ul>
       </div>
 
+      {ok === "edit" && (
+        <p className="rounded-xl bg-brand-soft p-3 text-[14px] font-semibold text-brand-dark">✓ Правка отправлена на проверку. Пока на сайте прежний текст — когда обновим, напишем вам в Telegram.</p>
+      )}
       {ok === "sent" && <p className="rounded-xl bg-brand-soft p-3 text-[14px] font-semibold text-brand-dark">✓ Статья отправлена на проверку. Когда опубликуем — напишем вам в Telegram.</p>}
       {err && <p className="rounded-xl bg-[#fdecea] p-3 text-[14px] text-danger">⚠️ {err}</p>}
 
@@ -43,14 +49,22 @@ export async function CabinetArticles({ m, lang, edit, ok, err }: { m: Master; l
             <li key={p.id} className="rounded-2xl border border-line bg-white p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <b className="min-w-0 text-[15px]">{p.title}</b>
-                <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${STATUS[p.status].cls}`}>{STATUS[p.status].label}</span>
+                <span className="flex shrink-0 gap-1.5">
+                  {p.status === "published" && p.revision && <span className="rounded-full bg-[#fff4d6] px-2.5 py-0.5 text-[12px] font-semibold text-[#8a6100]">Правка на проверке</span>}
+                  <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${STATUS[p.status].cls}`}>{STATUS[p.status].label}</span>
+                </span>
               </div>
               {p.status === "rejected" && p.reject_reason && <p className="mt-2 rounded-xl bg-[#fdecea] p-3 text-[13.5px]">{p.reject_reason}</p>}
               <div className="mt-2 flex flex-wrap gap-3 text-[13.5px]">
                 {p.status === "published" ? (
-                  <a href={`/ru/guide/${p.slug}`} target="_blank" className="font-medium text-brand underline">
-                    Открыть в журнале ↗
-                  </a>
+                  <>
+                    <a href={`/ru/guide/${p.slug}`} target="_blank" className="font-medium text-brand underline">
+                      Открыть в журнале ↗
+                    </a>
+                    <Link href={`/${lang}/cabinet?tab=articles&edit=${p.id}`} className="font-medium text-brand underline">
+                      {p.revision ? "Изменить правку" : "Исправить"}
+                    </Link>
+                  </>
                 ) : (
                   <>
                     <Link href={`/${lang}/cabinet?tab=articles&edit=${p.id}`} className="font-medium text-brand underline">
@@ -77,6 +91,11 @@ export async function CabinetArticles({ m, lang, edit, ok, err }: { m: Master; l
         <form action={submitArticle} className="space-y-4 rounded-2xl border border-line bg-white p-5">
           <input type="hidden" name="lang" value={lang} />
           {editing && <input type="hidden" name="id" value={editing.id} />}
+          {live && (
+            <p className="rounded-xl bg-cream p-3 text-[13.5px] leading-relaxed">
+              Статья уже на сайте. Поправьте текст и отправьте — исправленная версия заменит прежнюю после проверки, обычно в течение дня. До этого на сайте остаётся старый вариант.
+            </p>
+          )}
           <label className="block">
             <span className="text-[14px] font-semibold">Заголовок</span>
             <input name="title" required maxLength={140} defaultValue={editing?.title} className={field} placeholder="Например: Сколько стоит замена смесителя в Батуми и от чего зависит цена" />
@@ -109,7 +128,7 @@ export async function CabinetArticles({ m, lang, edit, ok, err }: { m: Master; l
             <span className="mt-1 block text-[12.5px] text-muted">Своё фото работы, до 4 МБ. Без чужих фото из интернета.{editing?.cover_url ? " Сейчас обложка уже есть — новое фото её заменит." : ""}</span>
           </label>
           <div className="flex flex-wrap items-center gap-3">
-            <button className="btn-primary h-11 px-6">Отправить на проверку</button>
+            <button className="btn-primary h-11 px-6">{live ? "Отправить правку" : "Отправить на проверку"}</button>
             <Link href={`/${lang}/cabinet?tab=articles`} className="text-[14px] text-muted underline">
               Отмена
             </Link>

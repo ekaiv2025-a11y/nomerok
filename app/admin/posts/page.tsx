@@ -17,7 +17,7 @@ const ST: Record<string, { label: string; cls: string }> = {
 export default async function AdminPosts({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   if (!(await isAdmin())) redirect("/admin/login");
   const sp = await searchParams;
-  const posts = (await adminListPosts().catch(() => [])).sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
+  const posts = (await adminListPosts().catch(() => [])).sort((a, b) => Number(b.status === "pending" || !!b.revision) - Number(a.status === "pending" || !!a.revision));
   const views = await articleViews().catch(() => ({}) as Record<string, number>);
   const top = ARTICLES.map((a) => ({ slug: a.slug, title: a.h1, v: views[a.slug] ?? 0 })).sort((x, y) => y.v - x.v).slice(0, 10);
   return (
@@ -40,6 +40,7 @@ export default async function AdminPosts({ searchParams }: { searchParams: Promi
                 {RUBRICS[p.rubric as Rubric]?.label ?? p.rubric} · {new Date(p.published_at ?? p.created_at).toLocaleDateString("ru-RU")} · 👁 {views[p.slug] ?? 0}
               </span>
             </span>
+            {p.revision && <span className="shrink-0 rounded-full bg-[#fff4d6] px-2.5 py-0.5 text-[12px] font-semibold text-[#8a6100]">✏️ Правка</span>}
             <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${ST[p.status]?.cls ?? "bg-cream text-muted"}`}>
               {p.author_master_id ? "✍️ " : ""}
               {ST[p.status]?.label ?? p.status}
