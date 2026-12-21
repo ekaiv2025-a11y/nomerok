@@ -16,7 +16,16 @@ export function Stars({ value, size = 16, className = "" }: { value: number; siz
 }
 
 /** Короткая строка «★ 4.8 · 12 отзывов» для карточек и профиля. */
-export function RatingLine({ rating, count, label }: { rating: number; count: number; label: string }) {
+export function RatingLine({ rating, count, label, compact = false }: { rating: number; count: number; label: string; compact?: boolean }) {
+  // В узкой карточке: «★★★★★ 5.0 (6)» — подпись «6 отзывов» не помещалась и вылезала за край
+  if (compact)
+    return (
+      <span className="inline-flex flex-wrap items-center gap-x-1 text-[13px]" title={label}>
+        <Stars value={rating} size={13} />
+        <b>{rating.toFixed(1)}</b>
+        <span className="text-muted">({count})</span>
+      </span>
+    );
   return (
     <span className="inline-flex items-center gap-1.5 text-[14px]">
       <Stars value={rating} size={15} />

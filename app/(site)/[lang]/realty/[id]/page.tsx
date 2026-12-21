@@ -89,7 +89,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
         {t.back}
       </Link>
       {l.status === "archived" && <p className="mt-3 rounded-xl bg-[#fdf6e6] p-3 text-[14px]">{t.archived}</p>}
-      <h1 className="mt-3 text-[24px] font-bold leading-tight sm:text-[30px]">{l.title || autoTitle(l, lang)}</h1>
+      <h1 className="mt-3 text-[24px] font-bold leading-tight [overflow-wrap:anywhere] sm:text-[30px]">{l.title || autoTitle(l, lang)}</h1>
       <p className="mt-2 text-[26px] font-bold text-brand-dark">{priceLabel(l, lang)}</p>
 
       {l.photos.length > 0 && (

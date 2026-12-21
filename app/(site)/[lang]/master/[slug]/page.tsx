@@ -207,7 +207,7 @@ export default async function MasterPage({ params, searchParams }: Props) {
       <div className="mt-4 flex items-start gap-4">
         <AvatarZoom name={m.name} photo={m.photo_url} size={88} />
         <div className="min-w-0">
-          <h1 className="text-[24px] font-bold leading-tight sm:text-[30px]">{m.name}</h1>
+          <h1 className="text-[24px] font-bold leading-tight [overflow-wrap:anywhere] sm:text-[30px]">{m.name}</h1>
           {m.name_orig && <p className="text-[13px] text-muted">{m.name_orig}</p>}
           {m.verified && <VerifiedBadge label={getDict(lang).card.verified} large />}
           {m.demo && <DemoBadge label={getDict(lang).card.demo} />}

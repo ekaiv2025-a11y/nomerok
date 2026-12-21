@@ -149,8 +149,31 @@ export default async function ArticlePage({ params }: Props) {
           }
           if ("table" in b)
             return (
-              <figure key={i} className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-                <table className="w-full min-w-[480px] border-collapse overflow-hidden rounded-2xl border border-line bg-white text-left text-[14.5px]">
+              <figure key={i} className="sm:overflow-x-auto">
+                {/* Телефон: каждая строка — карточка; третья колонка раньше пряталась за правым краем */}
+                <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white text-[14.5px] sm:hidden">
+                  {b.table.rows.map((r, j) => (
+                    <div key={j} className="px-3 py-2.5">
+                      {b.table.head.length === 2 ? (
+                        <p className="flex items-baseline justify-between gap-3">
+                          <span className="font-medium">{tipLink(r[0])}</span>
+                          <span className="shrink-0 text-right">{tipLink(r[1])}</span>
+                        </p>
+                      ) : (
+                        <>
+                          <p className="font-medium">{tipLink(r[0])}</p>
+                          {r.slice(1).map((c, k) => (
+                            <p key={k} className="mt-0.5 text-[13.5px]">
+                              <span className="text-muted">{b.table.head[k + 1]}: </span>
+                              {tipLink(c)}
+                            </p>
+                          ))}
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <table className="hidden w-full min-w-[480px] border-collapse sm:table overflow-hidden rounded-2xl border border-line bg-white text-left text-[14.5px]">
                   <thead className="bg-cream">
                     <tr>
                       {b.table.head.map((h, j) => (

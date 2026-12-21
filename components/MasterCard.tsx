@@ -81,15 +81,13 @@ export function MasterCard({ m, lang }: { m: PublicMaster; lang: Locale }) {
           labels={{ prev: t.prevPhoto, next: t.nextPhoto }}
         />
         {!m.demo && <FavButton slug={m.slug} lang={lang} />}
-        <div className="pointer-events-none absolute left-2 top-2 flex flex-wrap gap-1">
-          {m.demo && <span className="rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-medium text-[#8a6a1f] shadow-sm">{t.demo}</span>}
-          {m.away && <span className="rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-medium text-muted shadow-sm">⏸ {t.away}</span>}
-          {m.bonus && !m.away && <span className="rounded-full bg-[#fdf3dc] px-2 py-0.5 text-[11px] font-semibold text-[#8a6a1f] shadow-sm">🎁 {REF_TEXT[lang].badge}</span>}
-          {!m.away && is247(m.work_hours) && <span className="rounded-full bg-ink/85 px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm">🌙 {H247_TEXT[lang].badge}</span>}
-          {!m.away && freeDay(m.slots) && (
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold shadow-sm ${freeDay(m.slots) === "today" ? "bg-brand text-white" : "bg-white/95 text-brand-dark"}`}>🟢 {FREE_TEXT[lang][freeDay(m.slots)!]}</span>
-          )}
-        </div>
+        {/* На фото — только «демо» и «в отпуске», внизу слева: метки сверху закрывали лица */}
+        {(m.demo || m.away) && (
+          <div className="pointer-events-none absolute bottom-2 left-2 flex flex-wrap gap-1">
+            {m.demo && <span className="rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-medium text-[#8a6a1f] shadow-sm">{t.demo}</span>}
+            {m.away && <span className="rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-medium text-muted shadow-sm">⏸ {t.away}</span>}
+          </div>
+        )}
       </div>
       <Link href={link} className="flex flex-1 flex-col p-3 sm:p-4">
         <h3 className="line-clamp-2 text-[15px] font-semibold leading-tight group-hover:text-brand sm:text-[16px]">
@@ -108,10 +106,17 @@ export function MasterCard({ m, lang }: { m: PublicMaster; lang: Locale }) {
         </div>
         {m.rating != null && m.reviews > 0 && (
           <div className="mt-1">
-            <RatingLine rating={m.rating} count={m.reviews} label={getDict(lang).reviews.count(m.reviews)} />
+            <RatingLine rating={m.rating} count={m.reviews} label={getDict(lang).reviews.count(m.reviews)} compact />
           </div>
         )}
+        {!m.away && (freeDay(m.slots) || is247(m.work_hours)) && (
+          <p className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[12px] font-semibold leading-snug">
+            {freeDay(m.slots) && <span className="text-brand-dark">🟢 {FREE_TEXT[lang][freeDay(m.slots)!]}</span>}
+            {is247(m.work_hours) && <span className="text-ink/80">🌙 {H247_TEXT[lang].badge}</span>}
+          </p>
+        )}
         {m.fast && !m.away && <p className="mt-1 text-[12px] font-semibold text-[#8a5a00]">⚡ {FAST_TEXT[lang]}</p>}
+        {m.bonus && !m.bonusText && !m.away && <p className="mt-1 text-[12px] font-semibold text-[#8a6a1f]">🎁 {REF_TEXT[lang].badge}</p>}
         {m.bonus && m.bonusText && !m.away && (
           <p className="mt-1.5 line-clamp-2 rounded-lg bg-[#fdf3dc] px-2 py-1 text-[12px] font-semibold leading-snug text-[#6b4f12]">🎁 {m.bonusText}
             <span className="font-normal"> · {m.bonusKind === "repost" ? { ru: "за репост", en: "for a repost", ka: "რეპოსტისთვის" }[lang] : { ru: "другу по рекомендации", en: "for a referred friend", ka: "მეგობარს რეკომენდაციით" }[lang]}</span>
@@ -121,13 +126,14 @@ export function MasterCard({ m, lang }: { m: PublicMaster; lang: Locale }) {
           // Прайс: первые 3 строки «услуга — от …» — клиент сразу видит, сколько стоит его задача
           <ul className="mt-2 space-y-0.5 text-[12.5px] leading-snug">
             {prices.slice(0, 3).map((x, i) => (
-              <li key={i} className="flex items-baseline gap-1.5">
+              <li key={i} className={`${i > 1 ? "hidden sm:flex" : "flex"} flex-col sm:flex-row sm:items-baseline sm:gap-1.5`}>
                 <span className="min-w-0 truncate text-[#3a3935]">{x.name}</span>
-                <span className="grow border-b border-dotted border-line" aria-hidden />
+                <span className="hidden grow border-b border-dotted border-line sm:block" aria-hidden />
                 <span className="shrink-0 font-semibold">{x.from == null ? PL[lang].deal : PL[lang].from(x.from, curOf(m))}</span>
               </li>
             ))}
-            {prices.length > 3 && <li className="text-[12px] text-brand">{PL[lang].more(prices.length - 3)}</li>}
+            {prices.length > 2 && <li className="text-[12px] text-brand sm:hidden">{PL[lang].more(prices.length - 2)}</li>}
+            {prices.length > 3 && <li className="hidden text-[12px] text-brand sm:block">{PL[lang].more(prices.length - 3)}</li>}
           </ul>
         ) : (
           registry ? (
