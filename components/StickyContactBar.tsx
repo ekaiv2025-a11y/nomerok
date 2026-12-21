@@ -8,7 +8,7 @@ import { Mail, Phone } from "lucide-react";
  * Нижняя панель на телефоне в профиле специалиста: «Контакты» и «Написать».
  * Видна всегда, кроме момента, когда на экране сам блок контактов (он внизу страницы).
  */
-export function StickyContactBar({ contactsLabel, writeLabel, writeHref }: { contactsLabel: string; writeLabel: string; writeHref: string }) {
+export function StickyContactBar({ contactsLabel, writeLabel, writeHref }: { contactsLabel: string; writeLabel: string; writeHref: string | null }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
     const el = document.getElementById("contact");
@@ -36,9 +36,11 @@ export function StickyContactBar({ contactsLabel, writeLabel, writeHref }: { con
         >
           <Phone className="h-4 w-4" /> {contactsLabel}
         </button>
-        <Link href={writeHref} className="btn-ghost h-12 flex-1">
-          <Mail className="h-4 w-4" /> {writeLabel}
-        </Link>
+        {writeHref && (
+          <Link href={writeHref} className="btn-ghost h-12 flex-1">
+            <Mail className="h-4 w-4" /> {writeLabel}
+          </Link>
+        )}
       </div>
     </div>
   );

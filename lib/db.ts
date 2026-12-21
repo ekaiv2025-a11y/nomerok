@@ -247,6 +247,16 @@ function activeLevel(at: string | null | undefined): "today" | "week" | null {
   return h < 24 ? "today" : h < 24 * 7 ? "week" : null;
 }
 
+/** Сколько личных заявок подряд без ответа — и кнопка «Написать через сайт» пропадает, анкета — в конец каталога (не в архив). */
+export const MISSED_DIRECT_LIMIT = 3;
+
+/** Давно не заходил: 1 — больше 30 дней, 2 — больше 60. */
+function quietLevel(at: string | null | undefined): 0 | 1 | 2 {
+  if (!at) return 0;
+  const d = (Date.now() - Date.parse(at)) / 86400000;
+  return d > 60 ? 2 : d > 30 ? 1 : 0;
+}
+
 /** Сколько дней назад специалист заходил (0 — сегодня по Тбилиси); дольше месяца — не показываем. */
 function seenDays(at: string | null | undefined): number | null {
   if (!at) return null;
@@ -290,6 +300,8 @@ function toPublic(m: Master | PublicRow): PublicMaster {
     // у анкет по сайту клиники «заходил на сайт» не показываем — специалист сам на сайте не был
     active: (m as { imported_at?: string | null }).imported_at ? null : activeLevel((m as { last_active_at?: string | null }).last_active_at),
     seen_days: (m as { imported_at?: string | null }).imported_at ? null : seenDays((m as { last_active_at?: string | null }).last_active_at),
+    quiet: (m as { imported_at?: string | null }).imported_at ? 0 : quietLevel((m as { last_active_at?: string | null }).last_active_at),
+    direct_off: ((m as { missed_direct?: number | null }).missed_direct ?? 0) >= MISSED_DIRECT_LIMIT,
     slots: cleanSlots((m as { slots?: unknown }).slots),
     short: (m as { short?: string | null }).short ?? null,
     subcats: Array.isArray((m as { subcats?: unknown }).subcats) ? ((m as { subcats: string[] }).subcats) : [],
@@ -316,7 +328,7 @@ export function check<T>(res: { data: T | null; error: { message: string } | nul
 const BASE_COLUMNS =
   "id,slug,name,category,services,about,credentials,experience_years,languages,price_from,price_unit,photo_url,phone_verified_at,created_at,updated_at,telegram";
 const COLUMNS_0004 = BASE_COLUMNS + ",extra_categories,is_away,away_until";
-const COLUMNS_0005 = COLUMNS_0004 + ",archived_at,last_active_at";
+const COLUMNS_0005 = COLUMNS_0004 + ",archived_at,last_active_at,missed_direct";
 const COLUMNS_0006 = COLUMNS_0005 + ",portfolio,work_mode,place_address,place_lat,place_lng,service_area,work_hours";
 const COLUMNS_0007 = COLUMNS_0006 + ",documents";
 const COLUMNS_0009 = COLUMNS_0007 + ",city";
@@ -359,7 +371,7 @@ export function rankScore(m: PublicMaster): number {
   if (m.links && Object.keys(m.links).length) s += 3;
   if (m.active === "today") s += 12;
   else if (m.active === "week") s += 6;
-  if ((m.seen_days ?? 0) > 30) s -= 10;
+  if (m.quiet) s -= 30; // больше месяца не заходил
   if (Date.now() - new Date(m.created_at).getTime() < 7 * 86400_000) s += 6;
   // Активность на сайте: брал заявки за последние 30 дней, включил бонус клиентам, завёл короткую ссылку
   s += Math.min(16, (m.taken30 ?? 0) * 4);
@@ -379,6 +391,8 @@ export function rankScore(m: PublicMaster): number {
 const ROTATE_POINTS = 120;
 /** Специалисты с бонусом — первыми в каталоге (решение владельца, 24.10.2026); внутри них порядок тоже случайный. */
 const BONUS_FIRST = true;
+/** Молчит больше 60 дней или не отвечает на личные заявки — в конец каталога, но не в архив (решение владельца, 22.12.2026). */
+const sunk = (m: PublicMaster) => Number(m.quiet === 2 || !!m.direct_off);
 export function rotation(): number {
   return Math.random() * ROTATE_POINTS;
 }
@@ -462,7 +476,7 @@ export async function listPublishedMasters(): Promise<PublicMaster[]> {
     .map((m) => (fast.has(m.id) ? { ...m, fast: true } : m))
     .map((m) => ({ m, s: rankScore(m) + rotation() }))
     // Пока бонусов мало — специалисты с бонусом клиентам всегда в самом верху (между собой — по баллам и ротации)
-    .sort((a, b) => (BONUS_FIRST ? Number(!!b.m.bonus) - Number(!!a.m.bonus) : 0) || b.s - a.s || b.m.created_at.localeCompare(a.m.created_at))
+    .sort((a, b) => sunk(a.m) - sunk(b.m) || (BONUS_FIRST ? Number(!!b.m.bonus) - Number(!!a.m.bonus) : 0) || b.s - a.s || b.m.created_at.localeCompare(a.m.created_at))
     .map((x) => x.m);
   if (real.filter((m) => !m.demo).length >= DEMO_UNTIL) return real.filter((m) => !m.demo);
   const have = new Set(real.map((m) => m.slug));
@@ -981,11 +995,13 @@ export async function adminRemoveDemoMasters(): Promise<number> {
 /* ---------- активность специалистов ---------- */
 
 /** Отмечает, что специалист был активен (не чаще раза в час, чтобы не писать в базу лишний раз). */
-export async function touchActive(masters: Pick<Master, "id" | "last_active_at" | "inactive_warned_at">[]): Promise<void> {
+export async function touchActive(masters: Pick<Master, "id" | "last_active_at" | "inactive_warned_at" | "missed_direct">[]): Promise<void> {
   const now = Date.now();
   for (const m of masters) {
     const last = m.last_active_at ? new Date(m.last_active_at).getTime() : 0;
-    if (now - last < 3600 * 1000 && !m.inactive_warned_at) continue;
-    await adminUpdateMaster(m.id, { last_active_at: new Date(now).toISOString(), inactive_warned_at: null }).catch(() => null);
+    // не отвечал на личные заявки, но вернулся — кнопка «Написать через сайт» снова на месте
+    const directOff = (m.missed_direct ?? 0) >= MISSED_DIRECT_LIMIT;
+    if (now - last < 3600 * 1000 && !m.inactive_warned_at && !directOff) continue;
+    await adminUpdateMaster(m.id, { last_active_at: new Date(now).toISOString(), inactive_warned_at: null, ...(directOff ? { missed_direct: 0 } : {}) }).catch(() => null);
   }
 }

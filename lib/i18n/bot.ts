@@ -92,8 +92,7 @@ type BotDict = {
   howAreYou2: string;
   btnStillHere: string;
   stillHereOk: string;
-  archivedInactive: string;
-  archivedMissed: string;
+  directOff: string;
   btnUnarchive: string;
   unarchived: string;
   directMissedMaster: string;
@@ -143,13 +142,12 @@ const ru: BotDict = {
   howAreYou: (name, views, contacts) =>
     `👋 ${name}, здравствуйте! Как у вас дела? Давно вас не было в NomerOk.\n\n${views ? `За месяц вашу анкету посмотрели ${views} раз${contacts ? `, контакты открыли ${contacts}` : ""}.\n\n` : ""}Что у нас нового:\n🎁 Бонус для клиентов — анкеты с бонусом стоят в каталоге первыми\n🗺 Специалисты на карте на страницах направлений\n📋 Лента «Кого ищут сейчас» — свежие заявки клиентов\n✍️ Можно добавить фото работ и цены — так клиенту проще выбрать\n\nВы ещё принимаете заказы? Нажмите «Да» — или загляните в кабинет и обновите анкету. Если сейчас заняты, поставьте паузу: /pause`,
   howAreYou2: "👋 Напоминаем о себе: ваша анкета на NomerOk всё ещё на сайте, клиенты её видят. Если вы принимаете заказы — нажмите «Да, я на связи», это займёт секунду. Если взяли перерыв — /pause, и анкета подождёт вас.",
-  inactiveWarn: "👋 Вы давно не заходили в NomerOk. Вы ещё принимаете заказы? Нажмите кнопку — иначе через 7 дней профиль уйдёт в архив и клиенты перестанут его видеть. Если просто заняты — поставьте паузу: /pause",
+  inactiveWarn: "👋 Вы давно не заходили в NomerOk. Вы ещё принимаете заказы? Нажмите кнопку, это займёт секунду. Анкета останется на сайте, но без вашего ответа окажется в самом конце каталога. Если просто заняты — поставьте паузу: /pause",
   btnStillHere: "✅ Да, я на связи",
   stillHereOk: "Спасибо! Профиль остаётся на сайте.",
-  archivedInactive: "📦 Ваш профиль перенесён в архив: больше месяца от вас не было активности. Клиенты его сейчас не видят. Вернуть можно в любой момент — кнопкой ниже.",
-  archivedMissed: "📦 Ваш профиль перенесён в архив: несколько заявок, которые клиенты отправили лично вам, остались без ответа. Клиенты его сейчас не видят. Вернуть можно в любой момент — кнопкой ниже.",
+  directOff: "📵 Три заявки, которые клиенты отправили лично вам, остались без ответа. Анкета и контакты на сайте остались, но кнопку «Написать через сайт» мы пока убрали, а анкету опустили в конец каталога. Вы на связи? Нажмите кнопку ниже, и всё вернётся.",
   btnUnarchive: "↩️ Вернуть профиль",
-  unarchived: "✅ Профиль снова на сайте. Чтобы он не уходил в архив, отвечайте на заявки, а когда заняты — ставьте паузу: /pause",
+  unarchived: "✅ Профиль снова на сайте. Когда заняты — ставьте паузу: /pause",
   directMissedMaster: "⏰ Заявка, которую клиент отправил лично вам, сутки осталась без ответа — мы передали её другим специалистам. Если сейчас заняты — поставьте паузу: /pause",
   directMissedClient: (name) => `Специалист ${name} пока не ответил — мы отправили вашу заявку другим специалистам этого направления.`,
   pauseAsk: "На сколько поставить паузу? Пока пауза — новые заявки не приходят, а профиль скрыт из каталога.",
@@ -265,13 +263,12 @@ const en: BotDict = {
   howAreYou: (name, views, contacts) =>
     `👋 Hi ${name}! How are you? We haven't seen you on NomerOk for a while.\n\n${views ? `Your profile was viewed ${views} times this month${contacts ? `, contacts opened ${contacts} times` : ""}.\n\n` : ""}What's new:\n🎁 Client bonus — profiles with a bonus go first in the catalog\n🗺 Specialists on the map on category pages\n📋 “Who is needed now” — a feed of fresh client requests\n✍️ Add work photos and prices — it helps clients choose\n\nAre you still taking orders? Tap “Yes” — or open your dashboard and update your profile. Busy now? Pause: /pause`,
   howAreYou2: "👋 A quick reminder: your NomerOk profile is still live and clients can see it. If you're taking orders, tap “Yes, I'm here” — it takes a second. Taking a break? /pause and your profile will wait for you.",
-  inactiveWarn: "👋 You haven't been active on NomerOk for a while. Are you still taking orders? Tap the button — otherwise in 7 days your profile will be archived and clients won't see it. Just busy? Pause instead: /pause",
+  inactiveWarn: "👋 You haven't been active on NomerOk for a while. Are you still taking orders? Tap the button, it takes a second. Your profile stays on the site, but without a reply it goes to the very end of the catalog. Just busy? Pause instead: /pause",
   btnStillHere: "✅ Yes, I'm here",
   stillHereOk: "Thanks! Your profile stays on the site.",
-  archivedInactive: "📦 Your profile has been archived: there has been no activity for over a month. Clients can't see it right now. You can bring it back anytime with the button below.",
-  archivedMissed: "📦 Your profile has been archived: several requests that clients sent to you personally went unanswered. Clients can't see it right now. You can bring it back anytime with the button below.",
+  directOff: "📵 Three requests that clients sent to you personally went unanswered. Your profile and contacts are still on the site, but we've removed the “Message via the site” button for now and moved your profile to the end of the catalog. Are you available? Tap the button below and everything will be back.",
   btnUnarchive: "↩️ Restore profile",
-  unarchived: "✅ Your profile is back on the site. To keep it from being archived, reply to requests — and when you're busy, pause: /pause",
+  unarchived: "✅ Your profile is back on the site. When you're busy, pause: /pause",
   directMissedMaster: "⏰ A request a client sent to you personally went unanswered for a day — we passed it on to other specialists. If you're busy right now, pause: /pause",
   directMissedClient: (name) => `${name} hasn't responded yet — we've sent your request to other specialists in this field.`,
   pauseAsk: "How long should the pause be? While paused, you won't receive new requests, and your profile is hidden from the catalog.",
@@ -387,13 +384,12 @@ const ka: BotDict = {
   howAreYou: (name, views, contacts) =>
     `👋 ${name}, გამარჯობა! როგორ ხართ? დიდი ხანია NomerOk-ზე არ შემოსულხართ.\n\n${views ? `ამ თვეში თქვენი პროფილი ${views}-ჯერ ნახეს${contacts ? `, კონტაქტი გახსნეს ${contacts}-ჯერ` : ""}.\n\n` : ""}რა არის ახალი:\n🎁 ბონუსი კლიენტებისთვის — ბონუსიანი პროფილები კატალოგში პირველია\n🗺 სპეციალისტები რუკაზე მიმართულებების გვერდებზე\n📋 „ვის ეძებენ ახლა“ — კლიენტების ახალი მოთხოვნები\n✍️ დაამატეთ ნამუშევრების ფოტოები და ფასები\n\nისევ იღებთ შეკვეთებს? დააჭირეთ „დიახ“ — ან გახსენით კაბინეტი და განაახლეთ პროფილი. დაკავებული ხართ? პაუზა: /pause`,
   howAreYou2: "👋 შეგახსენებთ: თქვენი პროფილი NomerOk-ზე ისევ საიტზეა და კლიენტები მას ხედავენ. თუ შეკვეთებს იღებთ — დააჭირეთ „დიახ, კავშირზე ვარ“. თუ შესვენება გაქვთ — /pause.",
-  inactiveWarn: "👋 დიდი ხანია NomerOk-ზე არ შემოსულხართ. ისევ იღებთ შეკვეთებს? დააჭირეთ ღილაკს — წინააღმდეგ შემთხვევაში 7 დღეში პროფილი არქივში გადავა და კლიენტები მას ვეღარ დაინახავენ. თუ უბრალოდ დაკავებული ხართ — ჩართეთ პაუზა: /pause",
+  inactiveWarn: "👋 დიდი ხანია NomerOk-ზე არ შემოსულხართ. ისევ იღებთ შეკვეთებს? დააჭირეთ ღილაკს — ერთი წამი დასჭირდება. პროფილი საიტზე დარჩება, მაგრამ პასუხის გარეშე კატალოგის ბოლოში გადავა. თუ უბრალოდ დაკავებული ხართ — ჩართეთ პაუზა: /pause",
   btnStillHere: "✅ დიახ, კავშირზე ვარ",
   stillHereOk: "გმადლობთ! პროფილი საიტზე რჩება.",
-  archivedInactive: "📦 თქვენი პროფილი არქივში გადავიდა: ერთ თვეზე მეტია აქტივობა არ ყოფილა. კლიენტები მას ახლა ვერ ხედავენ. დაბრუნება ნებისმიერ დროს შეგიძლიათ ქვემოთ ღილაკით.",
-  archivedMissed: "📦 თქვენი პროფილი არქივში გადავიდა: რამდენიმე განაცხადი, რომელიც კლიენტებმა პირადად თქვენ გამოგიგზავნეს, უპასუხოდ დარჩა. კლიენტები მას ახლა ვერ ხედავენ. დაბრუნება ნებისმიერ დროს შეგიძლიათ ქვემოთ ღილაკით.",
+  directOff: "📵 სამი განაცხადი, რომელიც კლიენტებმა პირადად თქვენ გამოგიგზავნეს, უპასუხოდ დარჩა. პროფილი და კონტაქტები საიტზე რჩება, მაგრამ საიტიდან მოწერის ღილაკი დროებით მოვხსენით, პროფილი კი კატალოგის ბოლოში გადავიტანეთ. კავშირზე ხართ? დააჭირეთ ქვემოთ ღილაკს და ყველაფერი დაბრუნდება.",
   btnUnarchive: "↩️ პროფილის დაბრუნება",
-  unarchived: "✅ პროფილი ისევ საიტზეა. რომ არქივში არ გადავიდეს, უპასუხეთ განაცხადებს, დაკავებულობისას კი ჩართეთ პაუზა: /pause",
+  unarchived: "✅ პროფილი ისევ საიტზეა. დაკავებულობისას ჩართეთ პაუზა: /pause",
   directMissedMaster: "⏰ განაცხადი, რომელიც კლიენტმა პირადად თქვენ გამოგიგზავნათ, დღე-ღამე უპასუხოდ დარჩა — სხვა სპეციალისტებს გადავეცით. თუ ახლა დაკავებული ხართ — ჩართეთ პაუზა: /pause",
   directMissedClient: (name) => `სპეციალისტს ${name} ჯერ არ უპასუხია — თქვენი განაცხადი ამ მიმართულების სხვა სპეციალისტებს გავუგზავნეთ.`,
   pauseAsk: "რამდენი ხნით ჩავრთოთ პაუზა? პაუზის დროს ახალი განაცხადები არ მოდის, პროფილი კი კატალოგიდან დამალულია.",

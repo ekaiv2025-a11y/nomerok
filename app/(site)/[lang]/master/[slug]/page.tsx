@@ -229,6 +229,12 @@ export default async function MasterPage({ params, searchParams }: Props) {
               ))}
             </p>
           )}
+          {m.seen_days == null && !!m.quiet && !m.demo && (
+            <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted">
+              <span className="h-2 w-2 rounded-full bg-[#d6d2c8]" />
+              {SOCIAL[lang].seenLong}
+            </p>
+          )}
           {m.seen_days != null && (
             <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted">
               <span className={`h-2 w-2 rounded-full ${m.seen_days <= 1 ? "bg-[#2fb36b]" : m.seen_days <= 7 ? "bg-[#9fd3b6]" : "bg-[#d6d2c8]"}`} />
@@ -292,9 +298,10 @@ export default async function MasterPage({ params, searchParams }: Props) {
                     masterId={m.id}
                     slug={m.slug}
                     lang={lang}
+                    hideRequest={!!m.direct_off}
                     footer={<SaveShareRow slug={m.slug} tgHref={`/api/tg-start?p=sv_${m.id.replace(/-/g, "")}`} url={url} text={t.shareText(m.name, cat)} lang={lang} />}
                   />
-                  <StickyContactBar contactsLabel={t.stickyContacts} writeLabel={t.stickyWrite} writeHref={href(lang, `/master/${m.slug}/message`)} />
+                  <StickyContactBar contactsLabel={t.stickyContacts} writeLabel={t.stickyWrite} writeHref={m.direct_off ? null : href(lang, `/master/${m.slug}/message`)} />
                 </>
               )}
             </>

@@ -30,6 +30,8 @@ export default async function MessagePage({ params, searchParams }: Props) {
   if (!m) notFound();
   // Анкета по данным сайта клиники — личных сообщений нет, запись через клинику
   if (m.imported) redirect(`/${lang}/master/${slug}`);
+  // Не отвечает на личные заявки — ведём к телефону и Telegram, чтобы клиент не ждал зря
+  if (m.direct_off) redirect(`/${lang}/master/${slug}`);
   const d = getDict(lang);
   const t = d.message;
   const blocked = m.demo || m.away;

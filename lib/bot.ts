@@ -25,6 +25,7 @@ import {
   touchActive,
   listPublishedMasters,
   supabase,
+  MISSED_DIRECT_LIMIT,
 } from "./db";
 import { daysFromToday, formatDay, isAwayNow, servesCategory, todayTbilisi } from "./availability";
 import { hasReviewFrom, listRequestsForDirectCheck, listRequestsForFollowup, listStaleWithoutTg } from "./reviews-db";
@@ -1175,9 +1176,6 @@ async function onAway(cb: TgCallback, days: number) {
 /* ---------- активность и архив ---------- */
 
 const DAY = 24 * 3600 * 1000;
-/** Сколько личных заявок подряд без ответа — и профиль уходит в архив */
-export const MISSED_DIRECT_LIMIT = 3;
-
 async function onAlive(cb: TgCallback) {
   await tg("answerCallbackQuery", { callback_query_id: cb.id });
   const masters = await getMastersByChatId(cb.from.id);
@@ -1199,25 +1197,30 @@ export async function unarchiveMaster(m: Master) {
 async function onUnarchive(cb: TgCallback) {
   await tg("answerCallbackQuery", { callback_query_id: cb.id });
   const masters = (await getMastersByChatId(cb.from.id)).filter((m) => m.archived_at);
-  if (!masters.length) return;
+  if (!masters.length) {
+    // анкету уже вернули — кнопка в старом сообщении просто подтверждает, что специалист на связи
+    const [m] = await getMastersByChatId(cb.from.id);
+    if (m) await sendTo(cb.from.id, botDict(m.lang).stillHereOk);
+    return;
+  }
   for (const m of masters) await unarchiveMaster(m);
   if (cb.message) await tg("editMessageReplyMarkup", { chat_id: cb.from.id, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } });
   await notifyAdmin(`↩️ <b>${esc(masters[0].name)}</b> вернул(а) профиль из архива`);
   return sendTo(cb.from.id, botDict(masters[0].lang).unarchived);
 }
 
-export async function archiveMaster(m: Master, reason: "inactive" | "missed") {
-  await adminUpdateMaster(m.id, { archived_at: new Date().toISOString(), archived_reason: reason });
+/** Три личные заявки подряд без ответа: анкета остаётся, но в конце каталога и без кнопки «Написать через сайт». */
+async function turnDirectOff(m: Master) {
   if (m.tg_chat_id) {
     const b = botDict(m.lang);
-    await sendTo(m.tg_chat_id, reason === "inactive" ? b.archivedInactive : b.archivedMissed, [[{ text: b.btnUnarchive, callback_data: "unarchive" }]]);
+    await sendTo(m.tg_chat_id, b.directOff, [[{ text: b.btnStillHere, callback_data: "alive" }]]);
   }
   await notifyAdmin(
-    `📦 <b>${esc(m.name)}</b> — профиль в архиве: ${reason === "inactive" ? "больше месяца без активности" : `${MISSED_DIRECT_LIMIT} личные заявки подряд без ответа`}\n${siteUrl()}/admin/masters/${m.id}`,
+    `📵 <b>${esc(m.name)}</b>: ${MISSED_DIRECT_LIMIT} личные заявки подряд без ответа. Анкета на сайте, но в конце каталога и без кнопки «Написать через сайт»; телефон и Telegram видны. Стоит позвонить: ${esc(formatPhone(m.phone))}\n${siteUrl()}/admin/masters/${m.id}${replyHint(m.tg_chat_id, m.id)}`,
   );
 }
 
-/** Личная заявка сутки без ответа — передаём другим; после нескольких таких — архив. */
+/** Личная заявка сутки без ответа — передаём другим; после нескольких таких — turnDirectOff. */
 async function checkDirectMisses(): Promise<number> {
   const now = Date.now();
   let n = 0;
@@ -1230,7 +1233,7 @@ async function checkDirectMisses(): Promise<number> {
       const missed = (m.missed_direct ?? 0) + 1;
       await adminUpdateMaster(m.id, { missed_direct: missed });
       if (m.tg_chat_id) await sendTo(m.tg_chat_id, botDict(m.lang).directMissedMaster);
-      if (missed >= MISSED_DIRECT_LIMIT && !m.archived_at) await archiveMaster(m, "missed");
+      if (missed === MISSED_DIRECT_LIMIT && !m.archived_at) await turnDirectOff(m);
     }
     // Заявка становится общей и уходит другим специалистам направления
     const sent = await distributeRequest({ ...r, master_id: null }, new Set(m ? [m.id] : ["-"]));
@@ -1241,15 +1244,15 @@ async function checkDirectMisses(): Promise<number> {
 }
 
 /*
- * Молчащие специалисты. Специалистов мало — не отправляем в архив сразу (решение владельца, 06.11.2026):
+ * Молчащие специалисты. В архив за тишину не убираем (решение владельца, 22.12.2026) — анкета опускается в каталоге:
  * 30 дней тишины → «Как у вас дела?» со статистикой и новостями сайта; +14 дней → напоминание;
- * +14 дней → последнее предупреждение и сигнал администратору (позвонить); +7 дней → архив.
+ * +14 дней → последнее напоминание (дальше анкета в конце каталога, см. sunk в db.ts); +7 дней → администратору «стоит позвонить», один раз.
  * Любое действие специалиста (бот, кабинет, кнопка) обнуляет счётчик — см. touchActive.
  */
-async function checkInactivity(): Promise<{ warned: number; archived: number }> {
-  const out = { warned: 0, archived: 0 };
+async function checkInactivity(): Promise<{ warned: number; toCall: number }> {
+  const out = { warned: 0, toCall: 0 };
   const now = Date.now();
-  await restoreInactiveArchivedOnce().catch((e) => console.error("[restore-archived]", e));
+  await restoreAutoArchivedOnce().catch((e) => console.error("[restore-archived]", e));
   for (const m of await adminListMasters()) {
     if (m.status !== "published" || m.archived_at || isAwayNow(m) || !m.tg_chat_id || !m.last_active_at) continue;
     const idle = now - new Date(m.last_active_at).getTime();
@@ -1270,27 +1273,32 @@ async function checkInactivity(): Promise<{ warned: number; archived: number }> 
     } else if (stage === 1 && since >= 14 * DAY) await nudge(b.howAreYou2, 2);
     else if (stage === 2 && since >= 14 * DAY) {
       await nudge(b.inactiveWarn, 3);
-      await notifyAdmin(`☎️ <b>${esc(m.name)}</b> молчит ${Math.round(idle / DAY)} дн. и не ответил(а) на 2 напоминания. Через 7 дней профиль уйдёт в архив — можно позвонить: ${esc(formatPhone(m.phone))}\n${siteUrl()}/admin/masters/${m.id}`);
-    } else if (stage >= 3 && since >= 7 * DAY) {
-      await archiveMaster(m, "inactive");
-      out.archived++;
+    } else if (stage === 3 && since >= 7 * DAY) {
+      const saved = await adminUpdateMaster(m.id, { inactive_nudges: 4 }).then(() => true, () => false);
+      if (saved) await notifyAdmin(`☎️ <b>${esc(m.name)}</b> молчит ${Math.round(idle / DAY)} дн. и не ответил(а) на 3 напоминания. Анкета на сайте, но в конце каталога. Стоит позвонить: ${esc(formatPhone(m.phone))}\nЕсли человек уехал или номер не работает — уберите анкету: ${siteUrl()}/admin/masters/${m.id}${replyHint(m.tg_chat_id, m.id)}`);
+      out.toCall++;
     }
   }
   return out;
 }
 
-/** Один раз: возвращаем из архива тех, кого раньше убрали за тишину (по старому правилу «месяц + неделя»), — они пройдут новые напоминания. */
-async function restoreInactiveArchivedOnce() {
+/** Один раз (22.12.2026): возвращаем всех, кого убрали в архив автоматически. Удалённые самими специалистами и дубли не трогаем. */
+async function restoreAutoArchivedOnce() {
   const { supabase } = await import("./db");
   const sb = supabase();
   if (!sb) return;
-  const key = "restore-inactive-archived-2026-11";
+  const key = "restore-auto-archived-2026-12";
   const seen = await sb.from("_nm_once").select("key").eq("key", key).maybeSingle();
   if (seen.error || seen.data) return;
+  const back = (await adminListMasters()).filter((m) => m.archived_at && (m.archived_reason === "inactive" || m.archived_reason === "missed"));
+  const names: string[] = [];
+  for (const m of back) {
+    // все напоминания они уже получили — заново не пишем (inactive_nudges: 4)
+    const patch = { archived_at: null, archived_reason: null, ...(m.archived_reason === "inactive" ? { inactive_warned_at: m.inactive_warned_at ?? new Date().toISOString(), inactive_nudges: 4 } : {}) };
+    await adminUpdateMaster(m.id, patch).then(() => names.push(m.name));
+  }
   await sb.from("_nm_once").insert({ key });
-  const back = (await adminListMasters()).filter((m) => m.archived_at && m.archived_reason === "inactive");
-  for (const m of back) await adminUpdateMaster(m.id, { archived_at: null, archived_reason: null, inactive_warned_at: null, inactive_nudges: 0 }).catch(() => adminUpdateMaster(m.id, { archived_at: null, archived_reason: null, inactive_warned_at: null }));
-  if (back.length) await notifyAdmin(`↩️ Вернул(а) из архива ${back.length} анкет(ы), убранных за тишину: ${back.map((m) => esc(m.name)).join(", ")}. Им придёт «Как у вас дела?», архив — только после трёх напоминаний.`);
+  await notifyAdmin(names.length ? `↩️ Вернул из архива анкет: ${names.length} — ${names.map(esc).join(", ")}. Они в конце каталога, пока специалисты не отзовутся.` : "↩️ Проверил архив: анкет, убранных автоматически, там нет.");
 }
 
 /** По понедельникам — недельная сводка специалисту: просмотры, контакты, взятые заявки. */
@@ -1453,13 +1461,13 @@ const HOUR = 3600 * 1000;
 export async function runFollowups() {
   const pausesEnded = await endExpiredPauses().catch(() => 0);
   const directMissed = await checkDirectMisses().catch((e) => (console.error("[direct]", e), 0));
-  const inactivity = await checkInactivity().catch((e) => (console.error("[inactive]", e), { warned: 0, archived: 0 }));
+  const inactivity = await checkInactivity().catch((e) => (console.error("[inactive]", e), { warned: 0, toCall: 0 }));
   const weeklyStats = await sendWeeklyStats().catch((e) => (console.error("[stats]", e), 0));
   const adminWeekly = await sendAdminWeekly().catch((e) => (console.error("[admin-weekly]", e), false));
   const joinReminders = await remindUnfinishedJoins().catch((e) => (console.error("[join-remind]", e), 0));
   const listingsArchived = await expireListings().catch((e) => (console.error("[listings]", e), 0));
   await ensureWebhookUpdates().catch(() => null);
-  const out = { noResponse: 0, asked: 0, reviewInvites: 0, pausesEnded, directMissed, inactiveWarned: inactivity.warned, archived: inactivity.archived, weeklyStats, joinReminders, adminWeekly, listingsArchived };
+  const out = { noResponse: 0, asked: 0, reviewInvites: 0, pausesEnded, directMissed, inactiveWarned: inactivity.warned, toCall: inactivity.toCall, weeklyStats, joinReminders, adminWeekly, listingsArchived };
   const now = Date.now();
   const list = await listRequestsForFollowup();
   for (const r of list) {

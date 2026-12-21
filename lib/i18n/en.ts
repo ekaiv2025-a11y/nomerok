@@ -432,7 +432,7 @@ const en: Dict = {
       "We review profiles before publishing and may edit the text, refuse or hide a profile after complaints.",
       "You can change or delete your profile at any time — just write to us.",
       "Listing is free for now. If that changes, we'll tell you in advance and you decide whether to stay.",
-      "If you don't visit the site or the bot for over a month, or leave several requests sent to you personally unanswered, your profile is archived (the bot warns you first). You can restore it with one tap. When you're busy or on vacation, use pause — your profile is just temporarily hidden.",
+      "If you don't visit the site or the bot for over a month, or leave several requests sent to you personally unanswered, your profile stays on the site but moves down in the catalog (the bot reminds you first). Get back in touch and it moves up again. When you're busy or on vacation, use pause — your profile is just temporarily hidden.",
     ],
     forbiddenTitle: "Not allowed",
     forbidden: [

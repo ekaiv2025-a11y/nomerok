@@ -444,7 +444,7 @@ export async function runFollowupsNow() {
   const { runFollowups } = await import("@/lib/bot");
   const r = await runFollowups().catch(() => null);
   redirect(
-    `/admin?tab=bot&fu=${r ? [r.noResponse, r.asked, r.reviewInvites, r.pausesEnded, r.directMissed, r.inactiveWarned, r.archived].join("-") : "fail"}`,
+    `/admin?tab=bot&fu=${r ? [r.noResponse, r.asked, r.reviewInvites, r.pausesEnded, r.directMissed, r.inactiveWarned, r.toCall].join("-") : "fail"}`,
   );
 }
 
