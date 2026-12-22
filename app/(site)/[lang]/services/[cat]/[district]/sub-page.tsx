@@ -3,8 +3,8 @@ import { curOf } from "@/lib/money";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { localizeMasters } from "@/lib/translate-db";
-import { listPublishedMasters } from "@/lib/db";
+import { countByCity, slimMaster } from "@/lib/catalog-slim";
+import { publicCatalog } from "@/lib/public-catalog";
 import { categoryPlural } from "@/lib/categories";
 import { href, isLocale, type Locale } from "@/lib/i18n";
 import { pageMeta } from "@/lib/i18n/page";
@@ -99,10 +99,10 @@ function priceStats(masters: PublicMaster[], cat: string, sub: string) {
 }
 
 async function load(lang: Locale, cat: string, sub: string, city: string) {
-  const all = await localizeMasters(await listPublishedMasters().catch(() => []), lang);
+  const all = await publicCatalog(lang).catch(() => []);
   const inCat = all.filter((m) => inScope(m.city, city as never) && (m.category === cat || m.extra_categories.includes(cat)));
   const matched = inCat.filter((m) => subcatsOf(m, cat).includes(sub));
-  return { all: inCat, matched };
+  return { all: inCat, matched, counts: countByCity(all.filter((m) => m.category === cat || m.extra_categories.includes(cat))) };
 }
 
 export async function subMetadata({ params, searchParams }: Props): Promise<Metadata> {
@@ -129,7 +129,7 @@ export async function SubPage({ params, searchParams }: Props) {
   const t = T[lang];
   const c = cityIn(city, lang);
   const label = s.label[lang];
-  const { all, matched } = await load(lang, cat, sub, city);
+  const { all, matched, counts } = await load(lang, cat, sub, city);
   const st = priceStats(matched, cat, sub);
   const priceShort = st ? t.priceRange(st.min, st.max, st.n).split(" · ")[0] : null;
   const faq = t.faq(label, c, priceShort);
@@ -176,7 +176,7 @@ export async function SubPage({ params, searchParams }: Props) {
         )}
       </div>
 
-      <Catalog masters={all} lang={lang} city={city} pageCat={cat} pageSub={sub} catPages={seoCategoryIds()} />
+      <Catalog masters={all.map(slimMaster)} cityCounts={counts} lang={lang} city={city} pageCat={cat} pageSub={sub} catPages={seoCategoryIds()} />
 
       <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
         <div className="grid gap-6 rounded-3xl border border-line bg-white p-5 sm:p-8 lg:grid-cols-2">

@@ -14,7 +14,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { orgsOfMaster } from "@/lib/org-db";
 import { placeName, placeAddr } from "@/lib/places";
 import { formatPhone } from "@/lib/phone";
-import { adminGetMaster, getPublishedMasterBySlug, listPublishedMasters } from "@/lib/db";
+import { adminGetMaster, getPublishedMasterBySlug } from "@/lib/db";
 import { publicDocuments } from "@/lib/documents";
 import { categoryLabel, categoryPlural, languageLabel, MEDICAL_CATEGORIES } from "@/lib/categories";
 import { getDict, href, isLocale } from "@/lib/i18n";
@@ -43,7 +43,8 @@ import { botUsername } from "@/lib/telegram";
 import { liveOffer } from "@/lib/referral-db";
 import { ReferralBox, RefBanner } from "@/components/ReferralBox";
 import { currentClient } from "@/lib/client-auth";
-import { localizeMaster, localizeMasters } from "@/lib/translate-db";
+import { localizeMaster } from "@/lib/translate-db";
+import { publicCatalog } from "@/lib/public-catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -149,7 +150,7 @@ export default async function MasterPage({ params, searchParams }: Props) {
   const url = `${SITE_URL}/${lang}/master/${m.slug}`;
 
   // Другие специалисты: сначала из той же категории, потом остальные (до 8 штук)
-  const all = await localizeMasters(await listPublishedMasters().catch(() => []), lang);
+  const all = await publicCatalog(lang).catch(() => []);
   const others = all.filter((x) => x.id !== m.id && x.city === m.city);
   // Похожие — только того же направления (основного или дополнительного), без сантехников под маникюром
   // Только та же основная категория: доп. категории («Также») дают странные совпадения

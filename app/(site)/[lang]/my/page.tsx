@@ -8,6 +8,7 @@ import { reminderById } from "@/lib/reminders";
 import { categoryPlural } from "@/lib/categories";
 import { cityIn, isCity } from "@/lib/cities";
 import { unsubscribeFromMy } from "./actions";
+import { slimMaster } from "@/lib/catalog-slim";
 import { localizeMasters } from "@/lib/translate-db";
 import { listPublishedMasters } from "@/lib/db";
 import { hasReviewFrom } from "@/lib/reviews-db";
@@ -287,7 +288,7 @@ export default async function MyPage({ params, searchParams }: LangParams & { se
 
       <h2 className="mt-10 text-[19px] font-bold">❤️ {t.favs}</h2>
       <p className="text-[13px] text-muted">{t.favsNote}</p>
-      <MyFavs masters={masters} lang={lang} />
+      <MyFavs masters={masters.map(slimMaster)} lang={lang} />
     </div>
   );
 }

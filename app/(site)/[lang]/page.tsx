@@ -1,4 +1,4 @@
-import { localizeMasters } from "@/lib/translate-db";
+import { countByCity, slimMaster } from "@/lib/catalog-slim";
 import { LatestOrders } from "@/components/LatestOrders";
 import { HomeJournal } from "@/components/HomeJournal";
 import { BonusStrip } from "@/components/BonusStrip";
@@ -8,7 +8,7 @@ import { ClipboardList, Search } from "lucide-react";
 import { Catalog } from "@/components/Catalog";
 import { seoCategoryIds } from "@/lib/seo-categories";
 import { SetupNotice } from "@/components/SetupNotice";
-import { listPublishedMasters } from "@/lib/db";
+import { publicCatalog } from "@/lib/public-catalog";
 import { getDict, href } from "@/lib/i18n";
 import { langOf, pageMeta, type LangParams } from "@/lib/i18n/page";
 import { SITE_NAME } from "@/lib/site";
@@ -49,11 +49,10 @@ export default async function Home({ params, searchParams }: LangParams & { sear
   let broken = false;
   try {
     // база иногда отвечает с задержкой — пробуем ещё раз, прежде чем показывать «временно недоступен»
-    const list = await listPublishedMasters().catch(async () => {
+    masters = await publicCatalog(lang).catch(async () => {
       await new Promise((r) => setTimeout(r, 400));
-      return listPublishedMasters();
+      return publicCatalog(lang);
     });
-    masters = await localizeMasters(list, lang);
   } catch (e) {
     // Любая ошибка базы — показываем аккуратное сообщение, а не белый экран.
     console.error("Ошибка базы. Проверьте /api/health", e);
@@ -63,6 +62,9 @@ export default async function Home({ params, searchParams }: LangParams & { sear
   // ответ с ошибкой CDN не сохраняет и продолжает отдавать прошлую рабочую копию
   if (broken && process.env.VERCEL_ENV === "production") throw new Error("catalog unavailable");
 
+  // В страницу отдаём только выбранный город и только поля карточки; остальное догрузится при поиске
+  const cards = masters.filter((m) => inScope(m.city, city)).map(slimMaster);
+  const cityCounts = countByCity(masters);
   const count = masters.filter((m) => !m.demo && inScope(m.city, city)).length;
   // Новый дизайн шапки (предпросмотр ?design=new): поиск в заголовке, город — прямо в вопросе, плитки направлений
   const live = masters.filter((m) => !m.demo);
@@ -80,7 +82,7 @@ export default async function Home({ params, searchParams }: LangParams & { sear
         <HomeHero lang={lang} city={city} cities={heroCities} countLabel={COUNT_T[lang](count, cityIn(city, lang))} cats={heroCats} keep="new" />
         <BonusStrip lang={lang} masters={masters} city={city} />
         <div className="mt-6">
-          <Catalog key={city} masters={masters} lang={lang} city={city} catPages={seoCategoryIds()} hero />
+          <Catalog key={city} masters={cards} cityCounts={cityCounts} lang={lang} city={city} catPages={seoCategoryIds()} hero />
         </div>
         <LatestOrders lang={lang} />
         <CitySeo lang={lang} city={city} masters={masters} cats={seoCategoryIds()} />
@@ -129,7 +131,7 @@ export default async function Home({ params, searchParams }: LangParams & { sear
         </div>
       </section>
       {!broken && <BonusStrip lang={lang} masters={masters} city={city} />}
-      {broken ? <SetupNotice lang={lang} /> : <Catalog key={city} masters={masters} lang={lang} city={city} catPages={seoCategoryIds()} />}
+      {broken ? <SetupNotice lang={lang} /> : <Catalog key={city} masters={cards} cityCounts={cityCounts} lang={lang} city={city} catPages={seoCategoryIds()} />}
       {!broken && <LatestOrders lang={lang} />}
       {!broken && <CitySeo lang={lang} city={city} masters={masters} cats={seoCategoryIds()} />}
       <HomeJournal lang={lang} />

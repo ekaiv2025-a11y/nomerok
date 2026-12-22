@@ -50,7 +50,7 @@ export function MasterCard({ m, lang }: { m: PublicMaster; lang: Locale }) {
   // Не повторяем под специальностью то же самое слово («Кардиолог» / «Кардиолог»)
   const norm = (x: string) => x.toLowerCase().replace(/[^a-zа-яёა-ჰ0-9]+/gi, " ").trim();
   const lineParts = new Set([norm(line), ...line.split(/[,()·]/).map(norm)].filter(Boolean));
-  const summary = (cardSummary(m.services, m.about) ?? "")
+  const summary = (m.summary ?? cardSummary(m.services, m.about) ?? "")
     .split(" · ")
     .map((x) =>
       // «Нотариус, медиатор» под «Нотариус» → «Медиатор»

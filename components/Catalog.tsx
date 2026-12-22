@@ -36,7 +36,7 @@ const IN_CAT_PH = { ru: "Имя, услуга или район", en: "Name, ser
 const HERO_Q = { ru: (q: string) => `По запросу «${q}»`, en: (q: string) => `Results for “${q}”`, ka: (q: string) => `ძიება: „${q}“` } as const;
 const HERO_LIST = { ru: (w: string) => `Все специалисты ${w}`, en: (w: string) => `All specialists ${w}`, ka: (w: string) => `ყველა სპეციალისტი ${w}` } as const;
 
-export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages = [], hero = false }: { masters: PublicMaster[]; lang: Locale; city: CityScope; pageCat?: string; pageSub?: string; catPages?: string[]; /** над каталогом новая шапка главной: поиск, город и направления уже там */ hero?: boolean }) {
+export function Catalog({ masters: initial, cityCounts: serverCounts, lang, city, pageCat, pageSub, catPages = [], hero = false }: { /** облегчённые анкеты (slimMaster) выбранного города и направления */ masters: PublicMaster[]; /** сколько специалистов по городам, если переданы не все */ cityCounts?: Record<string, number>; lang: Locale; city: CityScope; pageCat?: string; pageSub?: string; catPages?: string[]; /** над каталогом новая шапка главной: поиск, город и направления уже там */ hero?: boolean }) {
   const t = getDict(lang).catalog;
   const router = useRouter();
   // Город: показываем специалистов выбранного города; в списке — Батуми и города, где уже кто-то есть
@@ -44,21 +44,43 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
   // заполненные анкеты (стоят выше в ответе сервера) в среднем чуть выше. Решение владельца: «постоянный рандом».
   const [mix, setMix] = useState(0);
   useEffect(() => setMix(1), []);
+  // Весь каталог с текстами анкет приходит отдельно — только когда он нужен (поиск, другое направление, «никого нет»)
+  const [index, setIndex] = useState<{ m: PublicMaster; t: string }[] | null>(null);
+  const [indexState, setIndexState] = useState<"idle" | "loading" | "done">("idle");
+  const loadIndex = () => {
+    if (indexState !== "idle") return;
+    setIndexState("loading");
+    fetch(`/api/catalog?lang=${lang}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d?.items?.length && setIndex(d.items))
+      .catch(() => {})
+      .finally(() => setIndexState("done"));
+  };
+  const all = useMemo(() => {
+    if (!index) return initial;
+    const have = new Set(initial.map((m) => m.id));
+    return [...initial, ...index.map((x) => x.m).filter((m) => !have.has(m.id))];
+  }, [initial, index]);
+  const texts = useMemo(() => new globalThis.Map((index ?? []).map((x) => [x.m.id, x.t])), [index]);
+  // Случайное число у анкеты постоянное: когда догрузились тексты, карточки не прыгают
+  const luck = useRef<Record<string, number>>({});
   const masters = useMemo(() => {
     const list = all.filter((m) => city === "all" || (m.city ?? "batumi") === city);
     if (!mix) return list;
-    const n = list.length || 1;
+    const n = initial.length || 1;
+    const rnd = (id: string) => (luck.current[id] ??= Math.random() * 120);
     return list
-      .map((m, i) => ({ m, k: (Number(!!m.bonus) * 1000) - (i / n) * 40 + Math.random() * 120 }))
+      .map((m, i) => ({ m, k: (Number(!!m.bonus) * 1000) - (i / n) * 40 + rnd(m.id) }))
       .sort((a, b) => b.k - a.k)
       .map((x) => x.m);
-  }, [all, city, mix]);
+  }, [all, initial, city, mix]);
   const inPageCat = (m: PublicMaster) => !pageCat || m.category === pageCat || (m.extra_categories ?? []).includes(pageCat);
   const cityCounts = useMemo(() => {
+    if (serverCounts) return serverCounts;
     const c: Record<string, number> = {};
     for (const m of all) if (inPageCat(m)) c[m.city ?? "batumi"] = (c[m.city ?? "batumi"] ?? 0) + 1;
     return c;
-  }, [all, pageCat]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [all, pageCat, serverCounts]); // eslint-disable-line react-hooks/exhaustive-deps
   const cities = CITIES.filter((c) => c.id === "batumi" || c.id === city || cityCounts[c.id]);
   // На главной можно выбрать всю Грузию (без ?city=); на страницах направлений — только город (без ?city= — Батуми)
   const home = !pageCat;
@@ -161,9 +183,9 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
     const add = (t: string) => words(t).forEach((w) => w.length >= 4 && set.add(w));
     for (const c of CATEGORIES) for (const l of ["ru", "ka", "en"] as Locale[]) add(categoryLabel(c.id, l));
     for (const [c, subs] of Object.entries(SUBCATS)) for (const sb of subs) for (const l of ["ru", "ka", "en"] as Locale[]) add(subcatLabel(c, sb.id, l));
-    for (const m of all) add(`${m.name} ${m.services}`);
+    for (const m of all) add(`${m.name} ${texts.get(m.id) ?? m.summary ?? ""}`);
     return [...set];
-  }, [all]);
+  }, [all, texts]);
   // «репеьитор» → «репетиторы»: по исправленному запросу понимаем, кто нужен
   const fixedQ = useMemo(() => (q.trim().length >= 4 ? correctQuery(q, vocab) : q), [q, vocab]);
   const intents = useMemo(() => {
@@ -190,7 +212,7 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
       // Ищем по названию категории на всех трёх языках — человек может писать на любом
       const catNames = [m.category, ...(m.extra_categories ?? [])].flatMap((id) => ["ru", "ka", "en"].map((l) => categoryLabel(id, l as Locale))).join(" ");
       const subNames = [m.category, ...(m.extra_categories ?? [])].flatMap((c) => subcatsOf(m, c).flatMap((id) => (["ru", "ka", "en"] as Locale[]).map((l) => subcatLabel(c, id, l)))).join(" ");
-      const hay = norm(`${m.name} ${m.services} ${m.about} ${catNames} ${subNames}`);
+      const hay = norm(`${m.name} ${texts.get(m.id) ?? m.summary ?? ""} ${catNames} ${subNames}`);
       if (byIntent(m)) return true;
       // каждое слово запроса — в анкете точно или с опечаткой
       const hayWords = words(hay);
@@ -205,9 +227,14 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
     const gel = (m: PublicMaster) => (m.price_from == null ? 1e9 : toGel(m.price_from, curOf(m)));
     if (sort === "cheap") return { list: [...list].sort((a, b) => gel(a) - gel(b)), other };
     return { list, other };
-  }, [masters, all, city, cat, sub, q, intents, fMode, fLang, fPrice, fBonus, fFree, f247, sort]);
+  }, [masters, all, texts, city, cat, sub, q, intents, fMode, fLang, fPrice, fBonus, fFree, f247, sort]);
   const elsewhereList = CITIES.filter((c) => elsewhere[c.id]).sort((a, b) => elsewhere[b.id] - elsewhere[a.id]);
   const foundAll = filtered.length + Object.values(elsewhere).reduce((a, b) => a + b, 0);
+  const needIndex = q.trim().length > 0 || (!!pageCat && cat !== pageCat) || filtered.length === 0;
+  useEffect(() => {
+    if (needIndex) loadIndex();
+  }, [needIndex]); // eslint-disable-line react-hooks/exhaustive-deps
+  const searching = needIndex && indexState !== "done" && filtered.length === 0;
   // Показываем по 16 карточек — страница не тянет сразу всех специалистов
   const PAGE = 16;
   const [limit, setLimit] = useState(PAGE);
@@ -226,7 +253,7 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
   // Запоминаем, что искали (через 1.5 с после ввода) — админ видит, каких специалистов не хватает
   useEffect(() => {
     const query = q.trim();
-    if (query.length < 3) return;
+    if (query.length < 3 || indexState !== "done") return;
     const id = setTimeout(() => {
       fetch("/api/search-log", {
         method: "POST",
@@ -235,7 +262,7 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
       }).catch(() => {});
     }, 1500);
     return () => clearTimeout(id);
-  }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [q, indexState]); // eslint-disable-line react-hooks/exhaustive-deps
   const ft = F[lang];
   const anyFilter = !!(fMode || fLang || fPrice || fBonus || fFree || f247 || sort);
   const inCat = cat === "all" ? masters : masters.filter((m) => (m.category === cat || (m.extra_categories ?? []).includes(cat)) && (sub === "all" || subcatsOf(m, cat).includes(sub)));
@@ -275,6 +302,7 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
+          onFocus={loadIndex}
           placeholder={pageCat ? IN_CAT_PH[lang] : t.searchPlaceholder}
           className="h-full min-w-0 flex-1 bg-transparent px-3 text-[16px] outline-none sm:text-[15px]"
           aria-label={t.searchAria}
@@ -317,7 +345,7 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
           >
             {(
               <option value="all">
-                {ALL_GEORGIA.label[lang]} · {pageCat ? all.filter(inPageCat).length : all.length}
+                {ALL_GEORGIA.label[lang]} · {Object.values(cityCounts).reduce((a, b) => a + b, 0)}
               </option>
             )}
             {cities.map((c) => (
@@ -450,6 +478,8 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
             <span className="mt-3 text-[14px] font-semibold text-brand">{t.notFoundCta}</span>
           </Link>}
         </div>
+      ) : searching ? (
+        <div className="mt-6 rounded-2xl border border-dashed border-line bg-cream px-5 py-10 text-center text-[15px] text-muted" role="status">{SEARCHING[lang]}</div>
       ) : (
         <div className="mt-6 rounded-2xl border border-dashed border-line bg-cream px-5 py-10 text-center">
           <p className="font-semibold">{masters.length === 0 ? t.emptyFirst : elsewhereList.length ? ELSE_T[lang].title(cityLabel(city, lang)) : t.emptyQuery}</p>
@@ -477,6 +507,8 @@ export function Catalog({ masters: all, lang, city, pageCat, pageSub, catPages =
     </section>
   );
 }
+
+const SEARCHING = { ru: "Ищем…", en: "Searching…", ka: "ვეძებთ…" } as const;
 
 const ICO = "h-4 w-4 shrink-0 opacity-70";
 

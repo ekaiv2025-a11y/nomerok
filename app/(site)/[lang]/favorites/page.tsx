@@ -1,6 +1,6 @@
-import { localizeMasters } from "@/lib/translate-db";
 import type { Metadata } from "next";
-import { listPublishedMasters } from "@/lib/db";
+import { publicCatalog } from "@/lib/public-catalog";
+import { slimMaster } from "@/lib/catalog-slim";
 import { FavList } from "@/components/FavList";
 import Link from "next/link";
 import { MY } from "@/lib/my-text";
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: LangParams): Promise<Metadata
 export default async function FavoritesPage({ params }: LangParams) {
   const lang = await langOf(params);
   const t = SOCIAL[lang];
-  const masters = await localizeMasters(await listPublishedMasters().catch(() => []), lang);
+  const masters = (await publicCatalog(lang).catch(() => [])).map(slimMaster);
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <h1 className="text-[26px] font-bold sm:text-[32px]">❤️ {t.favTitle}</h1>

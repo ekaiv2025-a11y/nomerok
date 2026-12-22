@@ -4,8 +4,8 @@ import { articlesForCat } from "@/lib/articles";
 import { guideFor } from "@/lib/seo/guides";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { localizeMasters } from "@/lib/translate-db";
-import { listPublishedMasters } from "@/lib/db";
+import { countByCity, slimMaster } from "@/lib/catalog-slim";
+import { publicCatalog } from "@/lib/public-catalog";
 import { CATEGORIES, categoryPlural } from "@/lib/categories";
 import { href, isLocale, type Locale } from "@/lib/i18n";
 import { pageMeta } from "@/lib/i18n/page";
@@ -88,12 +88,12 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (city !== "batumi") {
     const m = pageMeta(lang, `/services/${cat}?city=${city}`, cityize(t.title, city, lang), cityize(t.description, city, lang));
     // Город, где в направлении меньше 3 анкет, — страница почти пустая: не отдаём её в поиск (тонкий контент)
-    const n = (await listPublishedMasters().catch(() => [])).filter((x) => !x.demo && inScope(x.city, city) && (x.category === cat || x.extra_categories.includes(cat))).length;
+    const n = (await publicCatalog(lang).catch(() => [])).filter((x) => !x.demo && inScope(x.city, city) && (x.category === cat || x.extra_categories.includes(cat))).length;
     return n >= 3 ? m : { ...m, robots: { index: false, follow: true } };
   }
   const base = pageMeta(lang, `/services/${cat}`, t.title, t.description);
   // Направление, где в Батуми пока нет ни одной анкеты, — пустая страница: не отдаём её в поиск
-  const nb = (await listPublishedMasters().catch(() => [])).filter((x) => !x.demo && (x.city ?? "batumi") === "batumi" && (x.category === cat || x.extra_categories.includes(cat))).length;
+  const nb = (await publicCatalog(lang).catch(() => [])).filter((x) => !x.demo && (x.city ?? "batumi") === "batumi" && (x.category === cat || x.extra_categories.includes(cat))).length;
   return nb > 0 ? base : { ...base, robots: { index: false, follow: true } };
 }
 
@@ -107,7 +107,7 @@ export default async function ServicePage({ params, searchParams }: Props) {
   const t = localText(t0, city, lang);
   const l = L[lang];
 
-  const all = await localizeMasters(await listPublishedMasters().catch(() => []), lang);
+  const all = await publicCatalog(lang).catch(() => []);
   const masters = all.filter((m) => inScope(m.city, city) && (m.category === cat || m.extra_categories.includes(cat)));
   const mapPoints = MAP_CATS.has(cat)
     ? masters
@@ -206,7 +206,7 @@ export default async function ServicePage({ params, searchParams }: Props) {
 
     {/* Каталог с поиском, уточнениями и фильтрами — как на главной, направление уже выбрано */}
     <div className="mt-6">
-      <Catalog masters={all} lang={lang} city={city} pageCat={cat} catPages={seoCategoryIds()} />
+      <Catalog masters={masters.map(slimMaster)} cityCounts={countByCity(all.filter((m) => m.category === cat || m.extra_categories.includes(cat)))} lang={lang} city={city} pageCat={cat} catPages={seoCategoryIds()} />
     </div>
 
     <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">

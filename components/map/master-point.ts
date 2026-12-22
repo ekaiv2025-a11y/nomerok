@@ -21,7 +21,7 @@ export function masterPoint(m: PublicMaster, lang: Locale, place?: { lat: number
     title: m.name,
     subtitle: (place ? place.address : m.place_address) || undefined,
     href: href(lang, `/master/${m.slug}`),
-    photo: m.photo_url,
+    photo: m.photo_url ?? null,
     card: {
       cat: categoryLabel(m.category, lang),
       tip: categoryLabel(m.category, lang) + (bonus ? ` · 🎁 ${BONUS_WORD[lang]}` : ""),

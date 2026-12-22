@@ -17,6 +17,8 @@ export function CardPhotos({ name, photo, works, href, labels }: { name: string;
   const all = [...(ph.src ? [ph.src] : []), ...works].filter((u) => !broken.has(u)).slice(0, 10);
   const ref = useRef<HTMLDivElement>(null);
   const [i, setI] = useState(0);
+  // Сначала загружаем только первое фото; остальные — когда человек навёл мышь, коснулся или листает
+  const [more, setMore] = useState(false);
   const [size, setSize] = useState<[number, number] | null>(null); // размер фото специалиста — для кадрирования
 
   const go = (d: number) => {
@@ -35,18 +37,19 @@ export function CardPhotos({ name, photo, works, href, labels }: { name: string;
   }
 
   return (
-    <div className="group/ph relative h-full w-full">
+    <div className="group/ph relative h-full w-full" onPointerEnter={() => setMore(true)} onTouchStart={() => setMore(true)} onFocus={() => setMore(true)}>
       <div
         ref={ref}
         onScroll={(e) => {
           const el = e.currentTarget;
+          setMore(true);
           setI(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
         }}
         className="no-scrollbar flex h-full w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
       >
         {all.map((u, k) => (
           <Link key={u} href={href} tabIndex={k === 0 ? 0 : -1} className="relative block h-full w-full shrink-0 snap-center snap-always" aria-label={k === 0 ? name : undefined}>
-            <Img
+            {(k === 0 || more) && <Img
               src={u}
               alt=""
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 300px"
@@ -55,7 +58,7 @@ export function CardPhotos({ name, photo, works, href, labels }: { name: string;
               style={k === 0 && u === ph.src ? { objectPosition: `50% ${autoY(ph, size?.[0], size?.[1])}%` } : undefined}
               onLoadSize={k === 0 && u === ph.src && !ph.explicit ? (w, h) => setSize([w, h]) : undefined}
               className="select-none object-cover"
-            />
+            />}
           </Link>
         ))}
       </div>

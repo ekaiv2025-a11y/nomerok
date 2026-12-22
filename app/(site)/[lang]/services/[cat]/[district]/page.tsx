@@ -2,8 +2,7 @@ import { SubPage, isSubcat, subMetadata } from "./sub-page";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { localizeMasters } from "@/lib/translate-db";
-import { listPublishedMasters } from "@/lib/db";
+import { publicCatalog } from "@/lib/public-catalog";
 import { categoryPlural } from "@/lib/categories";
 import { href, isLocale, type Locale } from "@/lib/i18n";
 import { pageMeta } from "@/lib/i18n/page";
@@ -42,7 +41,7 @@ const L: Record<Locale, { title: (c: string, d: string) => string; desc: (c: str
 async function load(cat: string, districtId: string, lang: Locale = "ru") {
   const d = districtOf(districtId);
   if (!d) return null;
-  const all = await localizeMasters(await listPublishedMasters().catch(() => []), lang);
+  const all = await publicCatalog(lang).catch(() => []);
   const inCat = all.filter((m) => !m.demo && m.city === "batumi" && (m.category === cat || m.extra_categories.includes(cat)));
   const exact = inCat.filter((m) => servesDistrict(m, d) === "exact");
   const city = inCat.filter((m) => servesDistrict(m, d) === "city");
