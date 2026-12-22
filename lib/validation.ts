@@ -62,7 +62,7 @@ export function requestSchema(lang: Locale) {
 export function masterApplicationSchema(lang: Locale) {
   const e = getDict(lang).errors;
   return z.object({
-    name: z.string({ message: e.name }).trim().min(2, e.name).max(80),
+    name: z.string({ message: e.name }).trim().min(2, e.name).max(80).refine((v) => !/(?:\d[\s()+-]*){7,}|https?:|www\./i.test(v), e.nameContacts),
     category: z.enum(CATEGORY_IDS, { message: e.direction }),
     services: z.string({ message: e.services }).trim().min(5, e.services).max(1500),
     about: z.string().trim().max(2000).nullable().optional().transform((v) => v ?? ""),

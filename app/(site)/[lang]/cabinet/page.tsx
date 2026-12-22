@@ -107,6 +107,7 @@ import { AvailabilityCard } from "@/components/AvailabilityCard";
 import { formatDay, isAwayNow } from "@/lib/availability";
 import { ReviewReply } from "@/components/ReviewReply";
 import { Stars } from "@/components/Stars";
+import { AskReview } from "@/components/AskReview";
 import { listMasterReviews } from "@/lib/reviews-db";
 
 export const dynamic = "force-dynamic";
@@ -459,6 +460,7 @@ export default async function CabinetPage({ params, searchParams }: Props) {
       {tab === "reviews" && (
         <section className="mt-4 rounded-2xl border border-line p-5">
           <h2 className="text-[18px] font-bold">{rv.cabinetTitle}</h2>
+          {bot && m.status === "published" && <AskReview lang={lang} reviewUrl={`https://t.me/${bot}?start=rv_${m.id}`} />}
           {reviews.length === 0 ? (
             <p className="mt-2 text-[14px] leading-relaxed text-muted">{rv.cabinetNone}</p>
           ) : (

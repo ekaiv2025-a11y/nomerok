@@ -242,6 +242,7 @@ const en: Dict = {
     phoneRequired: "Enter a phone number",
     phoneInvalid: "Check the number, e.g. 555 12 34 56",
     name: "Enter your name",
+    nameContacts: "Keep only your name or business name here. Phone and links go in their own fields below",
     direction: "Choose a category",
     services: "List at least one service",
     telegram: "Telegram username in Latin letters, e.g. @ivan_master",

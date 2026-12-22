@@ -9,6 +9,7 @@ import { eventsOfMaster } from "@/lib/events-db";
 import { EventCard } from "@/components/EventCard";
 import { portfolioSections } from "@/lib/portfolio";
 import type { Metadata } from "next";
+import { cache, Suspense } from "react";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { orgsOfMaster } from "@/lib/org-db";
@@ -17,7 +18,8 @@ import { formatPhone } from "@/lib/phone";
 import { adminGetMaster, getPublishedMasterBySlug } from "@/lib/db";
 import { publicDocuments } from "@/lib/documents";
 import { categoryLabel, categoryPlural, languageLabel, MEDICAL_CATEGORIES } from "@/lib/categories";
-import { getDict, href, isLocale } from "@/lib/i18n";
+import { getDict, href, isLocale, type Locale } from "@/lib/i18n";
+import type { PublicMaster } from "@/lib/types";
 import { pageMeta } from "@/lib/i18n/page";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { buildingsOfMaster, fastResponders } from "@/lib/db";
@@ -42,11 +44,13 @@ import { listPublishedReviews } from "@/lib/reviews-db";
 import { botUsername } from "@/lib/telegram";
 import { liveOffer } from "@/lib/referral-db";
 import { ReferralBox, RefBanner } from "@/components/ReferralBox";
-import { currentClient } from "@/lib/client-auth";
 import { localizeMaster } from "@/lib/translate-db";
 import { publicCatalog } from "@/lib/public-catalog";
 
 export const dynamic = "force-dynamic";
+
+/** Анкета нужна и описанию страницы, и самой странице — берём из базы один раз за заход. */
+const loadMaster = cache(getPublishedMasterBySlug);
 
 type Props = { params: Promise<{ lang: string; slug: string }>; searchParams?: Promise<{ orig?: string }> };
 
@@ -54,7 +58,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, slug } = await params;
   if (!isLocale(lang)) return {};
   const t = getDict(lang);
-  const raw = await getPublishedMasterBySlug(slug).catch(() => null);
+  const raw = await loadMaster(slug).catch(() => null);
   const m = await localizeMaster(raw, lang);
   if (!m || !raw) return { title: t.meta.masterNotFound };
   const title = t.meta.masterTitle(m.name, categoryLabel(m.category, lang), cityIn(m.city, lang));
@@ -79,7 +83,7 @@ export default async function MasterPage({ params, searchParams }: Props) {
   const { lang, slug } = await params;
   if (!isLocale(lang)) notFound();
   const showOrig = (await searchParams)?.orig === "1";
-  const raw = await getPublishedMasterBySlug(slug);
+  const raw = await loadMaster(slug);
   const tr = await localizeMaster(raw, lang);
   const m = showOrig ? raw : tr;
   if (!m) {
@@ -91,12 +95,30 @@ export default async function MasterPage({ params, searchParams }: Props) {
   const d = getDict(lang);
   const t = d.master;
   const rv = d.reviews;
-  const reviews = m.demo ? [] : await listPublishedReviews(m.id).catch(() => []);
+  const real = !m.demo;
+  const isRealtor = m.category === "realtor" || (m.extra_categories ?? []).includes("realtor");
+  // Всё для анкеты запрашиваем одновременно: раньше запросы шли по очереди, и страница открывалась 2–3 секунды
+  const [reviews, authored, row, bot, eventsAll, listings, orgs, bonus, worked, fastSet] = await Promise.all([
+    real ? listPublishedReviews(m.id).catch(() => []) : [],
+    real ? import("@/lib/posts-db").then((x) => x.postsByAuthor(m.id)).catch(() => []) : [],
+    // полная анкета — только если есть документы или это анкета из реестра (там рабочие телефоны)
+    m.docs_verified || m.imported ? adminGetMaster(m.id).catch(() => null) : null,
+    real ? botUsername() : null,
+    real ? eventsOfMaster(m.id, true).catch(() => []) : [],
+    real && isRealtor ? listingsOf(m.id).catch(() => []) : [],
+    real ? orgsOfMaster(m.id).catch(() => []) : [],
+    // 🎁 бонус за рекомендацию (если специалист включил и бонусы не закончились)
+    real ? liveOffer(m.id) : null,
+    // «Работал в ЖК»: дома из заявок, где клиент подтвердил, что договорился с этим специалистом
+    real ? buildingsOfMaster(m.id).catch(() => [] as string[]) : [],
+    // «Отвечает быстро»: обычно откликается на заявки в течение часа (по откликам за 90 дней)
+    real ? fastResponders().catch(() => new Set<string>()) : new Set<string>(),
+  ]);
   // статьи, которые специалист написал для журнала NomerOk
-  const myArticles = m.demo ? [] : (await import("@/lib/posts-db").then((x) => x.postsByAuthor(m.id)).catch(() => [])).filter((p) => p.status === "published").sort((a, b) => (b.published_at ?? b.created_at).localeCompare(a.published_at ?? a.created_at));
+  const myArticles = authored.filter((p) => p.status === "published").sort((a, b) => (b.published_at ?? b.created_at).localeCompare(a.published_at ?? a.created_at));
   // Проверенные документы, которые специалист разрешил показывать (ссылки действуют час)
-  const docs = m.docs_verified ? await publicDocuments((await adminGetMaster(m.id).catch(() => null))?.documents) : [];
-  const bot = m.demo ? null : await botUsername();
+  const docs = m.docs_verified ? await publicDocuments(row?.documents) : [];
+  const fast = fastSet.has(m.id);
   const dateFmt = new Intl.DateTimeFormat(lang === "ka" ? "ka-GE" : lang === "en" ? "en-GB" : "ru-RU", { day: "numeric", month: "long", year: "numeric" });
   const reviewBody = (r: (typeof reviews)[number], i: number) => (
                       <>
@@ -132,30 +154,14 @@ export default async function MasterPage({ params, searchParams }: Props) {
                       </>
   );
   const cat = categoryLabel(m.category, lang);
-  const events = m.demo ? [] : (await eventsOfMaster(m.id, true).catch(() => [])).slice(0, 4);
+  const events = eventsAll.slice(0, 4);
   // У риелторов и агентств — их объекты (опубликованные объявления)
-  const objects = !m.demo && (m.category === "realtor" || (m.extra_categories ?? []).includes("realtor")) ? (await listingsOf(m.id).catch(() => [])).filter((l) => l.status === "published") : [];
-  const works = m.demo ? [] : (await orgsOfMaster(m.id).catch(() => [])).filter((x) => x.place.status === "published");
+  const objects = listings.filter((l) => l.status === "published");
+  const works = orgs.filter((x) => x.place.status === "published");
   // Анкета из открытого реестра (нотариусы и т. п.), без клиники: рабочие телефоны самой анкеты
-  const ownPhones = m.imported && !works[0] ? await adminGetMaster(m.id).then((x) => (x ? registryPhones(x) : [])).catch(() => []) : [];
-  // 🎁 бонус за рекомендацию (если специалист включил и бонусы не закончились)
-  const bonus = m.demo ? null : await liveOffer(m.id);
-  const me = bonus ? await currentClient().catch(() => null) : null;
-
-  // «Работал в ЖК»: дома из заявок, где клиент подтвердил, что договорился с этим специалистом
-  const worked = m.demo ? [] : await buildingsOfMaster(m.id).catch(() => [] as string[]);
-  // «Отвечает быстро»: обычно откликается на заявки в течение часа (по откликам за 90 дней)
-  const fast = m.demo ? false : (await fastResponders().catch(() => new Set<string>())).has(m.id);
+  const ownPhones = m.imported && !works[0] && row ? registryPhones(row) : [];
   const services = m.services.split(/\n/).map((s) => s.trim()).filter(Boolean);
   const url = `${SITE_URL}/${lang}/master/${m.slug}`;
-
-  // Другие специалисты: сначала из той же категории, потом остальные (до 8 штук)
-  const all = await publicCatalog(lang).catch(() => []);
-  const others = all.filter((x) => x.id !== m.id && x.city === m.city);
-  // Похожие — только того же направления (основного или дополнительного), без сантехников под маникюром
-  // Только та же основная категория: доп. категории («Также») дают странные совпадения
-  const similar = others.filter((x) => x.category === m.category).slice(0, 8);
-  const sameCount = similar.length;
 
   // Разметка schema.org: поисковики и ИИ-ответы понимают, кто это, где работает, что делает и какие отзывы.
   // Телефон в разметку не кладём — он открывается кнопкой «Показать контакты».
@@ -590,8 +596,6 @@ export default async function MasterPage({ params, searchParams }: Props) {
               friend={bonus.offer.friend}
               reward={bonus.offer.reward}
               left={bonus.left}
-              defaultName={me?.tgName}
-              signedIn={!!me}
               hasRef={bonus.ref}
               repost={bonus.repost ? bonus.offer.repost : null}
               url={m.short ? `${SITE_URL}/${m.short}` : `${SITE_URL}/${lang}/master/${m.slug}`}
@@ -607,20 +611,31 @@ export default async function MasterPage({ params, searchParams }: Props) {
           )}
       </div>
 
-      {similar.length > 0 && (
-        <section className="mt-14 border-t border-line pt-8">
-          <h2 className="text-[20px] font-bold">{sameCount > 0 ? t.similarTitle(categoryPlural(m.category, lang)) : t.othersTitle}</h2>
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-            {similar.map((x) => (
-              <MasterCard key={x.id} m={x} lang={lang} />
-            ))}
-          </div>
-          <Link href={m.city === "batumi" && seoCategoryIds().includes(m.category) ? href(lang, `/services/${m.category}`) : `${href(lang)}?${m.city !== "batumi" ? `city=${m.city}&` : ""}cat=${m.category}`} className="btn-ghost mx-auto mt-6 flex h-12 w-full max-w-xs text-[15px]">
-              {t.allLink}
-            </Link>
-        </section>
-      )}
+      {/* Похожие догружаются следом: сама анкета их не ждёт */}
+      <Suspense fallback={null}>
+        <Similar m={m} lang={lang} />
+      </Suspense>
     </div>
+  );
+}
+
+/** Похожие — только та же основная категория в том же городе: доп. категории («Также») дают странные совпадения. */
+async function Similar({ m, lang }: { m: PublicMaster; lang: Locale }) {
+  const t = getDict(lang).master;
+  const similar = (await publicCatalog(lang).catch(() => [])).filter((x) => x.id !== m.id && x.city === m.city && x.category === m.category).slice(0, 8);
+  if (!similar.length) return null;
+  return (
+    <section className="mt-14 border-t border-line pt-8">
+      <h2 className="text-[20px] font-bold">{t.similarTitle(categoryPlural(m.category, lang))}</h2>
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+        {similar.map((x) => (
+          <MasterCard key={x.id} m={x} lang={lang} />
+        ))}
+      </div>
+      <Link href={m.city === "batumi" && seoCategoryIds().includes(m.category) ? href(lang, `/services/${m.category}`) : `${href(lang)}?${m.city !== "batumi" ? `city=${m.city}&` : ""}cat=${m.category}`} className="btn-ghost mx-auto mt-6 flex h-12 w-full max-w-xs text-[15px]">
+        {t.allLink}
+      </Link>
+    </section>
   );
 }
 const CC_SOLO = {

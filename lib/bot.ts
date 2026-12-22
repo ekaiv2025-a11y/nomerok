@@ -1334,11 +1334,20 @@ async function sendWeeklyStats(force = false): Promise<number> {
             ? b.statsTipReviews
             : b.statsTipDone;
     const o = OKNA[m.lang] ?? OKNA.ru;
-    await sendTo(m.tg_chat_id, `${b.weeklyStats(st.views, st.contacts, st.taken)}\n\n${tip}`, [[{ text: o.today, callback_data: "slot:0" }, { text: o.tomorrow, callback_data: "slot:1" }], [await cabinetButton(m)], [inviteButton(m.lang)]]);
+    await sendTo(m.tg_chat_id, `${b.weeklyStats(st.views, st.contacts, st.taken)}\n\n${tip}`, [[{ text: o.today, callback_data: "slot:0" }, { text: o.tomorrow, callback_data: "slot:1" }], ...(await askReviewRow(m, !!reviewsBy.get(m.id))), [await cabinetButton(m)], [inviteButton(m.lang)]]);
     await adminUpdateMaster(m.id, { stats_sent_at: new Date().toISOString() });
     n++;
   }
   return n;
+}
+
+/** Отзывов ещё нет — под недельной сводкой кнопка с готовым сообщением для прошлых клиентов. */
+async function askReviewRow(m: Master, has: boolean): Promise<{ text: string; url: string }[][]> {
+  const { botUsername } = await import("./telegram");
+  const bot = has ? null : await botUsername().catch(() => null);
+  if (!bot) return [];
+  const { askReviewShare, askReviewText } = await import("./ask-review");
+  return [[{ text: askReviewText(m.lang).btn, url: askReviewShare(m.lang, `https://t.me/${bot}?start=rv_${m.id}`) }]];
 }
 
 /** Понедельник: сводка для админа — сколько людей пришло, откуда, что искали, сколько заявок и регистраций. */

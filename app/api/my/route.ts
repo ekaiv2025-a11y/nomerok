@@ -1,8 +1,14 @@
 import { NextResponse } from "next/server";
-import { CLIENT_COOKIE, currentClientChatId } from "@/lib/client-auth";
+import { CLIENT_COOKIE, currentClient, currentClientChatId } from "@/lib/client-auth";
 import { syncFavs } from "@/lib/client-db";
 import { getRequest, updateRequest } from "@/lib/db";
 import { notifyAdmin, escapeHtml } from "@/lib/telegram";
+
+/** Вошёл ли клиент и как его зовут — для форм на страницах из кеша. Ответ только для него самого. */
+export async function GET() {
+  const me = await currentClient().catch(() => null);
+  return NextResponse.json(me ? { ok: true, name: me.tgName } : { ok: false }, { headers: { "Cache-Control": "private, no-store" } });
+}
 
 /** Кабинет клиента: закрыть заявку, синхронизировать избранное, выйти. */
 export async function POST(req: Request) {

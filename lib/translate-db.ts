@@ -132,6 +132,16 @@ export async function localizeMasters<T extends PublicMaster>(list: T[], lang: L
 }
 export async function localizeMaster<T extends PublicMaster>(m: T | null, lang: Locale, opts: { orig?: boolean } = {}): Promise<T | null> {
   if (!m) return null;
+  // Переводы всех анкет в памяти устарели, а нужна одна — берём только её строку
+  const sb = supabase();
+  if (sb && !(cache && Date.now() - cache.at < 60_000)) {
+    const r = await sb.from("master_translations").select("*").eq("master_id", m.id).maybeSingle();
+    if (!r.error) {
+      const rows = new Map<string, TrRow>(r.data ? [[m.id, r.data as TrRow]] : []);
+      scheduleMissing([m], rows);
+      return opts.orig ? m : apply(m, lang, rows.get(m.id));
+    }
+  }
   return (await localizeMasters([m], lang, opts))[0];
 }
 

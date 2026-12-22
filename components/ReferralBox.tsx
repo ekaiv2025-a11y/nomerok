@@ -42,12 +42,10 @@ export function ReferralBox({
   friend,
   reward,
   left,
-  defaultName,
   hasRef = true,
   repost = null,
   url = "",
   card = null,
-  signedIn = false,
 }: {
   lang: Locale;
   slug: string;
@@ -55,7 +53,6 @@ export function ReferralBox({
   friend: string;
   reward: string;
   left: number | null;
-  defaultName?: string;
   /** есть бонус за рекомендацию (коды) */
   hasRef?: boolean;
   /** бонус за репост — текст условий */
@@ -64,8 +61,6 @@ export function ReferralBox({
   url?: string;
   /** картинка для сторис */
   card?: string | null;
-  /** вошёл на сайт — сможем прислать уведомление о бонусе */
-  signedIn?: boolean;
 }) {
   const t = REF_TEXT[lang];
   const bt = BONUS[lang];
@@ -73,19 +68,28 @@ export function ReferralBox({
   const [canShare, setCanShare] = useState(false);
   useEffect(() => setCanShare(typeof navigator !== "undefined" && !!navigator.share), []);
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState(defaultName ?? "");
+  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [res, setRes] = useState<{ code: string; url: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
+  // Кто вошёл, спрашиваем отдельно: сама страница одна на всех (лежит в кеше), имён в ней быть не должно
+  const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
-    if (defaultName) return;
     try {
       const n = localStorage.getItem("nm_ref_name");
       if (n) setName(n);
     } catch {}
-  }, [defaultName]);
+    fetch("/api/my", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (!d?.ok) return;
+        setSignedIn(true);
+        if (d.name) setName((v) => v || d.name);
+      })
+      .catch(() => {});
+  }, []);
 
   async function get() {
     setErr("");
