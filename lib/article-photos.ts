@@ -78,6 +78,20 @@ export const CAT_PHOTO: Record<string, string> = {
 
 /** Обложка, выбранная вручную (точное фото с Commons, с автором и лицензией) — когда поиск по теме даёт не то. */
 export const COVER_PICK: Record<string, { url: string; credit: string; license: string; source: string }> = {
+  // фотограф в Батуми: закат с пальмами на набережной
+  "fotograf-batumi-ceny-2026": {
+    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Batumi_Sunset_On_The_Black_Sea_%2855651140%29.jpeg/1280px-Batumi_Sunset_On_The_Black_Sea_%2855651140%29.jpeg",
+    credit: "Kyle Lamothe",
+    license: "CC BY 3.0",
+    source: "https://commons.wikimedia.org/wiki/File:Batumi_Sunset_On_The_Black_Sea_(55651140).jpeg",
+  },
+  // фотограф в Тбилиси: серные бани Абанотубани
+  "fotograf-tbilisi-ceny-2026": {
+    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/2014_Tbilisi%2C_%C5%81a%C5%BAnie_siarkowe_w_Abanotubani_%2813%29.jpg/1280px-2014_Tbilisi%2C_%C5%81a%C5%BAnie_siarkowe_w_Abanotubani_%2813%29.jpg",
+    credit: "Marcin Konsek",
+    license: "CC BY-SA 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:2014_Tbilisi,_%C5%81a%C5%BAnie_siarkowe_w_Abanotubani_(13).jpg",
+  },
   // статья тренера о боли в пояснице: женщина за ноутбуком держится за поясницу
   "bol-v-poyasnitse-ne-vsegda-problema-poyasnitsy": {
     url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Feeling_discomfort_at_home_while_working_on_a_laptop_during_the_day.jpg/1280px-Feeling_discomfort_at_home_while_working_on_a_laptop_during_the_day.jpg",
