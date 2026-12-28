@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import { BoardEditor } from "@/components/board/BoardEditor";
-import { BoardLogin, BoardPhone } from "@/components/board/BoardLogin";
+import { BoardLogin } from "@/components/board/BoardLogin";
 import { BoardNav } from "@/components/board/BoardNav";
 import { ConfirmSubmit } from "@/components/board/ConfirmSubmit";
 import { SellerFace } from "@/components/board/SellerFace";
 import { Img } from "@/components/Img";
 import { boardHref, boardPrice, subOf, type BoardItem } from "@/lib/board";
+import { accountByChatId } from "@/lib/accounts";
 import { boardMe, phoneReady } from "@/lib/board-auth";
 import { boardAlerts, boardOfOwner, nextBump } from "@/lib/board-db";
 import { ratingOf, reviewsOf } from "@/lib/board-profile";
@@ -38,16 +39,15 @@ export default async function BoardMy({ params, searchParams }: LangParams & { s
     </div>
   );
   if (!who) return wrap(<BoardLogin lang={lang} next={`/${lang}/board/my${sp.edit && /^[0-9a-f-]{36}$/.test(sp.edit) ? `?edit=${sp.edit}` : ""}`} />);
-  const [list, searches, reviews] = await Promise.all([boardOfOwner(who.chatId), boardAlerts(who.chatId), reviewsOf(who.chatId)]);
+  const [list, searches, reviews, acc] = await Promise.all([boardOfOwner(who.chatId), boardAlerts(who.chatId), reviewsOf(who.chatId), accountByChatId(who.chatId)]);
   const p = who.profile;
 
   const edit = sp.edit ? list.find((i) => i.id === sp.edit) : null;
-  if (edit && !phoneReady(p)) return wrap(<BoardPhone lang={lang} next={`/${lang}/board/my?edit=${edit.id}`} />);
-  if (edit && phoneReady(p))
+  if (edit)
     return wrap(
       <>
         <h1 className="mb-6 mt-6 text-[26px] font-bold">{t.editTitle}</h1>
-        <BoardEditor lang={lang} initial={edit} start={{ cat: edit.cat, sub: edit.sub, city: edit.city }} contact={{ name: who.name, phone: p.phone }} />
+        <BoardEditor lang={lang} initial={edit} start={{ cat: edit.cat, sub: edit.sub, city: edit.city }} contact={{ name: who.name, phone: phoneReady(p) ? p.phone : null }} />
       </>,
     );
 
@@ -71,7 +71,7 @@ export default async function BoardMy({ params, searchParams }: LangParams & { s
           {PA[lang].settings}
         </Link>
       </div>
-      {who.chatId < 0 && !p?.notify_chat_id && (
+      {who.chatId < 0 && !p?.notify_chat_id && !acc?.email && (
         <p className="mt-3 rounded-xl bg-[#fdf6e6] p-3 text-[14.5px] text-[#5a4410]">
           {PA[lang].notifyNone}{" "}
           <Link href={`/${lang}/board/profile`} className="font-semibold underline">

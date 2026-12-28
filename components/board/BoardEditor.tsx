@@ -34,7 +34,7 @@ type F = {
 };
 
 /** Форма объявления: название → рубрика → параметры → фото → цена → место → контакты. */
-export function BoardEditor({ lang, initial, start, contact }: { lang: Locale; initial?: BoardItem | null; start: { cat: string; sub: string; city: string }; contact: { name: string; phone: string } }) {
+export function BoardEditor({ lang, initial, start, contact }: { lang: Locale; initial?: BoardItem | null; start: { cat: string; sub: string; city: string }; contact: { name: string; phone: string | null } }) {
   const t = BT[lang];
   const router = useRouter();
   const [f, setF] = useState<F>(() => ({
@@ -358,24 +358,32 @@ export function BoardEditor({ lang, initial, start, contact }: { lang: Locale; i
         <div className="mt-2 flex items-center justify-between gap-3 rounded-2xl border border-line p-3.5">
           <div className="min-w-0">
             <p className="truncate text-[15px] font-semibold">{contact.name}</p>
-            <p className="mt-0.5 text-[14.5px]">{formatPhone(contact.phone)}</p>
-            <p className="mt-0.5 flex items-center gap-1 text-[13px] text-brand">
-              <BadgeCheck className="h-4 w-4 shrink-0" /> {PA[lang].phoneOk}
-            </p>
+            {contact.phone ? (
+              <>
+                <p className="mt-0.5 text-[14.5px]">{formatPhone(contact.phone)}</p>
+                <p className="mt-0.5 flex items-center gap-1 text-[13px] text-brand">
+                  <BadgeCheck className="h-4 w-4 shrink-0" /> {PA[lang].phoneOk}
+                </p>
+              </>
+            ) : (
+              <p className="mt-0.5 text-[14.5px]">{PA[lang].noPhone}</p>
+            )}
           </div>
-          <a href={`/${lang}/board/profile`} target="_blank" className="btn h-10 shrink-0 border border-line px-4 text-[13.5px] hover:border-ink">
-            {t.edit}
+          <a href={`/${lang}/board/profile${contact.phone ? "" : "#phone"}`} target="_blank" className="btn h-10 shrink-0 whitespace-nowrap border border-line px-4 text-[13.5px] hover:border-ink">
+            {contact.phone ? t.edit : PA[lang].addPhone}
           </a>
         </div>
-        <p className="mt-1.5 text-[13px] text-muted">{PA[lang].fromPhone}</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {(["both", "msg", "call"] as const).map((k) => (
-            <button key={k} type="button" aria-pressed={f.contact_mode === k} onClick={() => set("contact_mode", k)} className={chip(f.contact_mode === k)}>
-              {t.fMode[k]}
-            </button>
-          ))}
-        </div>
-        <p className="mt-2 text-[13.5px] text-muted">{t.fModeHint}</p>
+        <p className="mt-1.5 text-[13px] text-muted">{contact.phone ? PA[lang].fromPhone : PA[lang].noPhoneHint}</p>
+        {contact.phone && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {(["both", "msg", "call"] as const).map((k) => (
+              <button key={k} type="button" aria-pressed={f.contact_mode === k} onClick={() => set("contact_mode", k)} className={chip(f.contact_mode === k)}>
+                {t.fMode[k]}
+              </button>
+            ))}
+          </div>
+        )}
+        {contact.phone && <p className="mt-2 text-[13.5px] text-muted">{t.fModeHint}</p>}
         <E k="phone" />
       </section>
 

@@ -38,10 +38,10 @@ export async function POST(req: Request) {
   const price = price_kind === "fixed" ? num(b.price, 100_000_000) : null;
   if (!draft && price_kind === "fixed" && price == null) return fail(e.price, "price");
   const currency = oneOf<BoardCurrency>(b.currency, ["GEL", "USD", "EUR"], "GEL");
-  const contact_mode = oneOf(b.contact_mode, ["both", "msg", "call"] as const, "both");
-  // номер, имя и тип продавца — только из профиля: чужой телефон в объявление не вписать
+  // номер, имя и тип продавца — только из профиля: чужой телефон в объявление не вписать.
+  // Номер не подтверждён — объявление выходит без телефона, покупатели пишут на сайте.
   const me = who.profile;
-  if (!draft && !phoneReady(me)) return fail(e.phone, "phone");
+  const contact_mode = phoneReady(me) ? oneOf(b.contact_mode, ["both", "msg", "call"] as const, "both") : "msg";
 
   const attrs: Record<string, string> = {};
   let year: number | null = null;
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
   const data = {
     seller_type: me?.seller_type ?? "private",
     contact_name: who.name.slice(0, 60) || null,
-    contact_phone: me?.phone_verified_at ? me.phone : null,
+    contact_phone: phoneReady(me) ? me.phone : null,
     contact_mode,
     cat: String(b.cat),
     sub: sub.id,

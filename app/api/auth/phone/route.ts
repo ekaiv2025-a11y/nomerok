@@ -1,26 +1,37 @@
 import { NextResponse } from "next/server";
-import { accountByChatId, accountChatId, createPhoneAccount } from "@/lib/accounts";
+import { AUTH } from "@/lib/auth-text";
+import { accountByChatId, accountByEmail, accountChatId, createPhoneAccount, loginAccount, normEmail, validEmail } from "@/lib/accounts";
 import { applyCookies, asLang, finishLogin, safeNext } from "@/lib/account-auth";
-import { checkCode, codeVia } from "@/lib/auth-codes";
+import { checkCode, codeVia, issueCode } from "@/lib/auth-codes";
 import { boardUser } from "@/lib/board-auth";
 import { isLocked, passwordFail, profileByPhone, profileOf, saveProfile, type BoardProfile } from "@/lib/board-profile";
 import { CLIENT_COOKIE, clientCookieValue } from "@/lib/client-auth";
+import { mailEnabled, mailLayout, sendMail } from "@/lib/mail";
 import { normalizePhone } from "@/lib/phone";
 import { checkPassword, goodPassword, hashPassword, sendPhoneCode, telKey } from "@/lib/phone-auth";
 import { PA } from "@/lib/phone-text";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/request-info";
 import { readSigned, signData } from "@/lib/signed";
+import { isDisposableEmail } from "@/lib/spam-guard";
 import { botLink } from "@/lib/telegram";
 
-/** Номер подтверждён кодом — ждём имя и пароль (или новый пароль). Живёт 30 минут. */
-type Ticket = { p: string; r?: 1; t?: number };
+/** Номер (p) или почта (e) подтверждены кодом — ждём имя и пароль (или новый пароль). Живёт 30 минут. */
+type Ticket = { p?: string; e?: string; r?: 1; t?: number };
+
+/** Профиль по подтверждённому телефону или по почте аккаунта. */
+async function find(phone: string | null, email: string | null): Promise<BoardProfile | null> {
+  if (phone) return profileByPhone(phone);
+  const acc = email ? await accountByEmail(email) : null;
+  return acc ? profileOf(accountChatId(acc.num)) : null;
+}
 
 const badName = (v: string) => v.length < 2 || /(?:\d[\s()+-]*){7,}|https?:|www\.|@/i.test(v);
 
 /**
- * Вход и регистрация по номеру телефона, как на досках объявлений:
- * login — номер и пароль; send — прислать код; verify — проверить код;
+ * Вход и регистрация на доске: в одном поле телефон или почта (как на Avito).
+ * Код на почту — письмом, на телефон — через бота (или СМС, если подключены). Дальше:
+ * login — телефон или почта и пароль; send — прислать код; verify — проверить код;
  * finish — имя и пароль нового профиля (или новый пароль после «Забыли пароль?»).
  */
 export async function POST(req: Request) {
@@ -46,33 +57,37 @@ export async function POST(req: Request) {
 
   if (b.action === "finish") {
     const tk = readSigned<Ticket>("phone-new", String(b.ticket ?? ""));
-    if (!tk?.p) return fail(e.ticket, "ticket");
+    if (!tk?.p && !tk?.e) return fail(e.ticket, "ticket");
     const pass = String(b.password ?? "");
     if (!goodPassword(pass)) return fail(e.pass, "password");
-    const have = await profileByPhone(tk.p);
+    const have = await find(tk.p ?? null, tk.e ?? null);
     if (tk.r) {
       if (!have) return fail(e.ticket, "ticket");
       await saveProfile(have.chat_id, { pass_hash: await hashPassword(pass), fails: 0, locked_until: null });
       return enter(have);
     }
-    if (have) return fail(e.ticket, "ticket"); // профиль уже создан (второе нажатие, старая вкладка)
+    if (have?.pass_hash) return fail(e.ticket, "ticket"); // профиль уже создан (второе нажатие, старая вкладка)
     const name = String(b.name ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
     if (badName(name)) return fail(e.name, "name");
-    const chat_id = tk.t ?? accountChatId((await createPhoneAccount(name, lang)).num);
     try {
-      return await enter(await saveProfile(chat_id, { name, phone: tk.p, phone_verified_at: new Date().toISOString(), pass_hash: await hashPassword(pass), lang }));
+      const chat_id = tk.e ? accountChatId((await loginAccount({ provider: "email", key: tk.e, email: tk.e, emailVerified: true, name, lang })).num) : (tk.t ?? accountChatId((await createPhoneAccount(name, lang)).num));
+      return await enter(await saveProfile(chat_id, { name, ...(tk.p ? { phone: tk.p, phone_verified_at: new Date().toISOString() } : {}), pass_hash: await hashPassword(pass), lang }));
     } catch (x) {
       console.error("[phone] профиль", x);
       return fail(e.net, "net", 500);
     }
   }
 
-  const phone = normalizePhone(String(b.phone ?? ""));
-  if (!phone) return fail(e.phone, "phone");
+  // в поле — почта или телефон
+  const raw = String(b.phone ?? "").trim();
+  const email = raw.includes("@") ? normEmail(raw) : null;
+  if (email && !validEmail(email)) return fail(e.email, "phone");
+  const phone = email ? null : normalizePhone(raw);
+  if (!email && !phone) return fail(e.phone, "phone");
 
   if (b.action === "login") {
     if (!rateLimit("phonelogin:" + ip, 40)) return fail(e.locked, "password", 429);
-    const p = await profileByPhone(phone);
+    const p = await find(phone, email);
     if (p && isLocked(p)) return fail(e.locked, "password", 429);
     if (!(await checkPassword(String(b.password ?? ""), p?.pass_hash))) {
       if (p?.pass_hash) await passwordFail(p).catch(() => null);
@@ -84,6 +99,16 @@ export async function POST(req: Request) {
 
   if (b.action === "send") {
     if (!rateLimit("phonesend:" + ip, 20)) return fail(e.many, "phone", 429);
+    if (email) {
+      if (isDisposableEmail(email)) return fail(e.tempMail, "phone");
+      if (!mailEnabled()) return fail(e.mailOff, "phone", 503);
+      const code = await issueCode(email);
+      if (!code) return fail(e.many, "phone", 429);
+      const t = AUTH[lang];
+      const sent = await sendMail({ to: email, subject: t.subject(code), html: mailLayout({ title: t.mailTitle, bodyHtml: t.mailBody(code) }) });
+      return sent ? NextResponse.json({ ok: true, via: "mail", phone: email }) : fail(e.mailOff, "phone", 502);
+    }
+    if (!phone) return fail(e.phone, "phone");
     const via = b.via === "bot" ? "bot" : await sendPhoneCode(phone, lang, ip);
     if (via === "many") return fail(e.many, "phone", 429);
     return NextResponse.json({ ok: true, via, phone, bot: await botLink(`code_${lang}`) });
@@ -91,6 +116,16 @@ export async function POST(req: Request) {
 
   if (b.action === "verify") {
     if (!rateLimit("phonecode:" + ip, 30)) return fail(e.many, "code", 429);
+    if (email) {
+      const res = await checkCode(email, String(b.code ?? ""));
+      if (res !== "ok") return fail(res === "bad" ? e.code : e.expired, "code");
+      const p = await find(null, email);
+      if (p?.pass_hash && b.mode !== "reset") return enter(p);
+      if (p?.pass_hash) return NextResponse.json({ ok: true, step: "reset", ticket: signData("phone-new", { e: email, r: 1 }, 0.5) });
+      // новый человек или уже входил на сайт по почте, но профиля с паролем ещё нет
+      return NextResponse.json({ ok: true, step: "new", ticket: signData("phone-new", { e: email }, 0.5), name: p?.name || (await accountByEmail(email))?.name || "" });
+    }
+    if (!phone) return fail(e.phone, "phone");
     const via = await codeVia(telKey(phone));
     const res = await checkCode(telKey(phone), String(b.code ?? ""));
     if (res !== "ok") return fail(res === "bad" ? e.code : e.expired, "code");

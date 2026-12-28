@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { BoardEditor } from "@/components/board/BoardEditor";
-import { BoardLogin, BoardPhone } from "@/components/board/BoardLogin";
+import { BoardLogin } from "@/components/board/BoardLogin";
 import { BoardNav } from "@/components/board/BoardNav";
 import { subOf } from "@/lib/board";
 import { boardMe, phoneReady } from "@/lib/board-auth";
@@ -30,15 +30,13 @@ export default async function BoardNew({ params, searchParams }: LangParams & { 
       <BoardNav lang={lang} />
       {!who ? (
         <BoardLogin lang={lang} next={next} />
-      ) : !phoneReady(who.profile) ? (
-        <BoardPhone lang={lang} next={next} />
       ) : (
         <div className="max-w-3xl">
           <h1 className="mb-6 mt-6 text-[26px] font-bold">{BT[lang].newTitle}</h1>
           <BoardEditor
             lang={lang}
             start={{ cat: s ? sp.cat! : "", sub: s?.id ?? "", city: last?.city ?? cityOf((await cookies()).get("nm_city")?.value) }}
-            contact={{ name: who.name, phone: who.profile.phone }}
+            contact={{ name: who.name, phone: phoneReady(who.profile) ? who.profile.phone : null }}
           />
         </div>
       )}

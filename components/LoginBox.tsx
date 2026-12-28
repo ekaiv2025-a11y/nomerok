@@ -38,6 +38,7 @@ export function LoginBox({
   tgLink,
   tgLabel,
   tgBotId,
+  noEmail,
 }: {
   lang: Locale;
   intent: LoginIntent;
@@ -49,6 +50,8 @@ export function LoginBox({
   tgLabel?: string;
   /** id бота — тогда «Войти через Telegram» в одно касание, без перехода в бота */
   tgBotId?: string | null;
+  /** только кнопки: почта уже есть в форме выше (доска объявлений) */
+  noEmail?: boolean;
 }) {
   const t = AUTH[lang];
   const [email, setEmail] = useState("");
@@ -120,9 +123,9 @@ export function LoginBox({
         </a>
       )}
 
-      {(google || facebook || tgLink || tgBotId) && <p className="flex items-center gap-3 pt-2 text-[13px] text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">{t.or}</p>}
+      {!noEmail && (google || facebook || tgLink || tgBotId) && <p className="flex items-center gap-3 pt-2 text-[13px] text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">{t.or}</p>}
 
-      <form
+      {!noEmail && <form
         onSubmit={(e) => {
           e.preventDefault();
           if (intent === "join" && step === "email") track("click", "join", { name: "join_email" });
@@ -173,8 +176,8 @@ export function LoginBox({
             </button>
           </div>
         )}
-      </form>
-      <p className="text-center text-[12px] text-muted">{t.noPass}</p>
+      </form>}
+      {!noEmail && <p className="text-center text-[12px] text-muted">{t.noPass}</p>}
     </div>
   );
 }

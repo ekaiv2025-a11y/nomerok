@@ -156,7 +156,7 @@ export function ProfileSettings(p: P) {
         )}
       </section>
 
-      {p.phone && (
+      {(p.phone || p.notify.email) && (
         <section className={card}>
           <h2 className={h}>{t.pass}</h2>
           <form
@@ -170,7 +170,7 @@ export function ProfileSettings(p: P) {
               }
             }}
           >
-            <input type="tel" name="username" autoComplete="username" value={p.phone} readOnly hidden />
+            <input type="text" name="username" autoComplete="username" value={p.phone ?? p.notify.email ?? ""} readOnly hidden />
             {p.hasPass && (
               <label className="block text-[14px] font-medium">
                 {t.oldPass}

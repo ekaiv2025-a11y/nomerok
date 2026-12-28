@@ -59,7 +59,7 @@ export async function sendMail(o: { to: string; subject: string; html: string })
   }
   if (!mailEnabled()) return null;
   try {
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await fetch(`${process.env.RESEND_API_BASE || "https://api.resend.com"}/emails`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.RESEND_API_KEY!.trim()}` },
       body: JSON.stringify({ from: fromAddr(), to: [o.to], subject: o.subject.slice(0, 150), html: o.html, text: toText(o.html) }),

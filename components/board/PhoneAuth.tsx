@@ -9,19 +9,19 @@ import { formatPhone } from "@/lib/phone";
 type Step = "login" | "phone" | "code" | "new" | "reset";
 
 /**
- * Вход и регистрация по номеру телефона: номер → код (СМС или бот) → имя и пароль.
- * mode="bind" — человек уже вошёл и только подтверждает номер.
+ * Вход и регистрация: телефон или почта → код (письмо, бот или СМС) → имя и пароль.
+ * mode="bind" — человек уже вошёл и только подтверждает номер телефона.
  */
 export function PhoneAuth({ lang, next, mode = "auth", children }: { lang: Locale; next: string; mode?: "auth" | "bind"; children?: React.ReactNode }) {
   const t = PA[lang];
   const [step, setStep] = useState<Step>(mode === "bind" ? "phone" : "login");
   const [reset, setReset] = useState(false);
-  const [phone, setPhone] = useState("+995 ");
+  const [phone, setPhone] = useState(mode === "bind" ? "+995 " : "");
   const [pass, setPass] = useState("");
   const [see, setSee] = useState(false);
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
-  const [via, setVia] = useState<"sms" | "bot">("sms");
+  const [via, setVia] = useState<"sms" | "bot" | "mail">("sms");
   const [bot, setBot] = useState<string | null>(null);
   const [ticket, setTicket] = useState("");
   const [wait, setWait] = useState(0);
@@ -57,9 +57,9 @@ export function PhoneAuth({ lang, next, mode = "auth", children }: { lang: Local
     if (!r) return;
     setVia(r.via);
     setBot(r.bot);
-    setPhone(formatPhone(r.phone));
+    setPhone(r.via === "mail" ? r.phone : formatPhone(r.phone));
     setCode("");
-    setWait(r.via === "sms" ? 60 : 0);
+    setWait(r.via === "bot" ? 0 : 60);
     setStep("code");
   }
   async function submit(e: React.FormEvent) {
@@ -107,8 +107,8 @@ export function PhoneAuth({ lang, next, mode = "auth", children }: { lang: Local
   const small = "text-[14px] font-medium text-brand underline-offset-2 hover:underline";
   const phoneField = (
     <label className="block text-[14px] font-medium">
-      {t.phone}
-      <input type="tel" name="username" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={24} required className={`${input(fail("phone"))} text-[17px]`} />
+      {mode === "bind" ? t.phone : t.ident}
+      <input {...(mode === "bind" ? { type: "tel", inputMode: "tel", autoComplete: "tel" } : { type: "text", inputMode: "email", autoComplete: "username", autoCapitalize: "none", spellCheck: false, placeholder: t.identPh })} name="username" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={100} required className={`${input(fail("phone"))} text-[16px]`} />
     </label>
   );
   const first = step === "login" || step === "phone";
@@ -153,9 +153,9 @@ export function PhoneAuth({ lang, next, mode = "auth", children }: { lang: Local
         )}
         {step === "code" && (
           <>
-            {via === "sms" ? (
+            {via !== "bot" ? (
               <p className="rounded-xl bg-brand-soft p-3 text-[14.5px] text-brand-dark" role="status">
-                {t.sentSms(phone)}
+                {via === "mail" ? t.sentMail(phone) : t.sentSms(phone)}
               </p>
             ) : (
               <div className="rounded-2xl bg-brand-soft p-4 text-brand-dark">
@@ -170,23 +170,30 @@ export function PhoneAuth({ lang, next, mode = "auth", children }: { lang: Local
             )}
             <label className="block text-[14px] font-medium">
               {t.code}
-              <input inputMode="numeric" autoComplete="one-time-code" autoFocus={via === "sms"} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000" required className={`${input(fail("code"))} text-center text-[22px] tracking-[0.3em]`} />
+              <input inputMode="numeric" autoComplete="one-time-code" autoFocus={via !== "bot"} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000" required className={`${input(fail("code"))} text-center text-[22px] tracking-[0.3em]`} />
             </label>
             {errBox}
             {main(t.confirm)}
             <div className="flex flex-col items-center gap-2.5">
-              {via === "sms" && (
+              {via !== "bot" && (
                 <>
                   <button type="button" disabled={wait > 0 || busy} onClick={() => send()} className={`${small} disabled:text-muted disabled:no-underline`}>
                     {wait > 0 ? t.againIn(wait) : t.again}
                   </button>
-                  <button type="button" disabled={busy} onClick={() => send("bot")} className={small}>
-                    {t.noSms}
-                  </button>
+                  {via === "sms" && (
+                    <button type="button" disabled={busy} onClick={() => send("bot")} className={small}>
+                      {t.noSms}
+                    </button>
+                  )}
                 </>
               )}
+              {via === "bot" && mode === "auth" && (
+                <button type="button" onClick={() => (setPhone(""), go("phone"))} className={small}>
+                  {t.useMail}
+                </button>
+              )}
               <button type="button" onClick={() => go("phone")} className={small}>
-                {t.otherPhone}
+                {via === "mail" ? t.otherMail : t.otherPhone}
               </button>
             </div>
           </>
@@ -225,12 +232,10 @@ export function PhoneAuth({ lang, next, mode = "auth", children }: { lang: Local
         )}
       </form>
       {children && first && !reset && (
-        <details className="mt-6 border-t border-line pt-4">
-          <summary className="cursor-pointer list-none text-center text-[14.5px] font-medium text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
-            <span className="underline underline-offset-2">{t.or}</span>
-          </summary>
-          <div className="mt-4">{children}</div>
-        </details>
+        <div className="mt-6">
+          <p className="mb-4 flex items-center gap-3 text-[13px] text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">{t.or}</p>
+          {children}
+        </div>
       )}
     </div>
   );

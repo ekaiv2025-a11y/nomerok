@@ -42,7 +42,8 @@ export async function publishItem(id: string): Promise<boolean> {
   const i = await getBoardItem(id);
   if (!i || i.status === "published") return false;
   await updateBoardItem(i.id, { ...publishPatch(!i.published_at), reports: 0 });
-  await tell(i.owner_chat_id, `✅ Ваше объявление на сайте: «${escapeHtml(i.title)}».\n\nОно проживёт ${BOARD_DAYS} дней, продлить можно одной кнопкой. Когда вам напишут, сообщение придёт сюда — отвечать можно прямо в этом чате.`, [
+  const inTg = (await notifyTarget(i.owner_chat_id)) > 0;
+  await tell(i.owner_chat_id, `✅ Ваше объявление на сайте: «${escapeHtml(i.title)}».\n\nОно проживёт ${BOARD_DAYS} дней, продлить можно одной кнопкой. ${inTg ? "Когда вам напишут, сообщение придёт сюда — отвечать можно прямо в этом чате." : "Когда вам напишут, пришлём письмо со ссылкой на переписку."}`, [
     [{ text: "Открыть объявление", url: itemUrl(i.id) }],
     [{ text: "Мои объявления", url: MY }],
   ]);
@@ -87,6 +88,8 @@ export async function sendBoardMessage(c: BoardChat, side: "buyer" | "seller", t
   const to = side === "buyer" ? c.seller_chat_id : c.buyer_chat_id;
   const from = (side === "buyer" ? c.buyer_name : c.seller_name) || (side === "buyer" ? "Покупатель" : "Продавец");
   const target = await notifyTarget(to);
+  // на почту — одно письмо, пока человек не заглянет в переписку: иначе живая беседа съест дневной лимит писем
+  if (target < 0 && (side === "buyer" ? c.seller_unread : c.buyer_unread) > 0) return;
   const tail = target > 0 ? `\n\n<i>↩️ Ответить: смахните это сообщение влево и напишите текст.</i>\n#c${c.code}` : "";
   await sendTo(target, `💬 <b>${escapeHtml(from)}</b> пишет по объявлению «${escapeHtml(i?.title ?? "")}»:\n\n${escapeHtml(text)}${tail}`, [[{ text: "Открыть переписку", url: `${SITE_URL}/ru/board/messages?chat=${c.id}` }]]).catch(() => null);
 }

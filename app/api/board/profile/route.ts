@@ -30,9 +30,10 @@ export async function POST(req: Request) {
 
   if (b.action === "password") {
     const p = me.profile;
-    if (!p?.phone_verified_at) return fail(e.phone, "phone");
-    if (isLocked(p)) return fail(e.locked, "old", 429);
-    if (p.pass_hash && !(await checkPassword(String(b.old ?? ""), p.pass_hash))) {
+    // пароль нужен вместе с телефоном или почтой: по ним потом входят
+    if (!p?.phone_verified_at && !(await accountByChatId(me.chatId))?.email) return fail(e.phone, "password");
+    if (p && isLocked(p)) return fail(e.locked, "old", 429);
+    if (p?.pass_hash && !(await checkPassword(String(b.old ?? ""), p.pass_hash))) {
       await passwordFail(p).catch(() => null);
       return fail(e.oldPass, "old");
     }

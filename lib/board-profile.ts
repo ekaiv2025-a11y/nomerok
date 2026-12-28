@@ -99,6 +99,8 @@ export async function saveProfile(chatId: number, patch: Partial<Omit<BoardProfi
   const items: Partial<BoardItem> = {
     ...(patch.name !== undefined ? { contact_name: patch.name } : {}),
     ...(patch.phone !== undefined ? { contact_phone: patch.phone } : {}),
+    // первый подтверждённый номер: до него объявления выходили «только сообщения» — теперь можно и звонить
+    ...(patch.phone && !old?.phone ? { contact_mode: "both" as const } : {}),
     ...(patch.seller_type !== undefined ? { seller_type: patch.seller_type } : {}),
   };
   if (sb) {
