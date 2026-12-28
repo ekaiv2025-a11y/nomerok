@@ -22,7 +22,7 @@ export function SaveSearch({ lang, cat, sub, qs }: { lang: Locale; cat?: string;
         setState("busy");
         const r = await fetch("/api/board/alert", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, cat, sub, qs }) }).catch(() => null);
         if (r?.status === 401) {
-          location.href = `/${lang}/login?as=client&next=${encodeURIComponent(`${path}${qs ? `?${qs}` : ""}`)}`;
+          location.href = `/${lang}/board/login?next=${encodeURIComponent(`${path}${qs ? `?${qs}` : ""}`)}`;
           return;
         }
         const d = await r?.json().catch(() => null);

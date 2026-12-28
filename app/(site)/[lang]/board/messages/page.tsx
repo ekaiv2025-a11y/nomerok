@@ -4,11 +4,13 @@ import { ChevronLeft } from "lucide-react";
 import { BoardLogin } from "@/components/board/BoardLogin";
 import { BoardNav } from "@/components/board/BoardNav";
 import { BoardThread } from "@/components/board/BoardThread";
+import { ReviewForm } from "@/components/board/ReviewForm";
 import { Img } from "@/components/Img";
 import { boardPrice } from "@/lib/board";
 import { boardUser } from "@/lib/board-auth";
 import { boardItemsByIds, chatsOf, messagesOf } from "@/lib/board-db";
 import { sideOf } from "@/lib/board-notify";
+import { myReview } from "@/lib/board-profile";
 import { BT, boardWhen } from "@/lib/board-text";
 import { langOf, pageMeta, type LangParams } from "@/lib/i18n/page";
 
@@ -36,6 +38,8 @@ export default async function BoardMessages({ params, searchParams }: LangParams
   const cur = chats.find((c) => c.id === sp.chat) ?? null;
   const messages = cur ? await messagesOf(cur.id) : [];
   const curItem = cur ? items.get(cur.item_id) : null;
+  // отзыв — после того как продавец ответил, один раз по объявлению
+  const canReview = !!cur && sideOf(cur, who.chatId) === "buyer" && messages.some((m) => m.side === "seller") && !(await myReview(who.chatId, cur.item_id));
   const peer = (c: (typeof chats)[number]) => (sideOf(c, who.chatId) === "buyer" ? c.seller_name || t.sellerDefault : c.buyer_name || t.buyer);
   return (
     <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-7">
@@ -83,6 +87,7 @@ export default async function BoardMessages({ params, searchParams }: LangParams
                   </span>
                 </Link>
               </div>
+              {canReview && <ReviewForm key={`r${cur.id}`} chat={cur.id} lang={lang} />}
               <BoardThread key={cur.id} id={cur.id} lang={lang} side={sideOf(cur, who.chatId)!} active={curItem?.status === "published"} initial={messages.map(({ id, side, text, created_at }) => ({ id, side, text, created_at }))} />
             </div>
           ) : (

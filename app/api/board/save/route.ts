@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import { MAX_ACTIVE, BOARD_PHOTOS, boardGel, subOf, type BoardCurrency, type BoardItem } from "@/lib/board";
-import { boardUser } from "@/lib/board-auth";
+import { boardMe, phoneReady } from "@/lib/board-auth";
 import { boardOfOwner, createBoardItem, getBoardItem, updateBoardItem, type BoardDraft } from "@/lib/board-db";
 import { askAdminAboutItem } from "@/lib/board-notify";
 import { BT } from "@/lib/board-text";
 import { isCity } from "@/lib/cities";
 import { isLocale, type Locale } from "@/lib/i18n/config";
-import { normalizePhone } from "@/lib/phone";
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\r/g, "").trim().slice(0, max) : "") || null;
 const num = (v: unknown, max: number) => {
@@ -22,7 +21,7 @@ export async function POST(req: Request) {
   const lang: Locale = isLocale(b.lang) ? b.lang : "ru";
   const e = BT[lang].err;
   const fail = (error: string, field: string, status = 422) => NextResponse.json({ ok: false, error, field }, { status });
-  const who = await boardUser();
+  const who = await boardMe();
   if (!who) return fail(e.login, "login", 401);
 
   const draft = b.publish === false;
@@ -40,8 +39,9 @@ export async function POST(req: Request) {
   if (!draft && price_kind === "fixed" && price == null) return fail(e.price, "price");
   const currency = oneOf<BoardCurrency>(b.currency, ["GEL", "USD", "EUR"], "GEL");
   const contact_mode = oneOf(b.contact_mode, ["both", "msg", "call"] as const, "both");
-  const contact_phone = normalizePhone(String(b.contact_phone ?? ""));
-  if (!draft && contact_mode !== "msg" && !contact_phone) return fail(e.phone, "phone");
+  // номер, имя и тип продавца — только из профиля: чужой телефон в объявление не вписать
+  const me = who.profile;
+  if (!draft && !phoneReady(me)) return fail(e.phone, "phone");
 
   const attrs: Record<string, string> = {};
   let year: number | null = null;
@@ -56,9 +56,9 @@ export async function POST(req: Request) {
     else if (a.type !== "select" || a.options?.some(([k]) => k === v)) attrs[a.k] = v;
   }
   const data = {
-    seller_type: oneOf(b.seller_type, ["private", "company"] as const, "private"),
-    contact_name: str(b.contact_name, 60) ?? (who.name.slice(0, 60) || null),
-    contact_phone,
+    seller_type: me?.seller_type ?? "private",
+    contact_name: who.name.slice(0, 60) || null,
+    contact_phone: me?.phone_verified_at ? me.phone : null,
     contact_mode,
     cat: String(b.cat),
     sub: sub.id,
@@ -100,7 +100,7 @@ export async function POST(req: Request) {
   // двойное нажатие «Разместить»: то же самое объявление второй раз не создаём
   const twin = mine.find((i) => i.title === title && i.sub === sub.id && Date.parse(i.created_at) > Date.now() - 120_000);
   if (twin) return NextResponse.json({ ok: true, id: twin.id, status: twin.status });
-  const i = await createBoardItem({ ...data, owner_chat_id: who.chatId, status: draft ? "draft" : "pending" } as BoardDraft);
+  const i = await createBoardItem({ ...data, owner_chat_id: who.chatId, status: draft ? "draft" : "pending" } as BoardDraft, me?.key);
   if (!draft) await askAdminAboutItem(i).catch(() => null);
   return NextResponse.json({ ok: true, id: i.id, status: i.status });
 }

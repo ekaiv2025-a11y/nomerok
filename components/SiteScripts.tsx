@@ -6,7 +6,7 @@ import { ADSENSE_CLIENT } from "@/lib/site";
 
 
 // Реклама только на страницах с содержанием: не на входе, в кабинетах, формах и «моих» страницах (правила AdSense)
-const NO_ADS = /^\/(ru|en|ka)\/(login|cabinet|my|favorites|request|join|review|complaint|recommend|orders|tg|contacts|napominaniya|bot-v-chat|realty\/(add|my|dev)|board\/(new|my|messages|favorites|rules))(\/|$)/;
+const NO_ADS = /^\/(ru|en|ka)\/(login|cabinet|my|favorites|request|join|review|complaint|recommend|orders|tg|contacts|napominaniya|bot-v-chat|realty\/(add|my|dev)|board\/(new|my|messages|favorites|rules|login|profile))(\/|$)/;
 
 /** Подключает код Google AdSense (автообъявления) на страницах сайта. Подтверждение сайта — мета-тегом в layout. */
 // Реклама только там, где есть что читать: не на страницах, закрытых от поиска (noindex), и не там, где мало текста

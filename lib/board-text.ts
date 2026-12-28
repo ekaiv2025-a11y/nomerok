@@ -41,7 +41,7 @@ const ru = {
   sortCheap: "Сначала дешевле",
   sortExp: "Сначала дороже",
   saveSearch: "Сообщать о новых",
-  saveHint: "Пришлём в Telegram, когда появится подходящее объявление",
+  saveHint: "Напишем, когда появится подходящее объявление",
   saved: "Готово, сообщим о новых",
   savedAlready: "Этот поиск уже сохранён",
   savedLimit: "Можно сохранить до 20 поисков",
@@ -57,7 +57,7 @@ const ru = {
   writeJob: "Написать",
   writePh: "Ваше сообщение",
   send: "Отправить",
-  sent: "Отправлено. Ответ придёт в Telegram и в раздел «Сообщения».",
+  sent: "Отправлено. Ответ появится в разделе «Сообщения».",
   openChat: "Открыть переписку",
   loginToWrite: "Войти и отправить",
   quick: ["Здравствуйте! Ещё продаёте?", "Где и когда можно посмотреть?", "Торг уместен?", "Можете отправить в другой город?"],
@@ -72,7 +72,7 @@ const ru = {
   similar: "Похожие объявления",
   otherOfSeller: (n: number) => `Все объявления продавца: ${n}`,
   sellerTitle: (name: string) => `Объявления: ${name}`,
-  sellerSince: (d: string) => `На доске с ${d}`,
+  sellerPage: "Страница продавца",
   sellerDefault: "Продавец",
   views: (n: number) => `${nf(n)} просм.`,
   posted: "Размещено",
@@ -91,7 +91,6 @@ const ru = {
   copied: "Ссылка скопирована",
   favEmpty: "В избранном пусто. Нажмите сердечко на объявлении, и оно появится здесь.",
   loginTitle: "Войдите, чтобы продолжить",
-  loginHint: "Через Telegram или почту, без пароля. Сообщения покупателей будут приходить туда же.",
   rules: "Правила доски",
   // форма
   newTitle: "Новое объявление",
@@ -130,12 +129,12 @@ const ru = {
   fName: "Имя или название компании",
   fPhone: "Телефон",
   fMode: { both: "Звонки и сообщения", msg: "Только сообщения", call: "Только звонки" },
-  fModeHint: "Номер виден только после нажатия «Показать телефон». Сообщения приходят вам в Telegram.",
+  fModeHint: "Номер виден только после нажатия «Показать телефон». Куда присылать сообщения покупателей, выбирается в профиле.",
   fWho: "Вы продаёте как",
   publish: "Отправить на проверку",
   save: "Сохранить",
   saveDraft: "Сохранить черновик",
-  reviewHint: "Перед публикацией мы смотрим каждое объявление. Обычно это занимает до одного дня, ответ придёт в Telegram.",
+  reviewHint: "Перед публикацией мы смотрим каждое объявление. Обычно это занимает до одного дня.",
   select: "Не выбрано",
   err: {
     login: "Войдите, чтобы разместить объявление",
@@ -144,7 +143,7 @@ const ru = {
     photo: "Добавьте хотя бы одно фото",
     desc: "Добавьте описание: хотя бы пару слов",
     price: "Укажите цену, выберите «Отдам даром» или «Договорная»",
-    phone: "Укажите телефон или выберите «Только сообщения»",
+    phone: "Сначала подтвердите номер телефона в профиле",
     notFound: "Объявление не найдено",
     limit: (n: number) => `Можно держать до ${n} объявлений сразу. Снимите неактуальные.`,
     daily: "За день можно подать до 20 объявлений. Остальные добавьте завтра.",
@@ -154,7 +153,7 @@ const ru = {
   status: { draft: "Черновик", pending: "На проверке", published: "На сайте", archived: "В архиве", sold: "Продано", hidden: "Скрыто" },
   tabs: { active: "Активные", closed: "Архив", draft: "Черновики" },
   myEmpty: "Здесь пока пусто.",
-  mySent: "Отправлено на проверку. Когда объявление появится на сайте, пришлём сообщение.",
+  mySent: "Отправлено на проверку. Обычно это занимает до одного дня, статус видно здесь.",
   mySaved: "Сохранено.",
   until: (d: string) => `до ${d}`,
   stats: (v: number, c: number) => `Просмотров: ${v} · обращений: ${c}`,
@@ -221,7 +220,7 @@ const en: Dict = {
   sortCheap: "Cheapest first",
   sortExp: "Most expensive first",
   saveSearch: "Notify me of new ads",
-  saveHint: "We'll message you on Telegram when a matching ad appears",
+  saveHint: "We'll message you when a matching ad appears",
   saved: "Done, we'll let you know",
   savedAlready: "This search is already saved",
   savedLimit: "You can save up to 20 searches",
@@ -237,7 +236,7 @@ const en: Dict = {
   writeJob: "Send a message",
   writePh: "Your message",
   send: "Send",
-  sent: "Sent. The reply will come to Telegram and to Messages.",
+  sent: "Sent. The reply will appear in Messages.",
   openChat: "Open the chat",
   loginToWrite: "Sign in and send",
   quick: ["Hello! Is it still available?", "Where and when can I see it?", "Is the price negotiable?", "Can you ship it to another city?"],
@@ -252,7 +251,7 @@ const en: Dict = {
   similar: "Similar ads",
   otherOfSeller: (n) => `All ads from this seller: ${n}`,
   sellerTitle: (name) => `Ads by ${name}`,
-  sellerSince: (d) => `Here since ${d}`,
+  sellerPage: "Seller's page",
   sellerDefault: "Seller",
   views: (n) => `${nf(n)} views`,
   posted: "Posted",
@@ -271,7 +270,6 @@ const en: Dict = {
   copied: "Link copied",
   favEmpty: "No favourites yet. Tap the heart on an ad and it will appear here.",
   loginTitle: "Sign in to continue",
-  loginHint: "With Telegram or email, no password. Buyers' messages will arrive there too.",
   rules: "Board rules",
   newTitle: "New ad",
   editTitle: "Edit ad",
@@ -309,12 +307,12 @@ const en: Dict = {
   fName: "Your name or company",
   fPhone: "Phone",
   fMode: { both: "Calls and messages", msg: "Messages only", call: "Calls only" },
-  fModeHint: "Your number is shown only after someone taps “Show phone”. Messages come to your Telegram.",
+  fModeHint: "Your number is shown only after someone taps “Show phone”. You choose where buyers' messages go in your profile.",
   fWho: "You're selling as",
   publish: "Send for review",
   save: "Save",
   saveDraft: "Save draft",
-  reviewHint: "We look at every ad before it goes live. It usually takes up to a day; we'll message you on Telegram.",
+  reviewHint: "We look at every ad before it goes live. It usually takes up to a day.",
   select: "Not selected",
   err: {
     login: "Sign in to post an ad",
@@ -323,7 +321,7 @@ const en: Dict = {
     photo: "Add at least one photo",
     desc: "Add a description: a few words at least",
     price: "Set a price, or choose “Give away for free” or “On request”",
-    phone: "Add a phone number or choose “Messages only”",
+    phone: "Confirm your phone number in your profile first",
     notFound: "Ad not found",
     limit: (n) => `You can have up to ${n} ads at a time. Please take down the old ones.`,
     daily: "You can post up to 20 ads a day. Please add the rest tomorrow.",
@@ -332,7 +330,7 @@ const en: Dict = {
   status: { draft: "Draft", pending: "Under review", published: "Live", archived: "Archived", sold: "Sold", hidden: "Hidden" },
   tabs: { active: "Active", closed: "Archive", draft: "Drafts" },
   myEmpty: "Nothing here yet.",
-  mySent: "Sent for review. We'll message you when it's live.",
+  mySent: "Sent for review. It usually takes up to a day; you'll see the status here.",
   mySaved: "Saved.",
   until: (d) => `until ${d}`,
   stats: (v, c) => `Views: ${v} · contacts: ${c}`,
@@ -397,7 +395,7 @@ const ka: Dict = {
   sortCheap: "ჯერ იაფი",
   sortExp: "ჯერ ძვირი",
   saveSearch: "შემატყობინეთ ახლებზე",
-  saveHint: "მოგწერთ Telegram-ში, როცა შესაფერისი განცხადება გამოჩნდება",
+  saveHint: "მოგწერთ, როცა შესაფერისი განცხადება გამოჩნდება",
   saved: "მზადაა, შეგატყობინებთ",
   savedAlready: "ეს ძებნა უკვე შენახულია",
   savedLimit: "შეიძლება 20 ძებნის შენახვა",
@@ -413,7 +411,7 @@ const ka: Dict = {
   writeJob: "მიწერა",
   writePh: "თქვენი შეტყობინება",
   send: "გაგზავნა",
-  sent: "გაიგზავნა. პასუხი მოვა Telegram-ში და «შეტყობინებებში».",
+  sent: "გაიგზავნა. პასუხი გამოჩნდება «შეტყობინებებში».",
   openChat: "მიმოწერის გახსნა",
   loginToWrite: "შესვლა და გაგზავნა",
   quick: ["გამარჯობა! ისევ იყიდება?", "სად და როდის შეიძლება ნახვა?", "ფასზე შევთანხმდებით?", "შეგიძლიათ სხვა ქალაქში გაგზავნა?"],
@@ -428,7 +426,7 @@ const ka: Dict = {
   similar: "მსგავსი განცხადებები",
   otherOfSeller: (n) => `გამყიდველის ყველა განცხადება: ${n}`,
   sellerTitle: (name) => `განცხადებები: ${name}`,
-  sellerSince: (d) => `დაფაზეა ${d}-დან`,
+  sellerPage: "გამყიდველის გვერდი",
   sellerDefault: "გამყიდველი",
   views: (n) => `${nf(n)} ნახვა`,
   posted: "განთავსდა",
@@ -447,7 +445,6 @@ const ka: Dict = {
   copied: "ბმული დაკოპირდა",
   favEmpty: "რჩეულები ცარიელია. დააჭირეთ გულს განცხადებაზე და აქ გამოჩნდება.",
   loginTitle: "გასაგრძელებლად შედით",
-  loginHint: "Telegram-ით ან ფოსტით, პაროლის გარეშე. მყიდველების შეტყობინებებიც იქ მოვა.",
   rules: "დაფის წესები",
   newTitle: "ახალი განცხადება",
   editTitle: "განცხადების შეცვლა",
@@ -485,12 +482,12 @@ const ka: Dict = {
   fName: "სახელი ან კომპანია",
   fPhone: "ტელეფონი",
   fMode: { both: "ზარი და შეტყობინება", msg: "მხოლოდ შეტყობინება", call: "მხოლოდ ზარი" },
-  fModeHint: "ნომერი ჩანს მხოლოდ «ტელეფონის ჩვენებაზე» დაჭერის შემდეგ. შეტყობინებები მოდის Telegram-ში.",
+  fModeHint: "ნომერი ჩანს მხოლოდ «ტელეფონის ჩვენებაზე» დაჭერის შემდეგ. სად მოვიდეს შეტყობინებები, აირჩევთ პროფილში.",
   fWho: "თქვენ ხართ",
   publish: "შესამოწმებლად გაგზავნა",
   save: "შენახვა",
   saveDraft: "მონახაზის შენახვა",
-  reviewHint: "გამოქვეყნებამდე ყველა განცხადებას ვნახულობთ. ჩვეულებრივ ერთ დღემდე, პასუხი მოვა Telegram-ში.",
+  reviewHint: "გამოქვეყნებამდე ყველა განცხადებას ვნახულობთ. ჩვეულებრივ ერთ დღემდე.",
   select: "არ არის არჩეული",
   err: {
     login: "შედით განცხადების განსათავსებლად",
@@ -499,7 +496,7 @@ const ka: Dict = {
     photo: "დაამატეთ ერთი ფოტო მაინც",
     desc: "დაამატეთ აღწერა",
     price: "მიუთითეთ ფასი ან აირჩიეთ «გავაჩუქებ» ან «შეთანხმებით»",
-    phone: "მიუთითეთ ტელეფონი ან აირჩიეთ «მხოლოდ შეტყობინება»",
+    phone: "ჯერ დაადასტურეთ ტელეფონის ნომერი პროფილში",
     notFound: "განცხადება ვერ მოიძებნა",
     limit: (n) => `ერთდროულად შეიძლება ${n} განცხადებამდე. მოხსენით ძველები.`,
     daily: "დღეში შეიძლება 20 განცხადებამდე. დანარჩენი ხვალ დაამატეთ.",
@@ -508,7 +505,7 @@ const ka: Dict = {
   status: { draft: "მონახაზი", pending: "მოწმდება", published: "საიტზეა", archived: "არქივში", sold: "გაყიდულია", hidden: "დამალულია" },
   tabs: { active: "აქტიური", closed: "არქივი", draft: "მონახაზები" },
   myEmpty: "აქ ჯერ ცარიელია.",
-  mySent: "გაიგზავნა შესამოწმებლად. მოგწერთ, როცა საიტზე გამოჩნდება.",
+  mySent: "გაიგზავნა შესამოწმებლად. ჩვეულებრივ ერთ დღემდე, სტატუსი აქ ჩანს.",
   mySaved: "შენახულია.",
   until: (d) => `${d}-მდე`,
   stats: (v, c) => `ნახვა: ${v} · მომართვა: ${c}`,
@@ -558,12 +555,20 @@ export function alertLabel(f: BoardFilter, lang: Locale): string {
 }
 
 const AGO = { ru: { today: "сегодня", yesterday: "вчера" }, en: { today: "today", yesterday: "yesterday" }, ka: { today: "დღეს", yesterday: "გუშინ" } } as const;
-const LOC: Record<Locale, string> = { ru: "ru-RU", en: "en-GB", ka: "ka-GE" };
-export const boardDay = (iso: string | number, lang: Locale) => new Date(iso).toLocaleDateString(LOC[lang], { day: "numeric", month: "long", timeZone: "Asia/Tbilisi" });
+/** Месяцы пишем сами: не каждый браузер знает грузинский, и дата на экране отличалась бы от присланной с сервера. */
+const MONTHS: Record<Locale, string[]> = {
+  ru: ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  ka: ["იანვარი", "თებერვალი", "მარტი", "აპრილი", "მაისი", "ივნისი", "ივლისი", "აგვისტო", "სექტემბერი", "ოქტომბერი", "ნოემბერი", "დეკემბერი"],
+};
+export function boardDay(iso: string | number, lang: Locale): string {
+  const d = new Date(new Date(iso).getTime() + 4 * 3600_000); // Тбилиси, UTC+4 круглый год
+  return `${d.getUTCDate()} ${MONTHS[lang][d.getUTCMonth()]}`;
+}
 /** «сегодня, 14:05», «вчера, 9:30», «12 декабря». */
 export function boardWhen(iso: string, lang: Locale, now = Date.now()): string {
   const day = (x: number) => Math.floor((x + 4 * 3600_000) / 86400_000);
   const d = day(now) - day(Date.parse(iso));
-  const time = new Date(iso).toLocaleTimeString(LOC[lang], { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tbilisi" });
+  const time = new Date(Date.parse(iso) + 4 * 3600_000).toISOString().slice(11, 16);
   return d <= 0 ? `${AGO[lang].today}, ${time}` : d === 1 ? `${AGO[lang].yesterday}, ${time}` : boardDay(iso, lang);
 }

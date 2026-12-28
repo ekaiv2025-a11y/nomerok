@@ -1,6 +1,7 @@
 import "server-only";
+import { profileOf, type BoardProfile } from "./board-profile";
 import { adminGetMaster } from "./db";
-import { clientContact, currentClient } from "./client-auth";
+import { currentClient } from "./client-auth";
 import { currentSpecialistId } from "./spec-auth";
 
 /** Кто на доске: любой вошедший — клиент («Мои заявки») или специалист (кабинет). Ключ один — его чат с ботом. */
@@ -14,11 +15,13 @@ export async function boardUser(): Promise<BoardUser | null> {
   return m?.tg_chat_id ? { chatId: Number(m.tg_chat_id), name: m.name } : null;
 }
 
-/** Имя и телефон для новой формы — чтобы не вводить заново. */
-export async function boardContact(): Promise<{ name: string; phone: string }> {
-  const c = await clientContact().catch(() => null);
-  if (c?.phone) return c;
-  const id = await currentSpecialistId();
-  const m = id ? await adminGetMaster(id).catch(() => null) : null;
-  return { name: c?.name || m?.name || "", phone: m?.phone ?? "" };
+/** То же вместе с профилем на доске: имя из профиля главнее имени из Telegram. */
+export async function boardMe(): Promise<(BoardUser & { profile: BoardProfile | null }) | null> {
+  const u = await boardUser();
+  if (!u) return null;
+  const profile = await profileOf(u.chatId);
+  return { ...u, name: profile?.name || u.name, profile };
 }
+
+/** Можно размещать объявления: номер телефона подтверждён. */
+export const phoneReady = (p: BoardProfile | null | undefined): p is BoardProfile & { phone: string } => !!p?.phone && !!p.phone_verified_at;

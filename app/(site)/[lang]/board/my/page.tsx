@@ -2,15 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import { BoardEditor } from "@/components/board/BoardEditor";
-import { BoardLogin } from "@/components/board/BoardLogin";
+import { BoardLogin, BoardPhone } from "@/components/board/BoardLogin";
 import { BoardNav } from "@/components/board/BoardNav";
 import { ConfirmSubmit } from "@/components/board/ConfirmSubmit";
+import { SellerFace } from "@/components/board/SellerFace";
 import { Img } from "@/components/Img";
 import { boardHref, boardPrice, subOf, type BoardItem } from "@/lib/board";
-import { boardUser } from "@/lib/board-auth";
+import { boardMe, phoneReady } from "@/lib/board-auth";
 import { boardAlerts, boardOfOwner, nextBump } from "@/lib/board-db";
+import { ratingOf, reviewsOf } from "@/lib/board-profile";
 import { BT, boardDay } from "@/lib/board-text";
 import { langOf, pageMeta, type LangParams } from "@/lib/i18n/page";
+import { PA } from "@/lib/phone-text";
 import { boardAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +30,7 @@ export default async function BoardMy({ params, searchParams }: LangParams & { s
   const lang = await langOf(params);
   const t = BT[lang];
   const sp = await searchParams;
-  const who = await boardUser();
+  const who = await boardMe();
   const wrap = (children: React.ReactNode) => (
     <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
       <BoardNav lang={lang} active="my" />
@@ -35,14 +38,16 @@ export default async function BoardMy({ params, searchParams }: LangParams & { s
     </div>
   );
   if (!who) return wrap(<BoardLogin lang={lang} next={`/${lang}/board/my${sp.edit && /^[0-9a-f-]{36}$/.test(sp.edit) ? `?edit=${sp.edit}` : ""}`} />);
-  const [list, searches] = await Promise.all([boardOfOwner(who.chatId), boardAlerts(who.chatId)]);
+  const [list, searches, reviews] = await Promise.all([boardOfOwner(who.chatId), boardAlerts(who.chatId), reviewsOf(who.chatId)]);
+  const p = who.profile;
 
   const edit = sp.edit ? list.find((i) => i.id === sp.edit) : null;
-  if (edit)
+  if (edit && !phoneReady(p)) return wrap(<BoardPhone lang={lang} next={`/${lang}/board/my?edit=${edit.id}`} />);
+  if (edit && phoneReady(p))
     return wrap(
       <>
         <h1 className="mb-6 mt-6 text-[26px] font-bold">{t.editTitle}</h1>
-        <BoardEditor lang={lang} initial={edit} start={{ cat: edit.cat, sub: edit.sub, city: edit.city }} contact={{ name: "", phone: "" }} />
+        <BoardEditor lang={lang} initial={edit} start={{ cat: edit.cat, sub: edit.sub, city: edit.city }} contact={{ name: who.name, phone: p.phone }} />
       </>,
     );
 
@@ -60,13 +65,27 @@ export default async function BoardMy({ params, searchParams }: LangParams & { s
   const color: Record<BoardItem["status"], string> = { published: "text-brand", pending: "text-[#8a6410]", hidden: "text-danger", archived: "text-muted", sold: "text-muted", draft: "text-muted" };
   return wrap(
     <>
+      <div className="mt-6 flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-line p-4">
+        <SellerFace lang={lang} name={who.name || t.sellerDefault} photo={p?.photo} type={p?.seller_type ?? "private"} rating={ratingOf(reviews)} phoneOk={phoneReady(p)} />
+        <Link href={`/${lang}/board/profile`} className={small}>
+          {PA[lang].settings}
+        </Link>
+      </div>
+      {who.chatId < 0 && !p?.notify_chat_id && (
+        <p className="mt-3 rounded-xl bg-[#fdf6e6] p-3 text-[14.5px] text-[#5a4410]">
+          {PA[lang].notifyNone}{" "}
+          <Link href={`/${lang}/board/profile`} className="font-semibold underline">
+            {PA[lang].tgConnect}
+          </Link>
+        </p>
+      )}
       <h1 className="mt-6 text-[26px] font-bold">{t.my}</h1>
       {sp.saved && (
         <p className="mt-3 rounded-xl bg-brand-soft p-3 text-[14.5px] text-brand-dark" role="status">
           {sp.saved === "pending" ? t.mySent : t.mySaved}
         </p>
       )}
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         {(["active", "closed", "draft"] as const).map((k) => {
           const n = list.filter((i) => TAB[i.status] === k).length;
           return (

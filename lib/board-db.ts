@@ -129,10 +129,10 @@ export async function boardOfSeller(key: string): Promise<BoardItem[]> {
 
 export type BoardDraft = Omit<BoardItem, "id" | "seller_key" | "reports" | "views" | "contacts" | "rank_at" | "published_at" | "expires_at" | "expire_warned_at" | "created_at" | "updated_at" | "close_reason" | "old_price" | "demo">;
 
-export async function createBoardItem(data: BoardDraft): Promise<BoardItem> {
+export async function createBoardItem(data: BoardDraft, key?: string): Promise<BoardItem> {
   const t = now();
   // код продавца один на все его объявления
-  const seller_key = (await boardOfOwner(data.owner_chat_id))[0]?.seller_key ?? randomBytes(6).toString("hex");
+  const seller_key = key ?? (await boardOfOwner(data.owner_chat_id))[0]?.seller_key ?? randomBytes(6).toString("hex");
   const row: BoardItem = { ...data, id: randomUUID(), seller_key, old_price: null, close_reason: null, reports: 0, views: 0, contacts: 0, rank_at: t, published_at: null, expires_at: null, expire_warned_at: null, created_at: t, updated_at: t };
   const sb = supabase();
   if (sb) {

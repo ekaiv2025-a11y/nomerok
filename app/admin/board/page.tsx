@@ -5,7 +5,8 @@ import { ConfirmSubmit } from "@/components/board/ConfirmSubmit";
 import { isAdmin, requireAdmin } from "@/lib/admin-auth";
 import { BOARD_OPEN, boardPrice, catOf, forbiddenHit, subOf, type BoardStatus } from "@/lib/board";
 import { adminBoard, deleteBoardItem, updateBoardItem } from "@/lib/board-db";
-import { publishItem, rejectItem } from "@/lib/board-notify";
+import { decideReview, publishItem, rejectItem } from "@/lib/board-notify";
+import { adminReviews, profileOf, updateReview } from "@/lib/board-profile";
 import { cityLabel } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
@@ -29,13 +30,18 @@ async function act(fd: FormData) {
   else if (a === "reject") await rejectItem(id);
   else if (a === "hide") await updateBoardItem(id, { status: "hidden" });
   else if (a === "delete") await deleteBoardItem(id);
+  else if (a === "rv_ok" || a === "rv_no") {
+    // уже опубликованный отзыв можно снять
+    if (!(await decideReview(id, a === "rv_ok")) && a === "rv_no") await updateReview(id, { status: "rejected" });
+  }
   revalidatePath("/admin/board");
 }
 
 export default async function AdminBoard({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
   if (!(await isAdmin())) redirect("/admin/login");
   const s = (await searchParams).s ?? "";
-  const list = await adminBoard(s || undefined);
+  const rv = s === "reviews" ? await Promise.all((await adminReviews()).map(async (r) => ({ ...r, seller: (await profileOf(r.seller_chat_id))?.name ?? "—" }))) : null;
+  const list = rv ? [] : await adminBoard(s || undefined);
   const btn = "h-9 rounded-full border border-line px-3.5 text-[13px] font-medium hover:border-ink";
   const form = (id: string, a: string, b: React.ReactNode) => (
     <form action={act} key={a}>
@@ -49,7 +55,7 @@ export default async function AdminBoard({ searchParams }: { searchParams: Promi
       <Link href="/admin" className="text-[14px] text-muted">
         ← Админка
       </Link>
-      <h1 className="mt-2 text-[26px] font-bold">📦 Доска объявлений: {list.length}</h1>
+      <h1 className="mt-2 text-[26px] font-bold">{rv ? `⭐ Отзывы о продавцах: ${rv.length}` : `📦 Доска объявлений: ${list.length}`}</h1>
       <p className="mt-1 text-[14px] text-muted">
         {BOARD_OPEN ? "Раздел открыт: есть в меню и в поиске." : "Раздел пока скрыт: открывается только по прямой ссылке."}{" "}
         <Link href="/ru/board" className="text-brand underline">
@@ -62,9 +68,29 @@ export default async function AdminBoard({ searchParams }: { searchParams: Promi
             {l}
           </Link>
         ))}
+        <Link href="/admin/board?s=reviews" className={`rounded-full px-3 py-1 ${rv ? "bg-ink text-white" : "bg-cream"}`}>
+          ⭐ Отзывы
+        </Link>
       </div>
       <div className="mt-4 space-y-3">
-        {list.length === 0 && <p className="text-[15px] text-muted">Здесь пусто.</p>}
+        {rv?.map((r) => (
+          <div key={r.id} className="rounded-2xl border border-line bg-white p-3 text-[14px]">
+            <p>
+              <b>{"★".repeat(r.stars) + "☆".repeat(5 - r.stars)}</b> {r.author_name || "—"} → <b>{r.seller}</b>
+              {r.item_title ? ` («${r.item_title}»)` : ""}
+            </p>
+            <p className="text-[12.5px] text-muted">
+              {r.outcome === "deal" ? "Сделка состоялась" : r.outcome === "nodeal" ? "Не договорились" : "Только общались"}, {r.status === "pending" ? "⏳ на проверке" : r.status === "published" ? "на сайте" : "отклонён"}
+            </p>
+            {r.text && <p className="mt-1 whitespace-pre-line">{r.text}</p>}
+            {r.reply && <p className="mt-1 text-muted">Ответ: {r.reply}</p>}
+            <div className="mt-2 flex gap-2">
+              {r.status === "pending" && form(r.id, "rv_ok", <button className="btn-primary h-9 px-4 text-[13px]">Опубликовать отзыв</button>)}
+              {r.status !== "rejected" && form(r.id, "rv_no", <button className={btn}>{r.status === "pending" ? "Отклонить" : "Снять с сайта"}</button>)}
+            </div>
+          </div>
+        ))}
+        {list.length === 0 && !rv?.length && <p className="text-[15px] text-muted">Здесь пусто.</p>}
         {list.map((i) => {
           const hit = forbiddenHit(`${i.title}\n${i.description ?? ""}`);
           return (

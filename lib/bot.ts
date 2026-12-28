@@ -493,6 +493,18 @@ async function onStart(msg: TgMessage, payload: string) {
     return sendMyLink(chatId, lang, from);
   }
 
+  // Доска объявлений: код для входа по номеру — t.me/бот?start=code_ru
+  if (/^code(_|$)/.test(payload)) return askCodeContact(chatId, from, payload.slice(5));
+
+  // Доска объявлений: присылать сообщения покупателей в этот Telegram — t.me/бот?start=bn_…
+  if (payload.startsWith("bn_")) {
+    const { readNotifyLink, saveProfile } = await import("./board-profile");
+    const who = readNotifyLink(payload);
+    if (!who) return sendTo(chatId, "Ссылка устарела. Откройте настройки профиля на доске и нажмите «Подключить Telegram» ещё раз.");
+    await saveProfile(who, { notify_chat_id: chatId });
+    return sendTo(chatId, "✅ Готово! Сообщения по вашим объявлениям будут приходить сюда. Отвечать можно прямо здесь: смахните сообщение влево и напишите текст.");
+  }
+
   // «Оставить отзыв» со страницы специалиста: t.me/бот?start=rv_ID
   if (payload.startsWith("rv_")) return sendReviewLink(chatId, from, payload.slice(3), null);
 
@@ -513,6 +525,53 @@ async function onStart(msg: TgMessage, payload: string) {
   // «Войти через Telegram» с сайта: анкета к этому Telegram не привязана — найдём её по номеру
   if (payload === "login") return askLoginContact(chatId, guessLang(from));
   return welcome(chatId, guessLang(from));
+}
+
+const CODE_TXT = {
+  ru: {
+    ask: "Чтобы получить код для входа на доску объявлений, нажмите кнопку внизу 👇\n\nТак Telegram подтвердит, что номер действительно ваш.",
+    code: (c: string, p: string) => `Код для номера ${p}:\n\n<code>${c}</code>\n\nВведите его на сайте в течение 15 минут. На сайте должен быть указан этот же номер.\n\n⚠️ Никому не сообщайте код, даже если просят от имени NomerOk.`,
+    many: "Слишком много кодов за час. Попробуйте чуть позже.",
+  },
+  en: {
+    ask: "To get a sign-in code for the classifieds board, tap the button below 👇\n\nThis way Telegram confirms the number is really yours.",
+    code: (c: string, p: string) => `Code for ${p}:\n\n<code>${c}</code>\n\nEnter it on the site within 15 minutes. The site must show this same number.\n\n⚠️ Don't share the code with anyone, even if they say they are from NomerOk.`,
+    many: "Too many codes this hour. Please try again later.",
+  },
+  ka: {
+    ask: "განცხადებების დაფაზე შესვლის კოდის მისაღებად დააჭირეთ ღილაკს ქვემოთ 👇\n\nასე Telegram დაადასტურებს, რომ ნომერი თქვენია.",
+    code: (c: string, p: string) => `კოდი ნომრისთვის ${p}:\n\n<code>${c}</code>\n\nშეიყვანეთ საიტზე 15 წუთის განმავლობაში. საიტზე იგივე ნომერი უნდა იყოს მითითებული.\n\n⚠️ კოდი არავის გაუზიაროთ.`,
+    many: "ძალიან ბევრი კოდი ერთ საათში. სცადეთ მოგვიანებით.",
+  },
+};
+const codeTxt = (l: string) => CODE_TXT[l === "en" || l === "ka" ? l : "ru"];
+
+/** Доска: просим поделиться номером, в ответ пришлём код. */
+async function askCodeContact(chatId: number, from: TgUser | undefined, langHint: string) {
+  const lang = ["ru", "en", "ka"].includes(langHint) ? langHint : guessLang(from);
+  await import("./phone-auth").then((m) => m.askPhone(chatId, lang));
+  return tg("sendMessage", {
+    chat_id: chatId,
+    text: codeTxt(lang).ask,
+    parse_mode: "HTML",
+    reply_markup: { keyboard: [[{ text: botDict(lang).btnShareContact, request_contact: true }]], resize_keyboard: true, one_time_keyboard: true },
+  });
+}
+
+/** Доска: человек поделился своим номером после «получить код». true — обработали. */
+async function onCodeContact(msg: TgMessage): Promise<boolean> {
+  const c = msg.contact!;
+  // номер подтверждён, только если Telegram говорит, что это контакт самого отправителя
+  if (!msg.from || c.user_id !== msg.from.id || msg.chat.id !== msg.from.id) return false;
+  const { takePhoneAsk, telKey } = await import("./phone-auth");
+  const lang = await takePhoneAsk(msg.chat.id).catch(() => null);
+  if (!lang) return false;
+  const phone = normalizePhone("+" + c.phone_number.replace(/^\+/, ""));
+  if (!phone) return false;
+  const { issueCode } = await import("./auth-codes");
+  const code = await issueCode(telKey(phone), { tg_id: msg.from.id, tg_name: (msg.from.first_name ?? "").slice(0, 60) });
+  await sendTo(msg.chat.id, code ? codeTxt(lang).code(code, formatPhone(phone)) : codeTxt(lang).many, undefined, removeKeyboard);
+  return true;
 }
 
 /** Просим поделиться номером, чтобы найти анкету и впустить в кабинет. */
@@ -752,6 +811,7 @@ async function onContact(msg: TgMessage) {
   const lang = guessLang(msg.from);
   const c = msg.contact!;
   if (c.user_id && msg.from && c.user_id !== msg.from.id) return sendTo(chatId, botDict(lang).notOwnContact);
+  if (await onCodeContact(msg)) return;
   if (await onPlaceContact(msg)) return;
 
   const masters = await getMastersByChatId(chatId);
@@ -964,6 +1024,19 @@ async function onListingModerate(cb: TgCallback, act: string, id: string) {
   await tellPoster(l, true);
   await done("✅ Опубликовано");
   return answer("Опубликовано на сайте, автору сообщили");
+}
+
+/** Админ: отзыв о продавце на доске — опубликовать или отклонить. */
+async function onBoardReview(cb: TgCallback, act: string, id: string) {
+  const answer = (text: string) => tg("answerCallbackQuery", { callback_query_id: cb.id, text, show_alert: true });
+  const chat = telegramChatId();
+  if (!chat || (String(cb.message?.chat.id) !== chat && String(cb.from.id) !== chat)) return answer("Это может сделать только администратор");
+  const { decideReview } = await import("./board-notify");
+  const res = await decideReview(id, act === "bvp");
+  const label = act === "bvp" ? "✅ Опубликован" : "🗑 Отклонён";
+  const msgId = (cb.message as { message_id?: number } | undefined)?.message_id;
+  if (cb.message && msgId) await tg("editMessageReplyMarkup", { chat_id: cb.message.chat.id, message_id: msgId, reply_markup: { inline_keyboard: [[{ text: label, callback_data: "noop" }]] } }).catch(() => null);
+  return answer(res ? label : "Этот отзыв уже обработан");
 }
 
 /** Админ: доска объявлений — опубликовать, отклонить, скрыть. */
@@ -1822,10 +1895,13 @@ export async function handleUpdate(u: TgUpdate): Promise<void> {
     if (data.startsWith("del:")) return void (await onSelfDelete(u.callback_query, data.slice(4)));
     if (data.startsWith("spam:")) return void (await onSpamMark(u.callback_query, data.slice(5)));
     if (data.startsWith("ap:") || data.startsWith("rj:")) return void (await onModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
+    if (/^bv[pr]:/.test(data)) return void (await onBoardReview(u.callback_query, data.slice(0, 3), data.slice(4)));
     if (/^b[phr]:/.test(data)) return void (await onBoardModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
     if (data.startsWith("bax:")) {
       const cb = u.callback_query;
-      await import("./board-db").then((b) => b.deleteBoardAlert(cb.from.id, data.slice(4)));
+      const { identitiesOf } = await import("./board-profile");
+      const { deleteBoardAlert } = await import("./board-db");
+      for (const who of await identitiesOf(cb.from.id)) await deleteBoardAlert(who, data.slice(4));
       return void (await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Хорошо, больше не присылаем" }));
     }
     if (data.startsWith("lp:") || data.startsWith("lr:")) return void (await onListingModerate(u.callback_query, data.slice(0, 2), data.slice(3)));

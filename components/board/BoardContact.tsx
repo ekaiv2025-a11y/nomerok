@@ -51,7 +51,7 @@ export function BoardContact({ id, lang, mode, job }: { id: string; lang: Locale
       try {
         sessionStorage.setItem(KEEP, JSON.stringify({ id, text }));
       } catch {}
-      location.href = `/${lang}/login?as=client&next=${encodeURIComponent(`/${lang}/board/item/${id}#contact`)}`;
+      location.href = `/${lang}/board/login?next=${encodeURIComponent(`/${lang}/board/item/${id}`)}`;
       return;
     }
     const d = await r?.json().catch(() => null);

@@ -9,11 +9,13 @@ import { BoardFav } from "@/components/board/BoardFav";
 import { BoardGallery } from "@/components/board/BoardGallery";
 import { BoardNav } from "@/components/board/BoardNav";
 import { BoardReport } from "@/components/board/BoardReport";
+import { SellerFace } from "@/components/board/SellerFace";
 import { ShareButton } from "@/components/ShareButton";
-import { BOARD_OPEN, SELLER, attrRows, boardMoney, boardPrice, catOf, publicItem, subOf } from "@/lib/board";
+import { BOARD_OPEN, attrRows, boardMoney, boardPrice, catOf, publicItem, subOf } from "@/lib/board";
 import { boardUser } from "@/lib/board-auth";
 import { boardOfSeller, countBoard, getBoardItem, listBoard } from "@/lib/board-db";
 import { BOARD_DEMO } from "@/lib/board-demo";
+import { profileOf, ratingOf, reviewsOf } from "@/lib/board-profile";
 import { BT, boardDay, boardWhen } from "@/lib/board-text";
 import { cityLabel } from "@/lib/cities";
 import { langOf, pageMeta } from "@/lib/i18n/page";
@@ -49,9 +51,11 @@ export default async function BoardItemPage({ params }: P) {
   if (!visible(i.status) && !own) notFound();
   const cat = catOf(i.cat)!;
   const sub = subOf(i.cat, i.sub);
-  const [sameSeller, sameSub] = i.demo
-    ? [[], { items: BOARD_DEMO.filter((x) => x.cat === i.cat && x.id !== i.id), total: 0 }]
-    : await Promise.all([boardOfSeller(i.seller_key).catch(() => []), listBoard({ cat: i.cat, sub: i.sub }, 9).catch(() => ({ items: [], total: 0 }))]);
+  const [sameSeller, sameSub, seller, reviews] = i.demo
+    ? [[], { items: BOARD_DEMO.filter((x) => x.cat === i.cat && x.id !== i.id), total: 0 }, null, []]
+    : await Promise.all([boardOfSeller(i.seller_key).catch(() => []), listBoard({ cat: i.cat, sub: i.sub }, 9).catch(() => ({ items: [], total: 0 })), profileOf(i.owner_chat_id), reviewsOf(i.owner_chat_id)]);
+  const rating = ratingOf(reviews);
+  const since = i.demo ? undefined : [seller?.created_at, i.created_at, ...sameSeller.map((x) => x.created_at)].filter((x): x is string => !!x).sort()[0];
   const similar = sameSub.items.filter((x) => x.id !== i.id).slice(0, 8);
   const rows = attrRows(i, lang);
   const job = i.cat === "jobs";
@@ -100,14 +104,10 @@ export default async function BoardItemPage({ params }: P) {
         </div>
       )}
       <div className="rounded-2xl border border-line p-4">
-        <p className="text-[16px] font-bold">{name}</p>
-        <p className="mt-0.5 text-[13.5px] text-muted">
-          {SELLER[i.seller_type][lang]}
-          {sameSeller.length > 0 && <span className="block">{t.sellerSince(boardDay(sameSeller.reduce((m, x) => (x.created_at < m ? x.created_at : m), i.created_at), lang))}</span>}
-        </p>
-        {sameSeller.length > 1 && (
-          <Link href={`/${lang}/board/seller/${i.seller_key}`} className="mt-2 inline-block text-[14px] font-semibold text-brand hover:underline">
-            {t.otherOfSeller(sameSeller.length)}
+        <SellerFace lang={lang} name={name} photo={seller?.photo} type={i.seller_type} rating={rating} phoneOk={!!seller?.phone_verified_at} since={since ? boardDay(since, lang) : undefined} />
+        {!i.demo && (
+          <Link href={`/${lang}/board/seller/${i.seller_key}`} className="mt-3 inline-block text-[14px] font-semibold text-brand hover:underline">
+            {sameSeller.length > 1 ? t.otherOfSeller(sameSeller.length) : t.sellerPage}
           </Link>
         )}
       </div>

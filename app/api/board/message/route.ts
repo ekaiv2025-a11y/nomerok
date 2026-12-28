@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { boardUser } from "@/lib/board-auth";
+import { boardMe } from "@/lib/board-auth";
 import { countBoard, getBoardItem, getChat, openChat } from "@/lib/board-db";
 import { sendBoardMessage, sideOf } from "@/lib/board-notify";
 import { rateLimit } from "@/lib/rate-limit";
 
 /** Сообщение по объявлению: { item, text } — первое от покупателя, { chat, text } — в уже открытую переписку. */
 export async function POST(req: Request) {
-  const who = await boardUser();
+  const who = await boardMe();
   if (!who) return NextResponse.json({ ok: false, error: "login" }, { status: 401 });
   const b = await req.json().catch(() => null);
   const text = typeof b?.text === "string" ? b.text.trim().slice(0, 1500) : "";

@@ -128,3 +128,6 @@ export async function setAccountEmail(id: string, email: string): Promise<boolea
   await patch(id, { email: e });
   return true;
 }
+
+/** Новый аккаунт для входа по номеру телефона (доска объявлений). Почту можно добавить потом. */
+export const createPhoneAccount = (name: string, lang: string) => create({ email: null, google_sub: null, facebook_id: null, name: name.slice(0, 80), lang });

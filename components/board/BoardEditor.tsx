@@ -2,11 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Camera, ChevronLeft, ChevronRight, Loader2, Star, X } from "lucide-react";
-import { BOARD_CATS, BOARD_PHOTOS, CONDITION, SELLER, catOf, subOf, suggestSubs, type BoardCurrency, type BoardItem } from "@/lib/board";
+import { BadgeCheck, Camera, ChevronLeft, ChevronRight, Loader2, Star, X } from "lucide-react";
+import { BOARD_CATS, BOARD_PHOTOS, CONDITION, catOf, subOf, suggestSubs, type BoardCurrency, type BoardItem } from "@/lib/board";
 import { BT } from "@/lib/board-text";
 import { CITIES } from "@/lib/cities";
 import type { Locale } from "@/lib/i18n/config";
+import { formatPhone } from "@/lib/phone";
+import { PA } from "@/lib/phone-text";
 import { resizeImage } from "@/lib/image-resize";
 import { DISTRICTS } from "@/lib/realty";
 import { DropZone } from "../DropZone";
@@ -28,9 +30,6 @@ type F = {
   ship: boolean;
   city: string;
   district: string;
-  seller_type: "private" | "company";
-  contact_name: string;
-  contact_phone: string;
   contact_mode: "both" | "msg" | "call";
 };
 
@@ -53,9 +52,6 @@ export function BoardEditor({ lang, initial, start, contact }: { lang: Locale; i
     ship: initial?.ship ?? false,
     city: initial?.city ?? start.city,
     district: initial?.district ?? "",
-    seller_type: initial?.seller_type ?? "private",
-    contact_name: initial?.contact_name ?? contact.name,
-    contact_phone: initial?.contact_phone ?? contact.phone,
     contact_mode: initial?.contact_mode ?? "both",
   }));
   const [photos, setPhotos] = useState<string[]>(initial?.photos ?? []);
@@ -114,7 +110,6 @@ export function BoardEditor({ lang, initial, start, contact }: { lang: Locale; i
     if (!job && !photos.length) return ["photos", t.err.photo];
     if (f.description.trim().length < 10) return ["description", t.err.desc];
     if (f.price_kind === "fixed" && !(Number(f.price.replace(/[\s\u00a0]/g, "").replace(",", ".")) > 0)) return ["price", t.err.price];
-    if (f.contact_mode !== "msg" && f.contact_phone.replace(/\D/g, "").length < 9) return ["phone", t.err.phone];
     return null;
   }
   async function save(publish: boolean) {
@@ -360,38 +355,22 @@ export function BoardEditor({ lang, initial, start, contact }: { lang: Locale; i
 
       <section id="be-phone">
         <h2 className={h}>{t.fContacts}</h2>
-        <p className="mt-2 text-[14px] font-medium">{t.fWho}</p>
-        <div className="mt-1.5 flex flex-wrap gap-2">
-          {(["private", "company"] as const).map((k) => (
-            <button key={k} type="button" aria-pressed={f.seller_type === k} onClick={() => set("seller_type", k)} className={chip(f.seller_type === k)}>
-              {SELLER[k][lang]}
-            </button>
-          ))}
+        <div className="mt-2 flex items-center justify-between gap-3 rounded-2xl border border-line p-3.5">
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-semibold">{contact.name}</p>
+            <p className="mt-0.5 text-[14.5px]">{formatPhone(contact.phone)}</p>
+            <p className="mt-0.5 flex items-center gap-1 text-[13px] text-brand">
+              <BadgeCheck className="h-4 w-4 shrink-0" /> {PA[lang].phoneOk}
+            </p>
+          </div>
+          <a href={`/${lang}/board/profile`} target="_blank" className="btn h-10 shrink-0 border border-line px-4 text-[13.5px] hover:border-ink">
+            {t.edit}
+          </a>
         </div>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <label className="block text-[14px] font-medium">
-            {t.fName}
-            <input value={f.contact_name} onChange={(e) => set("contact_name", e.target.value)} maxLength={60} autoComplete="name" className="field mt-1.5 h-11" />
-          </label>
-          <label className="block text-[14px] font-medium">
-            {t.fPhone}
-            <input
-              value={f.contact_phone}
-              onChange={(e) => {
-                set("contact_phone", e.target.value);
-                if (err?.field === "phone") setErr(null);
-              }}
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              placeholder="+995 5__ __ __ __"
-              className={`field mt-1.5 h-11 ${err?.field === "phone" ? "field-error" : ""}`}
-            />
-          </label>
-        </div>
+        <p className="mt-1.5 text-[13px] text-muted">{PA[lang].fromPhone}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {(["both", "msg", "call"] as const).map((k) => (
-            <button key={k} type="button" aria-pressed={f.contact_mode === k} onClick={() => (set("contact_mode", k), err?.field === "phone" && setErr(null))} className={chip(f.contact_mode === k)}>
+            <button key={k} type="button" aria-pressed={f.contact_mode === k} onClick={() => set("contact_mode", k)} className={chip(f.contact_mode === k)}>
               {t.fMode[k]}
             </button>
           ))}

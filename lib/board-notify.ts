@@ -1,6 +1,7 @@
 import "server-only";
 import { BOARD_DAYS, boardPrice, catOf, forbiddenHit, matchesFilter, subOf, type BoardItem } from "./board";
 import { addMessage, boardAlerts, boardToExpire, getBoardItem, getChat, publishPatch, updateBoardItem, type BoardChat } from "./board-db";
+import { getReview, identitiesOf, notifyTarget, updateReview, type BoardReview } from "./board-profile";
 import { cityLabel } from "./cities";
 import { SITE_URL } from "./site";
 import { escapeHtml, notifyAdmin, sendTo, telegramChatId } from "./telegram";
@@ -9,6 +10,9 @@ import { escapeHtml, notifyAdmin, sendTo, telegramChatId } from "./telegram";
 
 const itemUrl = (id: string) => `${SITE_URL}/ru/board/item/${id}`;
 const MY = `${SITE_URL}/ru/board/my`;
+
+/** Написать пользователю доски: в его Telegram (свой или подключённый), иначе на почту. */
+const tell = async (chatId: number, ...rest: Parameters<typeof sendTo> extends [unknown, ...infer R] ? R : never) => sendTo(await notifyTarget(chatId), ...rest).catch(() => null);
 
 /** Новое объявление (или изменённое уже опубликованное) — админу с кнопками. */
 export async function askAdminAboutItem(i: BoardItem, edited = false) {
@@ -38,10 +42,10 @@ export async function publishItem(id: string): Promise<boolean> {
   const i = await getBoardItem(id);
   if (!i || i.status === "published") return false;
   await updateBoardItem(i.id, { ...publishPatch(!i.published_at), reports: 0 });
-  await sendTo(i.owner_chat_id, `✅ Ваше объявление на сайте: «${escapeHtml(i.title)}».\n\nОно проживёт ${BOARD_DAYS} дней, продлить можно одной кнопкой. Когда вам напишут, сообщение придёт сюда — отвечать можно прямо в этом чате.`, [
+  await tell(i.owner_chat_id, `✅ Ваше объявление на сайте: «${escapeHtml(i.title)}».\n\nОно проживёт ${BOARD_DAYS} дней, продлить можно одной кнопкой. Когда вам напишут, сообщение придёт сюда — отвечать можно прямо в этом чате.`, [
     [{ text: "Открыть объявление", url: itemUrl(i.id) }],
     [{ text: "Мои объявления", url: MY }],
-  ]).catch(() => null);
+  ]);
   if (!i.published_at) await notifyAlerts({ ...i, status: "published" }).catch((e) => console.error("[board alerts]", e));
   return true;
 }
@@ -50,7 +54,7 @@ export async function rejectItem(id: string): Promise<boolean> {
   const i = await getBoardItem(id);
   if (!i) return false;
   await updateBoardItem(i.id, { status: "draft" });
-  await sendTo(i.owner_chat_id, `Объявление «${escapeHtml(i.title)}» пока не прошло проверку. Чаще всего дело в мелочах: нет фото самой вещи, рубрика не та, цена не похожа на настоящую или такое у нас продавать нельзя.\n\nПоправьте и отправьте ещё раз — посмотрим снова.`, [
+  await tell(i.owner_chat_id, `Объявление «${escapeHtml(i.title)}» пока не прошло проверку. Чаще всего дело в мелочах: нет фото самой вещи, рубрика не та, цена не похожа на настоящую или такое у нас продавать нельзя.\n\nПоправьте и отправьте ещё раз — посмотрим снова.`, [
     [{ text: "Исправить", url: `${MY}?edit=${i.id}` }],
     [{ text: "Что нельзя размещать", url: `${SITE_URL}/ru/board/rules` }],
   ]).catch(() => null);
@@ -65,7 +69,7 @@ async function notifyAlerts(i: BoardItem) {
     if (seen.has(a.chat_id) || sent >= 300 || !matchesFilter(i, a.query)) continue;
     seen.add(a.chat_id);
     sent++;
-    await sendTo(a.chat_id, `🔔 Новое по вашему поиску «${escapeHtml(a.label)}»:\n\n<b>${escapeHtml(i.title)}</b> — ${escapeHtml(boardPrice(i, "ru"))}\n📍 ${cityLabel(i.city, "ru")}`, [
+    await tell(a.chat_id, `🔔 Новое по вашему поиску «${escapeHtml(a.label)}»:\n\n<b>${escapeHtml(i.title)}</b> — ${escapeHtml(boardPrice(i, "ru"))}\n📍 ${cityLabel(i.city, "ru")}`, [
       [{ text: "Посмотреть", url: itemUrl(i.id) }],
       [{ text: "Больше не присылать", callback_data: `bax:${a.id}` }],
     ]).catch(() => null);
@@ -82,8 +86,9 @@ export async function sendBoardMessage(c: BoardChat, side: "buyer" | "seller", t
   const i = await getBoardItem(c.item_id);
   const to = side === "buyer" ? c.seller_chat_id : c.buyer_chat_id;
   const from = (side === "buyer" ? c.buyer_name : c.seller_name) || (side === "buyer" ? "Покупатель" : "Продавец");
-  const tail = to > 0 ? `\n\n<i>↩️ Ответить: смахните это сообщение влево и напишите текст.</i>\n#c${c.code}` : "";
-  await sendTo(to, `💬 <b>${escapeHtml(from)}</b> пишет по объявлению «${escapeHtml(i?.title ?? "")}»:\n\n${escapeHtml(text)}${tail}`, [[{ text: "Открыть переписку", url: `${SITE_URL}/ru/board/messages?chat=${c.id}` }]]).catch(() => null);
+  const target = await notifyTarget(to);
+  const tail = target > 0 ? `\n\n<i>↩️ Ответить: смахните это сообщение влево и напишите текст.</i>\n#c${c.code}` : "";
+  await sendTo(target, `💬 <b>${escapeHtml(from)}</b> пишет по объявлению «${escapeHtml(i?.title ?? "")}»:\n\n${escapeHtml(text)}${tail}`, [[{ text: "Открыть переписку", url: `${SITE_URL}/ru/board/messages?chat=${c.id}` }]]).catch(() => null);
 }
 
 /** Ответ из Telegram (Reply на сообщение с меткой #c…). null — это не наша метка. */
@@ -92,10 +97,37 @@ export async function replyFromTelegram(chatId: number, source: string, text: st
   const code = source.match(/#c([0-9a-f]{10})\s*$/)?.[1];
   if (!code) return null;
   const c = await getChat({ code });
-  const side = c && sideOf(c, chatId);
+  const side = c && (await identitiesOf(chatId)).map((x) => sideOf(c, x)).find(Boolean);
   if (!c || !side) return "Переписка не найдена: возможно, объявление уже удалили.";
   await sendBoardMessage(c, side, text.slice(0, 1500));
   return "✓ Отправлено";
+}
+
+/* ---------- отзывы о продавцах ---------- */
+
+const OUTCOME = { deal: "сделка состоялась", nodeal: "не договорились", talk: "только общались" } as const;
+
+export async function askAdminAboutReview(r: BoardReview, sellerName: string) {
+  const text = [
+    "⭐ <b>Отзыв о продавце на доске — на проверке</b>",
+    `${"★".repeat(r.stars)}${"☆".repeat(5 - r.stars)}, ${OUTCOME[r.outcome]}`,
+    `<b>О ком:</b> ${escapeHtml(sellerName || "—")}${r.item_title ? `, «${escapeHtml(r.item_title)}»` : ""}`,
+    `<b>Кто:</b> ${escapeHtml(r.author_name || "—")}`,
+    r.text ? escapeHtml(r.text) : "<i>без текста</i>",
+  ].join("\n");
+  const chat = telegramChatId();
+  if (chat && (await sendTo(chat, text, [[{ text: "✅ Опубликовать", callback_data: `bvp:${r.id}` }, { text: "🗑 Отклонить", callback_data: `bvr:${r.id}` }]]).catch(() => false))) return;
+  await notifyAdmin(`${text}\n${SITE_URL}/admin/board?s=reviews`);
+}
+
+/** Опубликовать или отклонить отзыв. false — уже решено раньше. */
+export async function decideReview(id: string, ok: boolean): Promise<boolean> {
+  const r = await getReview(id);
+  if (!r || r.status !== "pending") return false;
+  await updateReview(id, { status: ok ? "published" : "rejected" });
+  if (ok)
+    await tell(r.seller_chat_id, `⭐ О вас написали отзыв на доске: ${"★".repeat(r.stars)}${"☆".repeat(5 - r.stars)}${r.text ? `\n\n${escapeHtml(r.text)}` : ""}\n\nНа него можно ответить, ответ увидят все.`, [[{ text: "Посмотреть и ответить", url: `${SITE_URL}/ru/board/profile#reviews` }]]);
+  return true;
 }
 
 /* ---------- раз в день ---------- */
@@ -103,13 +135,13 @@ export async function replyFromTelegram(chatId: number, source: string, text: st
 export async function boardDaily(): Promise<{ expired: number; warned: number }> {
   const { expired, soon } = await boardToExpire();
   for (const i of expired) await updateBoardItem(i.id, { status: "archived", close_reason: "expired" });
-  const tell = async (list: BoardItem[], text: (n: number, title: string) => string) => {
+  const remind = async (list: BoardItem[], text: (n: number, title: string) => string) => {
     const by = new Map<number, BoardItem[]>();
     for (const i of list) by.set(i.owner_chat_id, [...(by.get(i.owner_chat_id) ?? []), i]);
-    for (const [chat, xs] of by) await sendTo(chat, text(xs.length, escapeHtml(xs[0].title)), [[{ text: "Мои объявления", url: MY }]]).catch(() => null);
+    for (const [chat, xs] of by) await tell(chat, text(xs.length, escapeHtml(xs[0].title)), [[{ text: "Мои объявления", url: MY }]]).catch(() => null);
   };
   for (const i of soon) await updateBoardItem(i.id, { expire_warned_at: new Date().toISOString() });
-  await tell(soon, (n, t) => (n === 1 ? `⏳ Через 3 дня объявление «${t}» уйдёт в архив. Если вещь ещё ищет хозяина — продлите одной кнопкой.` : `⏳ Через 3 дня в архив уйдут ваши объявления (${n}). Если они ещё актуальны — продлите в «Моих объявлениях».`));
-  await tell(expired, (n, t) => (n === 1 ? `📦 Объявление «${t}» ушло в архив: прошло ${BOARD_DAYS} дней. Вернуть его на сайт можно одной кнопкой.` : `📦 Ваши объявления (${n}) ушли в архив: прошло ${BOARD_DAYS} дней. Вернуть их можно в «Моих объявлениях».`));
+  await remind(soon, (n, t) => (n === 1 ? `⏳ Через 3 дня объявление «${t}» уйдёт в архив. Если вещь ещё ищет хозяина — продлите одной кнопкой.` : `⏳ Через 3 дня в архив уйдут ваши объявления (${n}). Если они ещё актуальны — продлите в «Моих объявлениях».`));
+  await remind(expired, (n, t) => (n === 1 ? `📦 Объявление «${t}» ушло в архив: прошло ${BOARD_DAYS} дней. Вернуть его на сайт можно одной кнопкой.` : `📦 Ваши объявления (${n}) ушли в архив: прошло ${BOARD_DAYS} дней. Вернуть их можно в «Моих объявлениях».`));
   return { expired: expired.length, warned: soon.length };
 }
