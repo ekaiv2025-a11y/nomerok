@@ -9,6 +9,7 @@ import { SOCIAL } from "@/lib/social-text";
 import { MY } from "@/lib/my-text";
 import { PH } from "@/lib/phones";
 import { PT } from "@/lib/places";
+import { BOARD_OPEN } from "@/lib/board-open";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { getDict, href, type Locale } from "@/lib/i18n";
 
@@ -17,6 +18,8 @@ import { getDict, href, type Locale } from "@/lib/i18n";
  * На телефоне — меню-«бургер» со всеми разделами.
  */
 const MYCAB = { ru: "Мой кабинет", en: "My dashboard", ka: "ჩემი კაბინეტი" } as const;
+
+const BOARD_NAV = { ru: "Объявления", en: "Classifieds", ka: "განცხადებები" } as const;
 
 /* Короткие подписи кнопок для телефона */
 const SPEC_SHORT = { ru: "Я мастер", en: "I'm a pro", ka: "სპეციალისტი" } as const;
@@ -54,6 +57,7 @@ export function Header({ lang }: { lang: Locale }) {
     { href: href(lang, "/places"), label: "📍 " + PT[lang].nav },
     { href: href(lang, "/afisha"), label: "🎟 " + (lang === "ru" ? "Афиша" : lang === "en" ? "Events" : "აფიშა") },
     { href: href(lang, "/realty"), label: "🏠 " + (lang === "ru" ? "Недвижимость: аренда и продажа" : lang === "en" ? "Property: rent & buy" : "უძრავი ქონება: ქირა და გაყიდვა") },
+    ...(BOARD_OPEN ? [{ href: href(lang, "/board"), label: "📦 " + BOARD_NAV[lang] }] : []),
     ...(lang === "ru" ? [{ href: href(lang, "/novostroyki"), label: "🏗 Новостройки" }] : []),
     { href: href(lang, "/phones"), label: "📞 " + PH[lang].nav },
     { href: href(lang, "/bot-v-chat"), label: "🤖 " + (lang === "ru" ? "Бот для чата дома" : lang === "en" ? "Bot for your building chat" : "ბოტი სახლის ჩატისთვის") },
@@ -85,6 +89,11 @@ export function Header({ lang }: { lang: Locale }) {
               <Users className="h-5 w-5 text-brand" />
               <span className="hidden whitespace-nowrap xl:inline">{t.nav.allSpecialists}</span>
             </Link>
+            {BOARD_OPEN && (
+              <Link href={href(lang, "/board")} className="hidden h-10 items-center whitespace-nowrap px-3 text-[14px] font-semibold text-ink hover:text-brand md:inline-flex">
+                {BOARD_NAV[lang]}
+              </Link>
+            )}
             {lang === "ru" && (
               <Link href={href(lang, "/guide")} className="hidden h-10 items-center whitespace-nowrap px-3 text-[14px] font-medium text-muted hover:text-ink lg:inline-flex">
                 Журнал

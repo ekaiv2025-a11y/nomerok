@@ -117,6 +117,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <Link href="/admin/comments" className="btn-ghost h-10 text-[14px]">💬 Комментарии{pendingComments ? ` · ${pendingComments}` : ""}</Link>
           <Link href="/admin/places" className="btn-ghost h-10 text-[14px]">📍 Места</Link>
           <Link href="/admin/realty" className="btn-ghost h-10 text-[14px]">🏠 Недвижимость</Link>
+          <Link href="/admin/board" className="btn-ghost h-10 text-[14px]">📦 Доска</Link>
           <Link href="/admin/projects" className="btn-ghost h-10 text-[14px]">🏗 Новостройки</Link>
           <form action={runImportsNow}>
             <button className="btn-ghost h-10 text-[14px]" title="Применить сразу то, что собрали задачи (нотариусы, координаты, врачи, афиша)">⚡ Импорт сейчас</button>

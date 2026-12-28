@@ -1,4 +1,5 @@
 import { PT } from "@/lib/places";
+import { BOARD_OPEN } from "@/lib/board-open";
 import Link from "next/link";
 import { Logo } from "./Logo";
 import { SOCIAL } from "@/lib/social-text";
@@ -43,6 +44,7 @@ export function Footer({ lang }: { lang: Locale }) {
             {lang === "ru" && <L to="/georgia">🗺 Путеводитель по Грузии</L>}
             {lang === "ru" && <L to="/novostroyki">🏗 Новостройки Грузии</L>}
             <L to="/realty">🏠 {lang === "ru" ? "Аренда и продажа жилья" : lang === "en" ? "Rent & buy property" : "ქირა და გაყიდვა"}</L>
+            {BOARD_OPEN && <L to="/board">📦 {lang === "ru" ? "Доска объявлений" : lang === "en" ? "Classifieds" : "განცხადებები"}</L>}
             {lang === "ru" && <L to="/guide">Журнал</L>}
             {TG_CHANNEL && (
               <li>

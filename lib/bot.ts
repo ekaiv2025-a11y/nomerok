@@ -966,6 +966,35 @@ async function onListingModerate(cb: TgCallback, act: string, id: string) {
   return answer("Опубликовано на сайте, автору сообщили");
 }
 
+/** Админ: доска объявлений — опубликовать, отклонить, скрыть. */
+async function onBoardModerate(cb: TgCallback, act: string, id: string) {
+  const answer = (text: string) => tg("answerCallbackQuery", { callback_query_id: cb.id, text, show_alert: true });
+  const chat = telegramChatId();
+  if (!chat || (String(cb.message?.chat.id) !== chat && String(cb.from.id) !== chat)) return answer("Это может сделать только администратор");
+  const { getBoardItem, updateBoardItem } = await import("./board-db");
+  const { publishItem, rejectItem } = await import("./board-notify");
+  const i = await getBoardItem(id).catch(() => null);
+  if (!i) return answer("Объявление не найдено: возможно, автор его удалил");
+  const msgId = (cb.message as { message_id?: number } | undefined)?.message_id;
+  const done = async (label: string) => {
+    if (cb.message && msgId) await tg("editMessageReplyMarkup", { chat_id: cb.message.chat.id, message_id: msgId, reply_markup: { inline_keyboard: [[{ text: label, callback_data: "noop" }]] } }).catch(() => null);
+  };
+  if (act === "bh") {
+    await updateBoardItem(i.id, { status: "hidden" });
+    await done("🚫 Скрыто");
+    return answer("Скрыто с сайта");
+  }
+  if (act === "br") {
+    if (i.status !== "pending") return answer("Это объявление уже не на проверке");
+    await rejectItem(i.id);
+    await done("🗑 Отклонено — автор может исправить");
+    return answer("Отклонено, автору сообщили");
+  }
+  const ok = await publishItem(i.id);
+  await done(ok ? "✅ Опубликовано" : "✅ Уже опубликовано");
+  return answer(ok ? "Опубликовано, автору сообщили" : "Уже опубликовано");
+}
+
 /** Админ: «✅ Опубликовать» / «🗑 Отклонить» у статьи специалиста из кабинета. */
 async function onPostModerate(cb: TgCallback, act: string, id: string) {
   const answer = (text: string) => tg("answerCallbackQuery", { callback_query_id: cb.id, text, show_alert: true });
@@ -1581,6 +1610,12 @@ async function onText(msg: TgMessage) {
   const chatId = msg.chat.id;
   const text = (msg.text ?? "").trim();
 
+  // Ответ (Reply) на сообщение по объявлению с доски — в переписку покупателя с продавцом
+  if (msg.reply_to_message?.text && text) {
+    const said = await import("./board-notify").then((b) => b.replyFromTelegram(chatId, msg.reply_to_message!.text!, text)).catch(() => null);
+    if (said) return void (await sendTo(chatId, said));
+  }
+
   // Админ ответил (Reply) на «Сообщение боту» — пересылаем ответ этому человеку
   const replyTo = msg.reply_to_message?.text?.match(/#u(-?\d+)/);
   if (replyTo && text && String(chatId) === telegramChatId()) {
@@ -1787,6 +1822,12 @@ export async function handleUpdate(u: TgUpdate): Promise<void> {
     if (data.startsWith("del:")) return void (await onSelfDelete(u.callback_query, data.slice(4)));
     if (data.startsWith("spam:")) return void (await onSpamMark(u.callback_query, data.slice(5)));
     if (data.startsWith("ap:") || data.startsWith("rj:")) return void (await onModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
+    if (/^b[phr]:/.test(data)) return void (await onBoardModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
+    if (data.startsWith("bax:")) {
+      const cb = u.callback_query;
+      await import("./board-db").then((b) => b.deleteBoardAlert(cb.from.id, data.slice(4)));
+      return void (await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Хорошо, больше не присылаем" }));
+    }
     if (data.startsWith("lp:") || data.startsWith("lr:")) return void (await onListingModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
     if (data.startsWith("dp:") || data.startsWith("dr:")) return void (await onDevModerate(u.callback_query, data.slice(0, 2), data.slice(3)));
     if (data.startsWith("cp:") || data.startsWith("cr:")) return void (await onCommentModerate(u.callback_query, data.slice(0, 2), data.slice(3)));

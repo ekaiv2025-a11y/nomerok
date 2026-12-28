@@ -44,6 +44,8 @@ export async function GET(req: Request) {
     const purged = await purgeDeletedMasters().catch((e) => ({ error: String(e) }));
     // новостройки: цена за м² за сегодня (график) и уведомления подписчикам о новых квартирах
     const realtyDaily = await import("@/lib/realty-daily").then(async (m) => ({ prices: await m.recordProjectPrices().catch(() => -1), alerts: await m.sendRealtyAlerts().catch(() => -1) })).catch((e) => ({ error: String(e) }));
+    // доска объявлений: просроченные — в архив, за 3 дня до конца — напоминание
+    const board = await import("@/lib/board-notify").then((m) => m.boardDaily()).catch((e) => ({ error: String(e) }));
     // фото мест из пачек — скачиваем к себе (не дольше минуты, остальное — завтра)
     const placePhotos = await import("@/lib/place-photos").then((m) => m.rehostPlacePhotos(60_000)).catch((e) => ({ error: String(e) }));
     // сезонные напоминания клиентам (кондиционер, котёл, окна…) — по подписке в боте
@@ -59,7 +61,7 @@ export async function GET(req: Request) {
       const s = await funnelSummary(7).catch(() => null);
       if (s && s.total > 0) funnel = await notifyAdmin(summaryText(s)).catch(() => false);
     }
-    return NextResponse.json({ ok: true, ...followups, translations, funnel, placesEnriched, staffImported, eventsImported, purged, registry, geocoded, placePhotos, realtyDaily, reminders, channel, oldVideos });
+    return NextResponse.json({ ok: true, ...followups, translations, funnel, placesEnriched, staffImported, eventsImported, purged, registry, geocoded, placePhotos, realtyDaily, board, reminders, channel, oldVideos });
   } catch (e) {
     console.error("[cron]", e);
     return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : String(e) }, { status: 500 });

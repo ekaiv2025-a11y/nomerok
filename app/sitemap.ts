@@ -12,6 +12,8 @@ import { DISTRICTS, servesDistrict } from "@/lib/districts";
 import { journalArticles } from "@/lib/journal";
 import { indexablePlaces, placeCounts } from "@/lib/places-db";
 import { indexableListings } from "@/lib/realty-db";
+import { BOARD_CATS, BOARD_OPEN } from "@/lib/board";
+import { boardCounts } from "@/lib/board-db";
 import { GEO } from "@/lib/geo";
 import { PROJECTS } from "@/lib/projects";
 import { allProjects } from "@/lib/projects-all";
@@ -42,6 +44,12 @@ function entry(path: string, priority: number, lastModified?: string): MetadataR
   return LOCALES.map((l) => ({ url: `${SITE_URL}/${l}${path}`, priority, lastModified, alternates: { languages } }));
 }
 
+async function boardMap(): Promise<MetadataRoute.Sitemap> {
+  const n = await boardCounts().catch(() => ({}) as Record<string, number>);
+  const paths = BOARD_CATS.flatMap((c) => [c.id, ...c.subs.map((s) => `${c.id}/${s.id}`)]).filter((p) => (n[p] ?? 0) >= 3);
+  return [...entry("/board", 0.8), ...paths.flatMap((p) => entry(`/board/${p}`, 0.6))];
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const masters = await listPublishedMasters().catch(() => []);
   const catCount = (c: string, batumiOnly: boolean) =>
@@ -54,6 +62,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...PAGES.flatMap((p) => entry(p.path, p.priority)),
     ...ls.flatMap((l) => entry(`/realty/${l.id}`, 0.5, l.updated_at)),
+    // доска объявлений: раздел и рубрики, где есть хотя бы 3 объявления
+    ...(BOARD_OPEN ? await boardMap() : []),
     // «Грузия»: города, погода по месяцам (только русский)
     { url: `${SITE_URL}/ru/georgia`, priority: 0.8 },
     { url: `${SITE_URL}/ru/novostroyki`, priority: 0.8 },
