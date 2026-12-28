@@ -77,9 +77,9 @@ const BASE: SeoContent = {
     en: {
       title: "Plumbers in Batumi — prices, reviews, direct contacts",
       description:
-        "Plumbers in Batumi with verified phone numbers: work photos, prices and real reviews. Call a plumber directly or post a request and available plumbers will contact you.",
+        "Plumbers in Batumi with verified phone numbers: work photos, prices and real reviews. Call a plumber directly or leave a request and available plumbers will contact you.",
       h1: "Plumbers in Batumi",
-      lead: "Plumbers' numbers verified via Telegram, with work photos, prices and real reviews. Call directly — or post a request and available plumbers will get back to you.",
+      lead: "Plumbers' numbers verified via Telegram, with work photos, prices and real reviews. Call directly — or leave a request and available plumbers will get back to you.",
       servicesTitle: "What plumbers can help with",
       services: [
         "Replacing taps and mixers",
@@ -96,7 +96,7 @@ const BASE: SeoContent = {
         "Check the “Number verified” badge — the number was confirmed via Telegram.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
         "Agree on the price and warranty before work starts.",
-        "Urgent? Post a request — every plumber in the catalogue gets it at once.",
+        "Urgent? Leave a request — every plumber in the catalogue gets it at once.",
       ],
       priceQ: "How much does a plumber cost in Batumi?",
       priceA: (p) =>
@@ -104,7 +104,7 @@ const BASE: SeoContent = {
           ? `Each plumber lists prices in their profile. Right now the catalogue shows ${p}. The final price is given after inspection.`
           : "Each plumber lists prices in their profile. The final price is given after inspection — ask before work starts.",
       faq: [
-        { q: "Can I get a plumber urgently?", a: "Yes. Post a request and mark it urgent — every plumber in the catalogue gets it in Telegram, and those who are free will call you." },
+        { q: "Can I get a plumber urgently?", a: "Yes. Leave a request and mark it urgent — every plumber in the catalogue gets it in Telegram, and those who are free will call you." },
         { q: "Do plumbers speak English or Russian?", a: "Each profile lists the languages the plumber speaks. Many speak Georgian, Russian and English." },
         { q: "Does NomerOk charge a fee?", a: "No. You agree everything with the plumber directly; clients never pay the service." },
       ],

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { serviceHref } from "@/lib/site-cats";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { href, isLocale } from "@/lib/i18n";
@@ -378,7 +379,7 @@ export default async function ArticlePage({ params }: Props) {
               </Link>
             );
           return (
-            <Link key={i} href={href(lang, cityOk && cityOk !== "batumi" ? `/?city=${cityOk}&cat=${b.cat}` : `/services/${b.cat}`)} className="flex items-center justify-between gap-3 rounded-2xl bg-brand px-5 py-4 text-[16px] font-semibold text-white hover:bg-brand-dark">
+            <Link key={i} href={serviceHref(lang, b.cat, cityOk || "batumi")} className="flex items-center justify-between gap-3 rounded-2xl bg-brand px-5 py-4 text-[16px] font-semibold text-white hover:bg-brand-dark">
               {b.cta} <span aria-hidden>→</span>
             </Link>
           );
@@ -472,11 +473,11 @@ export default async function ArticlePage({ params }: Props) {
           <p className="mt-1 text-[14px] text-[#3d5a4c]">Фото работ, цены и отзывы — связывайтесь напрямую или оставьте заявку.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {topicCats.map((c) => (
-              <Link key={c} href={href(lang, cityOk && cityOk !== "batumi" ? `/?city=${cityOk}&cat=${c}#masters` : `/services/${c}`)} className="rounded-full bg-white px-3.5 py-1.5 text-[14px] font-medium text-brand-dark hover:shadow-sm">
+              <Link key={c} href={serviceHref(lang, c, cityOk || "batumi")} className="rounded-full bg-white px-3.5 py-1.5 text-[14px] font-medium text-brand-dark hover:shadow-sm">
                 {categoryLabel(c, "ru")}
               </Link>
             ))}
-            <Link href={href(lang, cityOk ? `/?city=${cityOk}#masters` : "/#masters")} className="rounded-full bg-brand px-3.5 py-1.5 text-[14px] font-semibold text-white">
+            <Link href={serviceHref(lang, null, cityOk || "all")} className="rounded-full bg-brand px-3.5 py-1.5 text-[14px] font-semibold text-white">
               Все специалисты{cityOk ? ` ${cityIn(cityOk, "ru")}` : ""} →
             </Link>
           </div>

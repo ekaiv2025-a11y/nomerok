@@ -51,8 +51,8 @@ const T = {
   },
   en: {
     hello: "👋 Hi! I'm the NomerOk.ge specialists catalog bot.\n\nWhen someone here asks “can anyone recommend a plumber, electrician, cleaner…”, I reply with one link to specialists with prices, photos and reviews. No ads, and no more than once every few hours per topic.\n\nTo see questions, make me a chat <b>admin</b> — no permissions needed.\nTurn off: /nomerok_off · turn on: /nomerok_on (chat admins only).",
-    reply: (what: string) => `🔎 ${what} on NomerOk — with prices, work photos and reviews. Pick one yourself or post a request — available specialists will message you.`,
-    see: "🔎 See specialists", req: "📝 Post a request", off: "🔕 Done: I won't reply in this chat. Turn on again: /nomerok_on", on: "✅ On: I'll suggest specialists when people ask.", notAdmin: "Only chat admins can do this.",
+    reply: (what: string) => `🔎 ${what} on NomerOk — with prices, work photos and reviews. Pick one yourself or leave a request — available specialists will message you.`,
+    see: "🔎 See specialists", req: "📝 Leave a request", off: "🔕 Done: I won't reply in this chat. Turn on again: /nomerok_on", on: "✅ On: I'll suggest specialists when people ask.", notAdmin: "Only chat admins can do this.",
   },
   ka: {
     hello: "👋 გამარჯობა! მე ვარ NomerOk.ge-ს სპეციალისტების კატალოგის ბოტი.\n\nროცა ჩატში კითხულობენ „ვინ იცის კარგი სანტექნიკოსი, ელექტრიკოსი…“, ვპასუხობ ერთი ბმულით სპეციალისტებზე ფასებით, ფოტოებით და შეფასებებით. რეკლამას არ ვწერ.\n\nკითხვები რომ დავინახო, გამხადეთ ჩატის <b>ადმინისტრატორი</b> — უფლებები საჭირო არ არის.\nგამორთვა: /nomerok_off · ჩართვა: /nomerok_on (მხოლოდ ადმინები).",

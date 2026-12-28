@@ -164,9 +164,9 @@ export const SEO_HOME: SeoContent = {
     en: {
       title: "Electricians in Batumi — prices, reviews, direct contacts",
       description:
-        "Electricians in Batumi with verified phone numbers: work photos, prices and real reviews. Call an electrician directly or post a request and available electricians will contact you.",
+        "Electricians in Batumi with verified phone numbers: work photos, prices and real reviews. Call an electrician directly or leave a request and available electricians will contact you.",
       h1: "Electricians in Batumi",
-      lead: "Electricians' numbers verified via Telegram, with work photos, prices and real reviews. Call directly — or post a request and available electricians will get back to you.",
+      lead: "Electricians' numbers verified via Telegram, with work photos, prices and real reviews. Call directly — or leave a request and available electricians will get back to you.",
       servicesTitle: "What electricians can help with",
       services: [
         "Installing and moving sockets and switches",
@@ -183,7 +183,7 @@ export const SEO_HOME: SeoContent = {
         "Check the “Number verified” badge — the number was confirmed via Telegram.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
         "Leave fuse board work and rewiring to a real electrician, not a general handyman. Ask about experience; diplomas and certificates can be found in the profile’s “Documents” section, or ask to see them.",
-        "Power out or something sparking? Post a request — every electrician in the catalogue gets it at once.",
+        "Power out or something sparking? Leave a request — every electrician in the catalogue gets it at once.",
       ],
       priceQ: "How much does an electrician cost in Batumi?",
       priceA: (p) =>
@@ -193,7 +193,7 @@ export const SEO_HOME: SeoContent = {
       faq: [
         {
           q: "Can I get an electrician urgently?",
-          a: "Yes. Post a request and mark it urgent — every electrician in the catalogue gets it in Telegram, and those who are free will call you. If you smell burning or see sparks, switch off the breaker until they arrive.",
+          a: "Yes. Leave a request and mark it urgent — every electrician in the catalogue gets it in Telegram, and those who are free will call you. If you smell burning or see sparks, switch off the breaker until they arrive.",
         },
         {
           q: "Does NomerOk take a commission?",
@@ -288,9 +288,9 @@ export const SEO_HOME: SeoContent = {
     en: {
       title: "Renovation in Batumi — prices, reviews, direct contacts",
       description:
-        "Renovation and finishing specialists in Batumi with verified phone numbers: photos of finished projects, prices and real reviews. Call directly or post a request.",
+        "Renovation and finishing specialists in Batumi with verified phone numbers: photos of finished projects, prices and real reviews. Call directly or leave a request.",
       h1: "Renovation in Batumi",
-      lead: "Renovation specialists with numbers verified via Telegram, photos of finished work, prices and real reviews. Call directly — or post a request and available specialists will get back to you.",
+      lead: "Renovation specialists with numbers verified via Telegram, photos of finished work, prices and real reviews. Call directly — or leave a request and available specialists will get back to you.",
       servicesTitle: "What renovation specialists do",
       services: [
         "Full turnkey apartment renovation",
@@ -413,9 +413,9 @@ export const SEO_HOME: SeoContent = {
     en: {
       title: "Handyman in Batumi — prices, reviews, direct contacts",
       description:
-        "Handymen in Batumi with verified phone numbers: work photos, prices and real reviews. Call a handyman directly or post a request and available handymen will contact you.",
+        "Handymen in Batumi with verified phone numbers: work photos, prices and real reviews. Call a handyman directly or leave a request and available handymen will contact you.",
       h1: "Handyman in Batumi",
-      lead: "Handymen's numbers verified via Telegram, with work photos, prices and real reviews. Call directly — or post a request and available handymen will get back to you.",
+      lead: "Handymen's numbers verified via Telegram, with work photos, prices and real reviews. Call directly — or leave a request and available handymen will get back to you.",
       servicesTitle: "What a handyman can help with",
       services: [
         "Assembling and repairing furniture",
@@ -536,9 +536,9 @@ export const SEO_HOME: SeoContent = {
     en: {
       title: "Air conditioning in Batumi — installation, repair, reviews",
       description:
-        "Air conditioning specialists in Batumi with verified phone numbers: installation, cleaning and repair, work photos, prices and real reviews. Call directly or post a request.",
+        "Air conditioning specialists in Batumi with verified phone numbers: installation, cleaning and repair, work photos, prices and real reviews. Call directly or leave a request.",
       h1: "Air conditioner installation and repair in Batumi",
-      lead: "AC specialists' numbers verified via Telegram, with work photos, prices and real reviews. Call directly — or post a request and available specialists will get back to you.",
+      lead: "AC specialists' numbers verified via Telegram, with work photos, prices and real reviews. Call directly — or leave a request and available specialists will get back to you.",
       servicesTitle: "What AC specialists can help with",
       services: [
         "Installing split systems",
@@ -555,7 +555,7 @@ export const SEO_HOME: SeoContent = {
         "Check the “Number verified” badge — the number was confirmed via Telegram.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
         "For installation, ask whether they vacuum the system before start-up, what the price includes (pipe length, brackets) and where the outdoor unit will go.",
-        "AC not cooling or leaking? Post a request — every AC specialist in the catalogue gets it at once.",
+        "AC not cooling or leaking? Leave a request — every AC specialist in the catalogue gets it at once.",
       ],
       priceQ: "How much does AC installation cost in Batumi?",
       priceA: (p) =>
@@ -663,9 +663,9 @@ export const SEO_HOME: SeoContent = {
     en: {
       title: "Appliance repair in Batumi — prices, reviews, direct contacts",
       description:
-        "Appliance repair technicians in Batumi with verified phone numbers: work photos, prices and real reviews. Call directly or post a request and available technicians will contact you.",
+        "Appliance repair technicians in Batumi with verified phone numbers: work photos, prices and real reviews. Call directly or leave a request and available technicians will contact you.",
       h1: "Appliance repair in Batumi",
-      lead: "Appliance technicians' numbers verified via Telegram, with work photos, prices and real reviews. Call directly — or post a request and available technicians will get back to you.",
+      lead: "Appliance technicians' numbers verified via Telegram, with work photos, prices and real reviews. Call directly — or leave a request and available technicians will get back to you.",
       servicesTitle: "What technicians repair",
       services: [
         "Washing machines",
@@ -786,9 +786,9 @@ export const SEO_HOME: SeoContent = {
     en: {
       title: "Cleaning in Batumi — prices, reviews, direct contacts",
       description:
-        "Apartment and house cleaning in Batumi: cleaners with verified phone numbers, work photos, prices and real reviews. Call directly or post a request and available cleaners will reply.",
+        "Apartment and house cleaning in Batumi: cleaners with verified phone numbers, work photos, prices and real reviews. Call directly or leave a request and available cleaners will reply.",
       h1: "Cleaning in Batumi",
-      lead: "Cleaners' numbers verified via Telegram, with work photos, prices and real reviews. Call directly — or post a request and available cleaners will get back to you.",
+      lead: "Cleaners' numbers verified via Telegram, with work photos, prices and real reviews. Call directly — or leave a request and available cleaners will get back to you.",
       servicesTitle: "Types of cleaning",
       services: [
         "Regular apartment cleaning",
@@ -805,7 +805,7 @@ export const SEO_HOME: SeoContent = {
         "Check the “Number verified” badge — the number was confirmed via Telegram.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
         "Agree in advance on a checklist (windows, oven, fridge, balcony) and on who brings the cleaning products and equipment.",
-        "Post a request with the size of the place and the type of cleaning — every cleaner in the catalogue gets it.",
+        "Leave a request with the size of the place and the type of cleaning — every cleaner in the catalogue gets it.",
       ],
       priceQ: "How much does apartment cleaning cost in Batumi?",
       priceA: (p) =>
@@ -913,9 +913,9 @@ export const SEO_HOME: SeoContent = {
     en: {
       title: "Moving & movers in Batumi — prices, reviews, direct contacts",
       description:
-        "Movers and moving help in Batumi with verified phone numbers: work photos, prices and real reviews. Call directly or post a request and available movers will contact you.",
+        "Movers and moving help in Batumi with verified phone numbers: work photos, prices and real reviews. Call directly or leave a request and available movers will contact you.",
       h1: "Moving & movers in Batumi",
-      lead: "Movers' numbers verified via Telegram, with work photos, prices and real reviews. Call directly — or post a request and available movers will get back to you.",
+      lead: "Movers' numbers verified via Telegram, with work photos, prices and real reviews. Call directly — or leave a request and available movers will get back to you.",
       servicesTitle: "What movers can help with",
       services: [
         "Apartment moves",
@@ -932,7 +932,7 @@ export const SEO_HOME: SeoContent = {
         "Check the “Number verified” badge — the number was confirmed via Telegram.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
         "Agree on the price in advance, including floors, whether there is a lift, packing and furniture assembly. List large items so there are no surprise extras.",
-        "Post a request with the date, addresses and a list of items — every mover in the catalogue gets it.",
+        "Leave a request with the date, addresses and a list of items — every mover in the catalogue gets it.",
       ],
       priceQ: "How much do movers cost in Batumi?",
       priceA: (p) =>
@@ -946,7 +946,7 @@ export const SEO_HOME: SeoContent = {
         },
         {
           q: "Can I find movers for today?",
-          a: "Yes. Post a request and mark it urgent — every mover in the catalogue gets it in Telegram, and those who are free will call you.",
+          a: "Yes. Leave a request and mark it urgent — every mover in the catalogue gets it in Telegram, and those who are free will call you.",
         },
       ],
     },

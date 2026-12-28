@@ -39,9 +39,9 @@ export const SEO_AUTO: SeoContent = {
     },
     en: {
       title: "Car repair in Batumi — engine, gearbox and suspension, prices and contacts",
-      description: "Car repair shops and mechanics in Batumi: diagnostics, engine, gearbox and suspension repair, auto electrics. Prices in profiles, reviews, contact directly or post a request.",
+      description: "Car repair shops and mechanics in Batumi: diagnostics, engine, gearbox and suspension repair, auto electrics. Prices in profiles, reviews, contact directly or leave a request.",
       h1: "Car repair & service in Batumi",
-      lead: "Mechanics and car repair shops for engine, gearbox, suspension and electrics. Prices are in the profiles; contact them directly or post a request.",
+      lead: "Mechanics and car repair shops for engine, gearbox, suspension and electrics. Prices are in the profiles; contact them directly or leave a request.",
       servicesTitle: "What mechanics do",
       services: ["Computer diagnostics", "Engine repair", "Automatic and manual gearbox repair", "Suspension repair", "Auto electrics", "Routine service: oil, filters, brakes"],
       chooseTitle: "How to choose a car repair shop",

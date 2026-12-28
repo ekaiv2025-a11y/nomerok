@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 
 const T = {
-  ru: { title: "Страница не загрузилась", text: "Скорее всего, это минутный сбой. Обновите страницу — обычно этого достаточно.", retry: "Обновить", request: "Разместить заявку" },
-  en: { title: "The page didn't load", text: "Most likely a brief glitch. Reload the page — that usually helps.", retry: "Reload", request: "Post a request" },
-  ka: { title: "გვერდი ვერ ჩაიტვირთა", text: "სავარაუდოდ, წამიერი შეფერხებაა. განაახლეთ გვერდი.", retry: "განახლება", request: "განაცხადის განთავსება" },
+  ru: { title: "Страница не загрузилась", text: "Скорее всего, это минутный сбой. Обновите страницу — обычно этого достаточно.", retry: "Обновить", request: "Оставить заявку" },
+  en: { title: "The page didn't load", text: "Most likely a brief glitch. Reload the page — that usually helps.", retry: "Reload", request: "Leave a request" },
+  ka: { title: "გვერდი ვერ ჩაიტვირთა", text: "სავარაუდოდ, წამიერი შეფერხებაა. განაახლეთ გვერდი.", retry: "განახლება", request: "განაცხადის დატოვება" },
 } as const;
 
 /** Сбой при сборке страницы (например, база не ответила): понятное сообщение вместо белого экрана. */

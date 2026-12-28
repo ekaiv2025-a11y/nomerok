@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import { BoardEditor } from "@/components/board/BoardEditor";
 import { BoardLogin } from "@/components/board/BoardLogin";
-import { BoardNav } from "@/components/board/BoardNav";
+import { MyNav } from "@/components/MyNav";
 import { ConfirmSubmit } from "@/components/board/ConfirmSubmit";
 import { SellerFace } from "@/components/board/SellerFace";
 import { Img } from "@/components/Img";
@@ -33,8 +33,8 @@ export default async function BoardMy({ params, searchParams }: LangParams & { s
   const sp = await searchParams;
   const who = await boardMe();
   const wrap = (children: React.ReactNode) => (
-    <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
-      <BoardNav lang={lang} active="my" />
+    <div className="mx-auto max-w-6xl px-4 pb-6 pt-2 sm:px-6 sm:pt-4">
+      <MyNav lang={lang} active="my" signed={!!who} />
       <div className="max-w-3xl">{children}</div>
     </div>
   );

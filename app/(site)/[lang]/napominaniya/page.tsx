@@ -7,7 +7,7 @@ export const revalidate = 3600;
 
 const T = {
   ru: { title: "Напоминания о доме по сезону", desc: "Бесплатные напоминания в Telegram: почистить кондиционер, проверить котёл, помыть окна, заказать уборку к Новому году — раз в год, в нужный месяц.", lead: "Бот NomerOk раз в год напомнит в Telegram о сезонных делах по дому — с кнопкой «Оставить заявку». Бесплатно, без рекламы, отписаться можно одной кнопкой.", btn: "🔔 Напомнить в Telegram", noBot: "Напоминания скоро заработают." },
-  en: { title: "Seasonal home reminders", desc: "Free Telegram reminders: service the AC, check the boiler, wash windows, book New Year cleaning — once a year, at the right time.", lead: "The NomerOk bot will remind you in Telegram once a year about seasonal home tasks — with a “Post a request” button. Free, no ads, one tap to unsubscribe.", btn: "🔔 Remind me in Telegram", noBot: "Reminders are coming soon." },
+  en: { title: "Seasonal home reminders", desc: "Free Telegram reminders: service the AC, check the boiler, wash windows, book New Year cleaning — once a year, at the right time.", lead: "The NomerOk bot will remind you in Telegram once a year about seasonal home tasks — with a “Leave a request” button. Free, no ads, one tap to unsubscribe.", btn: "🔔 Remind me in Telegram", noBot: "Reminders are coming soon." },
   ka: { title: "სეზონური შეხსენებები სახლისთვის", desc: "უფასო შეხსენებები Telegram-ში: კონდიციონერის გაწმენდა, ქვაბის შემოწმება, ფანჯრების რეცხვა — წელიწადში ერთხელ.", lead: "NomerOk-ის ბოტი წელიწადში ერთხელ შეგახსენებთ სეზონურ საქმეებს — ღილაკით „განაცხადის დატოვება“. უფასოა, რეკლამის გარეშე.", btn: "🔔 შემახსენე Telegram-ში", noBot: "შეხსენებები მალე ჩაირთვება." },
 } as const;
 

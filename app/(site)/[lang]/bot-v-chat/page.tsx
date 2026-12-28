@@ -18,7 +18,7 @@ const T = {
   en: {
     title: "NomerOk bot for your building chat",
     desc: "A free bot for building and residential complex Telegram chats: when neighbours ask “can anyone recommend a plumber?”, it replies with a link to specialists with reviews and prices.",
-    lead: "Neighbours often ask in the chat: “can anyone recommend a plumber?”. The bot replies with one link to specialists with prices, work photos and reviews — and a “Post a request” button. Free.",
+    lead: "Neighbours often ask in the chat: “can anyone recommend a plumber?”. The bot replies with one link to specialists with prices, work photos and reviews — and a “Leave a request” button. Free.",
     rules: ["Replies only to “recommend / looking for / need a” questions — not to ads or chit-chat.", "No more than once every 6 hours per topic and 6 replies a day.", "No ads, no private messages to members, no collecting numbers.", "Chat admins turn it off with /nomerok_off and back on with /nomerok_on."],
     how: "How to connect",
     steps: ["Tap “Add to chat” and choose your building chat (you need to be a chat admin).", "Make the bot an admin: chat settings → Administrators → add NomerOk. No permissions needed — this just lets it see questions.", "Done. The bot will say hello and explain how to turn it off."],

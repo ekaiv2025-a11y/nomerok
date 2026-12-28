@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MyNav } from "@/components/MyNav";
 import { LoginBox } from "@/components/LoginBox";
 import { providerEnabled } from "@/lib/oauth";
 import { currentClientChatId } from "@/lib/client-auth";
@@ -76,14 +77,17 @@ export default async function MyPage({ params, searchParams }: LangParams & { se
     const link = await botLink(`my_${lang}`);
     const { expired } = await searchParams;
     return (
-      <div className="mx-auto max-w-xl px-4 py-10 sm:py-14">
-        <h1 className="text-[26px] font-bold sm:text-[32px]">📋 {t.title}</h1>
+      <div className="mx-auto max-w-6xl px-4 pb-10 pt-2 sm:px-6 sm:pt-4">
+        <MyNav lang={lang} active="req" />
+        <div className="mx-auto max-w-xl pt-8">
+        <h1 className="text-[26px] font-bold">{t.title}</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-muted">{t.loginLead}</p>
         {expired && <p className="mt-3 rounded-xl bg-[#fdf6e6] p-3 text-[14px]">⏰ Ссылка устарела — войдите ещё раз.</p>}
         <div className="mt-6">
           <LoginBox lang={lang} intent="client" google={providerEnabled("google")} facebook={providerEnabled("facebook")} tgLink={link} tgLabel={t.loginBtn} tgBotId={telegramBotId()} />
         </div>
         <p className="mt-2 text-center text-[13px] text-muted">{t.loginNote}</p>
+        </div>
       </div>
     );
   }
@@ -113,9 +117,10 @@ export default async function MyPage({ params, searchParams }: LangParams & { se
   );
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[26px] font-bold sm:text-[32px]">📋 {t.title}</h1>
+    <div className="mx-auto max-w-6xl px-4 pb-10 pt-2 sm:px-6 sm:pt-4">
+      <MyNav lang={lang} active="req" signed />
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[26px] font-bold">{t.title}</h1>
         <div className="flex items-center gap-4">
           <Link href={href(lang, "/request")} className="btn-primary h-10 px-4 text-[14px]">
             + {t.newRequest}

@@ -23,6 +23,7 @@ export const dynamic = "force-dynamic";
 
 const PAGES: { path: string; priority: number }[] = [
   { path: "", priority: 1 },
+  { path: "/services", priority: 0.9 },
   { path: "/request", priority: 0.8 },
   { path: "/realty", priority: 0.7 },
   { path: "/join", priority: 0.6 },

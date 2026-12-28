@@ -1,5 +1,9 @@
 import { SubPage, isSubcat, subMetadata } from "./sub-page";
 import type { Metadata } from "next";
+import { Crumbs } from "@/components/Crumbs";
+import { RequestBand } from "@/components/RequestBand";
+import { SiteSearch } from "@/components/SiteSearch";
+import { SERVICES_T, serviceHref } from "@/lib/site-cats";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { publicCatalog } from "@/lib/public-catalog";
@@ -14,26 +18,26 @@ export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ lang: string; cat: string; district: string }>; searchParams?: Promise<{ city?: string }> };
 
-const L: Record<Locale, { title: (c: string, d: string) => string; desc: (c: string, d: string) => string; lead: (c: string, d: string) => string; home: string; city: string; others: string; request: string; empty: string; exact: string; comes: string }> = {
+const L: Record<Locale, { title: (c: string, d: string) => string; desc: (c: string, d: string) => string; lead: (c: string, d: string) => string; city: string; others: string; empty: string; exact: string; comes: string }> = {
   ru: {
     title: (c, d) => `${c} ${d} — Батуми, цены и контакты напрямую`,
     desc: (c, d) => `${c} ${d} (Батуми): фото работ, цены, отзывы. Звоните или пишите напрямую — без посредников.`,
     lead: (c, d) => `${c} ${d}: кто принимает рядом и кто выезжает в ваш район. Смотрите фото работ и цены, связывайтесь напрямую — или оставьте заявку.`,
-    home: "Все специалисты", city: "весь Батуми", others: "Другие районы", request: "Разместить заявку",
+    city: "весь Батуми", others: "Другие районы",
     empty: "В этом районе пока никого нет — посмотрите специалистов по всему Батуми или оставьте заявку.", exact: "Принимают или выезжают в район", comes: "Выезжают по всему Батуми",
   },
   en: {
     title: (c, d) => `${c} ${d}, Batumi — prices and direct contacts`,
     desc: (c, d) => `${c} ${d} (Batumi): photos of work, prices, reviews. Contact directly — no middlemen.`,
-    lead: (c, d) => `${c} ${d}: who works nearby and who comes to your area. See photos and prices, contact directly — or post a request.`,
-    home: "All specialists", city: "all of Batumi", others: "Other areas", request: "Post a request",
-    empty: "No one in this area yet — see specialists across Batumi or post a request.", exact: "Work in or come to this area", comes: "Come anywhere in Batumi",
+    lead: (c, d) => `${c} ${d}: who works nearby and who comes to your area. See photos and prices, contact directly — or leave a request.`,
+    city: "all of Batumi", others: "Other areas",
+    empty: "No one in this area yet — see specialists across Batumi or leave a request.", exact: "Work in or come to this area", comes: "Come anywhere in Batumi",
   },
   ka: {
     title: (c, d) => `${c} ${d} — ბათუმი, ფასები და პირდაპირი კონტაქტი`,
     desc: (c, d) => `${c} ${d} (ბათუმი): ნამუშევრების ფოტოები, ფასები, შეფასებები.`,
     lead: (c, d) => `${c} ${d}: ვინ მუშაობს ახლოს და ვინ მოდის თქვენს უბანში.`,
-    home: "ყველა სპეციალისტი", city: "მთელი ბათუმი", others: "სხვა უბნები", request: "განაცხადის განთავსება",
+    city: "მთელი ბათუმი", others: "სხვა უბნები",
     empty: "ამ უბანში ჯერ არავინაა.", exact: "მუშაობენ ამ უბანში", comes: "მოდიან მთელ ბათუმში",
   },
 };
@@ -77,17 +81,18 @@ export default async function DistrictPage({ params, searchParams }: Props) {
   const c = categoryPlural(cat, lang);
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-5 sm:px-6 sm:pt-8">
-      <nav className="text-[14px] text-muted">
-        <Link href={href(lang)} className="hover:text-ink">{l.home}</Link> /{" "}
-        <Link href={href(lang, `/services/${cat}`)} className="hover:text-ink">{c}</Link> / <span className="text-ink">{r.d.name[lang]}</span>
-      </nav>
-      <h1 className="mt-4 text-[28px] font-bold leading-tight sm:text-[38px]">
+      <SiteSearch lang={lang} city="batumi" />
+      <Crumbs
+        lang={lang}
+        items={[
+          { label: SERVICES_T[lang], href: serviceHref(lang, null, "batumi") },
+          { label: c, href: serviceHref(lang, cat, "batumi") },
+        ]}
+      />
+      <h1 className="mt-2 text-[28px] font-bold leading-tight sm:text-[38px]">
         {c} {r.d.inName[lang]}
       </h1>
       <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-[#3a3935]">{l.lead(c, r.d.inName[lang])}</p>
-      <div className="mt-5">
-        <Link href={href(lang, `/request?category=${cat}`)} className="btn-primary h-11">{l.request}</Link>
-      </div>
 
       {r.exact.length > 0 && (
         <>
@@ -106,6 +111,8 @@ export default async function DistrictPage({ params, searchParams }: Props) {
         </>
       )}
       {r.exact.length + r.city.length === 0 && <p className="mt-8 rounded-2xl border border-dashed border-line bg-cream p-6 text-center text-[15px] text-muted">{l.empty}</p>}
+
+      <RequestBand lang={lang} href={href(lang, `/request?category=${cat}&city=batumi`)} className="mt-8" />
 
       <h2 className="mt-10 text-[17px] font-bold">{l.others}</h2>
       <div className="mt-3 flex flex-wrap gap-2">

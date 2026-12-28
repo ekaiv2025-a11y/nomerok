@@ -2,10 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { CONDITION, SELLER, subOf, type BoardFilter } from "@/lib/board";
 import { BT } from "@/lib/board-text";
-import { ALL_GEORGIA, CITIES } from "@/lib/cities";
 import type { Locale } from "@/lib/i18n/config";
 
 /** Адрес из полей формы — без пустых значений. */
@@ -16,42 +15,8 @@ function go(form: HTMLFormElement, push: (u: string) => void) {
   push(`${form.getAttribute("action")}${qs ? `?${qs}` : ""}`);
 }
 
-/** Строка поиска: слова и город. Остальные фильтры при новом поиске сбрасываются. */
-export function BoardSearch({ lang, f, action }: { lang: Locale; f: BoardFilter; action: string }) {
-  const t = BT[lang];
-  const router = useRouter();
-  return (
-    <form
-      action={action}
-      role="search"
-      onSubmit={(e) => {
-        e.preventDefault();
-        go(e.currentTarget, router.push);
-      }}
-      className="flex flex-col gap-2 sm:flex-row"
-    >
-      <label className="relative flex-1">
-        <span className="sr-only">{t.find}</span>
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
-        <input key={f.q ?? ""} name="q" type="search" defaultValue={f.q ?? ""} placeholder={t.search} maxLength={80} className="field h-12 pl-11" enterKeyHint="search" />
-      </label>
-      <div className="flex gap-2">
-        <select key={f.city ?? ""} name="city" defaultValue={f.city ?? ""} aria-label={t.city} onChange={(e) => go(e.currentTarget.form!, router.push)} className="field h-12 min-w-0 flex-1 sm:w-44 sm:flex-none">
-          <option value="">{ALL_GEORGIA.label[lang]}</option>
-          {CITIES.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.label[lang]}
-            </option>
-          ))}
-        </select>
-        <button className="btn-dark h-12 px-6">{t.find}</button>
-      </div>
-    </form>
-  );
-}
-
 /** Фильтры рубрики: на компьютере — колонка слева, на телефоне — раскрываются кнопкой. */
-export function BoardFilters({ lang, f, action, active, reset }: { lang: Locale; f: BoardFilter; action: string; active: number; reset: string }) {
+export function BoardFilters({ lang, f, action, active, reset, sort }: { lang: Locale; f: BoardFilter; action: string; active: number; reset: string; /** порядок — на телефоне рядом с кнопкой фильтров */ sort: React.ReactNode }) {
   const t = BT[lang];
   const router = useRouter();
   const ref = useRef<HTMLFormElement>(null);
@@ -78,10 +43,13 @@ export function BoardFilters({ lang, f, action, active, reset }: { lang: Locale;
   );
   return (
     <div>
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="btn-ghost h-11 w-full lg:hidden">
+      <div className="flex gap-2 lg:hidden">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="btn-ghost h-11 min-w-0 flex-1 px-3">
         <SlidersHorizontal className="h-4 w-4" /> {t.filters}
         {active > 0 && <span className="rounded-full bg-brand px-2 py-0.5 text-[12px] text-white">{active}</span>}
       </button>
+      <div className="min-w-0 flex-1">{sort}</div>
+      </div>
       <form
         // при смене рубрики или сброса — новые значения по умолчанию
         key={reset + JSON.stringify(f)}
@@ -162,7 +130,7 @@ export function BoardSort({ lang, value, hrefs }: { lang: Locale; value: string;
   const t = BT[lang];
   const router = useRouter();
   return (
-    <select value={value} aria-label={t.sort} onChange={(e) => router.push(hrefs[e.target.value])} className="field h-10 w-auto pr-8 text-[14px]">
+    <select value={value} aria-label={t.sort} onChange={(e) => router.push(hrefs[e.target.value])} className="field h-11 w-full rounded-full text-[14px] lg:w-auto lg:pr-8">
       <option value="">{t.sortNew}</option>
       <option value="cheap">{t.sortCheap}</option>
       <option value="expensive">{t.sortExp}</option>

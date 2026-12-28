@@ -60,7 +60,7 @@ export async function unsubscribeReminder(chatId: number, kind: string): Promise
 
 const BTN = {
   ru: { req: "📝 Оставить заявку", read: "📖 Советы и цены", off: "🔕 Не напоминать", ok: (t: string, w: string) => `✅ Готово! Напомним «${t}» ${w}. Отписаться можно кнопкой ниже.`, offDone: "🔕 Больше не напоминаем." },
-  en: { req: "📝 Post a request", read: "📖 Tips and prices", off: "🔕 Stop reminding", ok: (t: string, w: string) => `✅ Done! We'll remind you: “${t}” ${w}. You can unsubscribe with the button below.`, offDone: "🔕 Reminder turned off." },
+  en: { req: "📝 Leave a request", read: "📖 Tips and prices", off: "🔕 Stop reminding", ok: (t: string, w: string) => `✅ Done! We'll remind you: “${t}” ${w}. You can unsubscribe with the button below.`, offDone: "🔕 Reminder turned off." },
   ka: { req: "📝 განაცხადის დატოვება", read: "📖 რჩევები და ფასები", off: "🔕 აღარ შემახსენო", ok: (t: string, w: string) => `✅ მზადაა! შეგახსენებთ: „${t}“ ${w}. გამოწერის გაუქმება ქვემოთ ღილაკით შეიძლება.`, offDone: "🔕 შეხსენება გამორთულია." },
 };
 export const reminderTexts = (lang: string) => BTN[lg(lang)];

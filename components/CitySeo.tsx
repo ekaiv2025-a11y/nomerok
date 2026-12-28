@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { curOf } from "@/lib/money";
 import { href, type Locale } from "@/lib/i18n";
+import { serviceHref } from "@/lib/site-cats";
 import { CITIES, cityIn, cityLabel } from "@/lib/cities";
 import { categoryPlural } from "@/lib/categories";
 import { SUBCATS, subcatsOf } from "@/lib/subcats";
@@ -15,7 +16,7 @@ const T = {
     h: (c: string) => `Как найти специалиста ${c}`,
     p1: (c: string) =>
       `NomerOk — каталог частных специалистов ${c}: мастера по ремонту, сантехники и электрики, уборка, репетиторы и няни, красота, врачи и психологи, юристы и переводчики. В анкете видно, чем занимается человек, где принимает или куда выезжает, цены, фото работ и отзывы клиентов.`,
-    p2: "Можно выбрать самому и написать специалисту напрямую — без посредников и процентов. Или разместить заявку: её получат специалисты нужного направления, и свободные откликнутся сами.",
+    p2: "Можно выбрать самому и написать специалисту напрямую — без посредников и процентов. Или оставить заявку: её получат специалисты нужного направления, и свободные откликнутся сами.",
     count: (n: number, c: string) => `Сейчас в каталоге ${n} ${n % 10 === 1 && n % 100 !== 11 ? "анкета" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "анкеты" : "анкет"} ${c}, и каждый день добавляются новые.`,
     popular: (c: string) => `Популярные услуги ${c}`,
     popHint: "Цены «от» — из прайсов специалистов на сайте",
@@ -24,7 +25,7 @@ const T = {
     faqH: "Частые вопросы",
     cities: "Специалисты по городам",
     faq: (c: string, l: string) => [
-      { q: `Как найти мастера ${c}?`, a: `Выберите ${l ? `город ${l} и ` : "город и "}направление в каталоге выше — откроются анкеты с ценами, фото и отзывами. Или разместите заявку: специалисты сами напишут вам.` },
+      { q: `Как найти мастера ${c}?`, a: `Выберите ${l ? `город ${l} и ` : "город и "}направление в каталоге выше — откроются анкеты с ценами, фото и отзывами. Или оставьте заявку: специалисты сами напишут вам.` },
       { q: "Сколько стоит пользоваться NomerOk?", a: "Для клиентов бесплатно. Цену работы вы обсуждаете со специалистом напрямую." },
       { q: "Как связаться со специалистом?", a: "В анкете есть телефон или Telegram: пишите и звоните напрямую. Если анкету составила редакция по сайту клиники, запись — через клинику." },
       { q: `Я специалист ${c}. Как попасть в каталог?`, a: "Зарегистрируйтесь — это бесплатно и занимает около 5 минут. Заявки клиентов вашего направления будут приходить в Telegram." },
@@ -34,7 +35,7 @@ const T = {
   en: {
     h: (c: string) => `How to find a specialist ${c}`,
     p1: (c: string) => `NomerOk is a catalog of independent specialists ${c}: repairs, plumbers and electricians, cleaning, tutors and nannies, beauty, doctors and psychologists, lawyers and translators. Each profile shows what they do, where they work, prices, work photos and client reviews.`,
-    p2: "Choose yourself and contact them directly — no middlemen or fees. Or post a request: specialists in that field get it and those who are free respond.",
+    p2: "Choose yourself and contact them directly — no middlemen or fees. Or leave a request: specialists in that field get it and those who are free respond.",
     count: (n: number, c: string) => `There are ${n} profiles ${c} in the catalog now, with new ones added every day.`,
     popular: (c: string) => `Popular services ${c}`,
     popHint: "Starting prices from specialists' price lists",
@@ -43,7 +44,7 @@ const T = {
     faqH: "FAQ",
     cities: "Specialists by city",
     faq: (c: string, l: string) => [
-      { q: `How do I find a specialist ${c}?`, a: `Pick ${l ? `the city ${l}` : "a city"} and a category above to see profiles with prices, photos and reviews. Or post a request and specialists will contact you.` },
+      { q: `How do I find a specialist ${c}?`, a: `Pick ${l ? `the city ${l}` : "a city"} and a category above to see profiles with prices, photos and reviews. Or leave a request and specialists will contact you.` },
       { q: "How much does NomerOk cost?", a: "It is free for clients. You agree on the price with the specialist directly." },
       { q: `I'm a specialist ${c}. How do I join?`, a: "Sign up — it's free and takes about 5 minutes. Client requests in your field will arrive in Telegram." },
     ],
@@ -104,7 +105,7 @@ export function CitySeo({ lang, city, masters, cats }: { lang: Locale; city: str
               <h3 className="mt-6 text-[17px] font-bold">{t.cities}</h3>
               <div className="mt-2 flex flex-wrap gap-2">
                 {byCity.map(({ x, n }) => (
-                  <Link key={x.id} href={`/${lang}?city=${x.id}#masters`} className="rounded-full border border-line px-3.5 py-1.5 text-[14px] hover:border-brand">
+                  <Link key={x.id} href={serviceHref(lang, null, x.id)} className="rounded-full border border-line px-3.5 py-1.5 text-[14px] hover:border-brand">
                     {x.label[lang]} <span className="text-muted">· {n}</span>
                   </Link>
                 ))}

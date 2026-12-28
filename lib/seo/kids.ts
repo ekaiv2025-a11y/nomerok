@@ -49,9 +49,9 @@ export const SEO_KIDS: SeoContent = {
     en: {
       title: "Nannies in Batumi — prices, reviews, direct contacts",
       description:
-        "Nannies in Batumi with verified phone numbers: photos, experience, languages, prices and real reviews. Message a nanny directly or post a request and available nannies will reply.",
+        "Nannies in Batumi with verified phone numbers: photos, experience, languages, prices and real reviews. Message a nanny directly or leave a request and available nannies will reply.",
       h1: "Nannies in Batumi",
-      lead: "Nannies' numbers verified via Telegram, with photos, experience, languages, prices and real reviews. Contact them directly — or post a request and available nannies will get back to you.",
+      lead: "Nannies' numbers verified via Telegram, with photos, experience, languages, prices and real reviews. Contact them directly — or leave a request and available nannies will get back to you.",
       servicesTitle: "What nannies can help with",
       services: [
         "Hourly childcare",
@@ -68,7 +68,7 @@ export const SEO_KIDS: SeoContent = {
         "Ask for contacts of families the nanny has worked with and talk to them.",
         "Arrange a trial hour while you are at home — it's calmer for both you and your child.",
         "Ask about experience with children of the same age and first-aid training. Check education, the “Documents” section and reviews — they can only be left via Telegram.",
-        "Don't want to search yourself? Post a request — every nanny in the catalogue gets it, and those who are free will reply.",
+        "Don't want to search yourself? Leave a request — every nanny in the catalogue gets it, and those who are free will reply.",
       ],
       priceQ: "How much does a nanny cost in Batumi?",
       priceA: (p) =>
@@ -165,9 +165,9 @@ export const SEO_KIDS: SeoContent = {
     en: {
       title: "Tutors in Batumi — prices, reviews, direct contacts",
       description:
-        "Tutors in Batumi with verified phone numbers: subjects, education, prices and real reviews. Message a tutor directly or post a request and available tutors will reply.",
+        "Tutors in Batumi with verified phone numbers: subjects, education, prices and real reviews. Message a tutor directly or leave a request and available tutors will reply.",
       h1: "Tutors in Batumi",
-      lead: "Tutors' numbers verified via Telegram, with subjects, education, prices and real reviews. Contact them directly — or post a request and available tutors will get back to you.",
+      lead: "Tutors' numbers verified via Telegram, with subjects, education, prices and real reviews. Contact them directly — or leave a request and available tutors will get back to you.",
       servicesTitle: "What tutors can help with",
       services: [
         "Maths for schoolchildren",
@@ -184,7 +184,7 @@ export const SEO_KIDS: SeoContent = {
         "Ask which language lessons are taught in and which school years the tutor works with.",
         "Arrange a trial lesson so your child can see if it feels right.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
-        "Not sure whom to choose? Post a request — every tutor in the catalogue gets it.",
+        "Not sure whom to choose? Leave a request — every tutor in the catalogue gets it.",
       ],
       priceQ: "How much does a tutor cost in Batumi?",
       priceA: (p) =>
@@ -282,9 +282,9 @@ export const SEO_KIDS: SeoContent = {
     en: {
       title: "Speech therapists in Batumi — prices, reviews, contacts",
       description:
-        "Speech therapists and special educators in Batumi with verified numbers: education, diplomas, prices and real reviews. Contact them directly or post a request.",
+        "Speech therapists and special educators in Batumi with verified numbers: education, diplomas, prices and real reviews. Contact them directly or leave a request.",
       h1: "Speech therapists in Batumi",
-      lead: "Speech therapists' numbers verified via Telegram, with education, languages, prices and real reviews. Contact them directly — or post a request and available specialists will get back to you.",
+      lead: "Speech therapists' numbers verified via Telegram, with education, languages, prices and real reviews. Contact them directly — or leave a request and available specialists will get back to you.",
       servicesTitle: "What speech therapists can help with",
       services: [
         "Initial consultation",
@@ -302,7 +302,7 @@ export const SEO_KIDS: SeoContent = {
         "Ask which language sessions are in — especially important for bilingual children.",
         "Start with a consultation: the specialist will meet your child and explain how sessions will go.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
-        "Not sure whom to contact? Post a request — every specialist in this category gets it.",
+        "Not sure whom to contact? Leave a request — every specialist in this category gets it.",
       ],
       priceQ: "How much does a speech therapist cost in Batumi?",
       priceA: (p) =>
@@ -401,9 +401,9 @@ export const SEO_KIDS: SeoContent = {
     en: {
       title: "Language courses in Batumi — prices, reviews, direct contacts",
       description:
-        "Language courses and teachers in Batumi: English, Georgian and other languages. Education, prices and real reviews. Contact a teacher directly or post a request.",
+        "Language courses and teachers in Batumi: English, Georgian and other languages. Education, prices and real reviews. Contact a teacher directly or leave a request.",
       h1: "Language courses and teachers in Batumi",
-      lead: "Teachers' numbers verified via Telegram, with languages, education, prices and real reviews. Contact them directly — or post a request and available teachers will get back to you.",
+      lead: "Teachers' numbers verified via Telegram, with languages, education, prices and real reviews. Contact them directly — or leave a request and available teachers will get back to you.",
       servicesTitle: "What language teachers offer",
       services: [
         "English for children",
@@ -421,7 +421,7 @@ export const SEO_KIDS: SeoContent = {
         "Ask which language the teacher explains in — this matters for beginners.",
         "Ask which ages and levels the teacher works with, and arrange a trial lesson.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
-        "Not sure whom to choose? Post a request — every teacher in the catalogue gets it.",
+        "Not sure whom to choose? Leave a request — every teacher in the catalogue gets it.",
       ],
       priceQ: "How much do language lessons cost in Batumi?",
       priceA: (p) =>
@@ -519,9 +519,9 @@ export const SEO_KIDS: SeoContent = {
     en: {
       title: "Music & arts lessons in Batumi — prices, reviews, contacts",
       description:
-        "Music, singing and art lessons in Batumi: teachers with verified phone numbers, education, prices and real reviews. Contact a teacher directly or post a request.",
+        "Music, singing and art lessons in Batumi: teachers with verified phone numbers, education, prices and real reviews. Contact a teacher directly or leave a request.",
       h1: "Music & arts lessons in Batumi",
-      lead: "Teachers' numbers verified via Telegram, with photos, education, prices and real reviews. Contact them directly — or post a request and available teachers will get back to you.",
+      lead: "Teachers' numbers verified via Telegram, with photos, education, prices and real reviews. Contact them directly — or leave a request and available teachers will get back to you.",
       servicesTitle: "What teachers offer",
       services: [
         "Piano",
@@ -538,7 +538,7 @@ export const SEO_KIDS: SeoContent = {
         "Check education and the “Documents” section, if the specialist has uploaded them.",
         "Ask from what age the teacher takes children, and arrange a trial lesson.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
-        "Not sure whom to choose? Post a request — every teacher in this category gets it.",
+        "Not sure whom to choose? Leave a request — every teacher in this category gets it.",
       ],
       priceQ: "How much do music lessons cost in Batumi?",
       priceA: (p) =>

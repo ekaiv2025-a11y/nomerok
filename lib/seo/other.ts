@@ -106,7 +106,7 @@ export const SEO_OTHER: SeoContent = {
       description:
         "Nail, lash and brow artists, hairdressers and makeup artists in Batumi with verified numbers: work photos, prices and real reviews. Book directly with the specialist.",
       h1: "Beauty specialists in Batumi",
-      lead: "Beauty specialists' numbers verified via Telegram, with work photos, prices and real reviews. Book directly — or post a request and available specialists will get back to you.",
+      lead: "Beauty specialists' numbers verified via Telegram, with work photos, prices and real reviews. Book directly — or leave a request and available specialists will get back to you.",
       servicesTitle: "What beauty specialists offer",
       services: [
         "Manicure and gel polish",
@@ -123,7 +123,7 @@ export const SEO_OTHER: SeoContent = {
         "Check the “Number verified” badge, and for cosmetologists see the “Documents” section with diplomas and certificates.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
         "Ask how tools are sterilised and confirm the price before booking.",
-        "Don't want to search? Post a request — every specialist in this category gets it.",
+        "Don't want to search? Leave a request — every specialist in this category gets it.",
       ],
       priceQ: "How much do beauty services cost in Batumi?",
       priceA: (p) =>
@@ -232,9 +232,9 @@ export const SEO_OTHER: SeoContent = {
     en: {
       title: "Fitness trainers in Batumi — prices, reviews, direct contacts",
       description:
-        "Fitness trainers in Batumi with verified numbers: photos, prices, certificates and real reviews. Message a trainer directly or post a request and available trainers will reply.",
+        "Fitness trainers in Batumi with verified numbers: photos, prices, certificates and real reviews. Message a trainer directly or leave a request and available trainers will reply.",
       h1: "Fitness trainers in Batumi",
-      lead: "Fitness trainers' numbers verified via Telegram, with photos, prices and real reviews. Message directly — or post a request and available trainers will get back to you.",
+      lead: "Fitness trainers' numbers verified via Telegram, with photos, prices and real reviews. Message directly — or leave a request and available trainers will get back to you.",
       servicesTitle: "What fitness trainers can help with",
       services: [
         "Personal training sessions",
@@ -251,7 +251,7 @@ export const SEO_OTHER: SeoContent = {
         "Look for the “Number verified” badge and the “Documents” section — documents are uploaded by the specialist.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
         "Agree on the price, place and schedule in advance, and ask about a trial session.",
-        "Not sure who to pick? Post a request — every trainer in the catalogue gets it.",
+        "Not sure who to pick? Leave a request — every trainer in the catalogue gets it.",
       ],
       priceQ: "How much does a fitness trainer cost in Batumi?",
       priceA: (p) =>
@@ -470,9 +470,9 @@ export const SEO_OTHER: SeoContent = {
     en: {
       title: "Lawyers in Batumi — prices, reviews, direct contacts",
       description:
-        "Lawyers in Batumi with verified numbers: areas of practice, prices, languages and real reviews. Call a lawyer directly or post a request and available lawyers will reply.",
+        "Lawyers in Batumi with verified numbers: areas of practice, prices, languages and real reviews. Call a lawyer directly or leave a request and available lawyers will reply.",
       h1: "Lawyers in Batumi",
-      lead: "Lawyers' numbers verified via Telegram, with areas of practice, prices, languages and real reviews. Call directly — or post a request and available lawyers will get back to you.",
+      lead: "Lawyers' numbers verified via Telegram, with areas of practice, prices, languages and real reviews. Call directly — or leave a request and available lawyers will get back to you.",
       servicesTitle: "What lawyers can help with",
       services: [
         "Legal consultations",
@@ -489,7 +489,7 @@ export const SEO_OTHER: SeoContent = {
         "Look for the “Number verified” badge and the “Documents” section — documents are uploaded by the specialist.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
         "Agree on the fee, timeline and scope of work in advance.",
-        "Not sure who to contact? Post a request — every lawyer in the catalogue gets it.",
+        "Not sure who to contact? Leave a request — every lawyer in the catalogue gets it.",
       ],
       priceQ: "How much does a lawyer's consultation cost in Batumi?",
       priceA: (p) =>
@@ -595,9 +595,9 @@ export const SEO_OTHER: SeoContent = {
     en: {
       title: "Accountants in Batumi — prices, reviews, direct contacts",
       description:
-        "Accountants in Batumi with verified numbers: services, prices, languages and real reviews. Message an accountant directly or post a request and available accountants will reply.",
+        "Accountants in Batumi with verified numbers: services, prices, languages and real reviews. Message an accountant directly or leave a request and available accountants will reply.",
       h1: "Accountants in Batumi",
-      lead: "Accountants' numbers verified via Telegram, with services, prices, languages and real reviews. Message directly — or post a request and available accountants will get back to you.",
+      lead: "Accountants' numbers verified via Telegram, with services, prices, languages and real reviews. Message directly — or leave a request and available accountants will get back to you.",
       servicesTitle: "What accountants can help with",
       services: [
         "Bookkeeping for sole proprietors and companies",
@@ -614,7 +614,7 @@ export const SEO_OTHER: SeoContent = {
         "Look for the “Number verified” badge and the “Documents” section — documents are uploaded by the specialist.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
         "Agree on the fee, deadlines and exactly which tasks the accountant takes on.",
-        "Need help fast? Post a request — every accountant in the catalogue gets it.",
+        "Need help fast? Leave a request — every accountant in the catalogue gets it.",
       ],
       priceQ: "How much does an accountant cost in Batumi?",
       priceA: (p) =>
@@ -719,9 +719,9 @@ export const SEO_OTHER: SeoContent = {
     en: {
       title: "Translators in Batumi — prices, reviews, direct contacts",
       description:
-        "Translators and interpreters in Batumi with verified numbers: languages, prices and real reviews. Message a translator directly or post a request and available ones will reply.",
+        "Translators and interpreters in Batumi with verified numbers: languages, prices and real reviews. Message a translator directly or leave a request and available ones will reply.",
       h1: "Translators in Batumi",
-      lead: "Translators' numbers verified via Telegram, with languages, prices and real reviews. Message directly — or post a request and available translators will get back to you.",
+      lead: "Translators' numbers verified via Telegram, with languages, prices and real reviews. Message directly — or leave a request and available translators will get back to you.",
       servicesTitle: "What translators can help with",
       services: [
         "Written translation of documents",
@@ -737,7 +737,7 @@ export const SEO_OTHER: SeoContent = {
         "Look for the “Number verified” badge and the “Documents” section — documents are uploaded by the specialist.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
         "Agree on the price, deadline and format in advance — including whether you need certification.",
-        "Need it urgently? Post a request — every translator in the catalogue gets it.",
+        "Need it urgently? Leave a request — every translator in the catalogue gets it.",
       ],
       priceQ: "How much does translation cost in Batumi?",
       priceA: (p) =>
@@ -850,9 +850,9 @@ export const SEO_OTHER: SeoContent = {
     en: {
       title: "Real estate agents in Batumi — prices, reviews, direct contacts",
       description:
-        "Real estate agents in Batumi with verified numbers: services, languages and real reviews. Renting, buying or selling — call an agent directly or post a request.",
+        "Real estate agents in Batumi with verified numbers: services, languages and real reviews. Renting, buying or selling — call an agent directly or leave a request.",
       h1: "Real estate agents in Batumi",
-      lead: "Real estate agents' numbers verified via Telegram, with services, languages and real reviews. Call directly — or post a request and available agents will get back to you.",
+      lead: "Real estate agents' numbers verified via Telegram, with services, languages and real reviews. Call directly — or leave a request and available agents will get back to you.",
       servicesTitle: "What real estate agents can help with",
       services: [
         "Finding a flat to rent",
@@ -869,7 +869,7 @@ export const SEO_OTHER: SeoContent = {
         "Look for the “Number verified” badge — the agent confirmed their number via Telegram.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
         "Agree on the commission and who pays it before the first viewing.",
-        "Need a place fast? Post a request — every agent in the catalogue gets it.",
+        "Need a place fast? Leave a request — every agent in the catalogue gets it.",
       ],
       priceQ: "How much do real estate agents charge in Batumi?",
       priceA: (p) =>
@@ -975,9 +975,9 @@ export const SEO_OTHER: SeoContent = {
     en: {
       title: "Photographers & videographers in Batumi — prices, reviews",
       description:
-        "Photographers and videographers in Batumi with verified numbers: portfolios, prices and real reviews. Message directly or post a request and available ones will reply.",
+        "Photographers and videographers in Batumi with verified numbers: portfolios, prices and real reviews. Message directly or leave a request and available ones will reply.",
       h1: "Photographers and videographers in Batumi",
-      lead: "Photographers' and videographers' numbers verified via Telegram, with portfolios, prices and real reviews. Message directly — or post a request and available specialists will get back to you.",
+      lead: "Photographers' and videographers' numbers verified via Telegram, with portfolios, prices and real reviews. Message directly — or leave a request and available specialists will get back to you.",
       servicesTitle: "What shoots they offer",
       services: [
         "Wedding photography and video",
@@ -994,7 +994,7 @@ export const SEO_OTHER: SeoContent = {
         "Check the “Number verified” badge — the number was confirmed via Telegram.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
         "Agree on the price, shoot length, number of photos and delivery time in advance.",
-        "Not sure who to pick? Post a request — every photographer and videographer in the catalogue gets it.",
+        "Not sure who to pick? Leave a request — every photographer and videographer in the catalogue gets it.",
       ],
       priceQ: "How much does a photo session cost in Batumi?",
       priceA: (p) =>

@@ -1,5 +1,8 @@
 import { clientContact } from "@/lib/client-auth";
 import type { Metadata } from "next";
+import { serviceHref } from "@/lib/site-cats";
+import { CATEGORIES } from "@/lib/categories";
+import { scopeOf } from "@/lib/cities";
 import Link from "next/link";
 import { getPlace } from "@/lib/places-db";
 import { publicTeamOf } from "@/lib/org-db";
@@ -53,6 +56,13 @@ export default async function RequestPage({ params, searchParams }: Props) {
     <div className="mx-auto max-w-xl px-4 py-6 sm:py-12">
       <h1 className="text-[26px] font-bold leading-tight sm:text-[32px]">{t.title}</h1>
       <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{SHORT[lang]}</p>
+      {!orgOk && (
+        <p className="mt-1 text-[15px]">
+          <Link href={serviceHref(lang, CATEGORIES.some((c) => c.id === sp.category && c.id !== "other") ? sp.category! : null, scopeOf(sp.city))} className="font-semibold text-brand hover:underline">
+            {t.pickInstead}
+          </Link>
+        </p>
+      )}
       {orgOk && (
         <p className="mt-4 rounded-xl bg-brand-soft p-3 text-[14px] font-semibold text-brand-dark">
           🏢 {ORG_NOTE[lang](placeName(orgOk, lang))}
@@ -69,10 +79,10 @@ export default async function RequestPage({ params, searchParams }: Props) {
           buildings={[...new Set(PROJECTS.map((p) => p.name))].sort((a, b) => a.localeCompare(b))}
         />
       </div>
-      <ol className="mt-8 grid grid-cols-3 gap-2">
+      <ol className="mt-8 grid gap-2 min-[430px]:grid-cols-3">
         {t.steps.map((s, i) => (
-          <li key={i} className="rounded-xl bg-cream p-2.5 text-[12.5px] leading-snug">
-            <span className="mb-1 flex h-6 w-6 items-center justify-center rounded-full bg-brand text-[12px] font-bold text-white">{i + 1}</span>
+          <li key={i} className="flex items-center gap-2.5 rounded-xl bg-cream p-2.5 text-[13px] leading-snug min-[430px]:block">
+            <span className="flex h-6 w-6 shrink-0 items-center min-[430px]:mb-1 justify-center rounded-full bg-brand text-[12px] font-bold text-white">{i + 1}</span>
             {s}
           </li>
         ))}
@@ -81,11 +91,6 @@ export default async function RequestPage({ params, searchParams }: Props) {
         {SPEC_HINT[lang]}{" "}
         <Link href={href(lang, "/join")} className="font-semibold text-brand underline">
           {SPEC_LINK[lang]}
-        </Link>
-      </p>
-      <p className="mt-6 text-center text-[14px]">
-        <Link href={href(lang) + "#masters"} className="font-semibold text-brand hover:underline">
-          {t.pickInstead}
         </Link>
       </p>
     </div>

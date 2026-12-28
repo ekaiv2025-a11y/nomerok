@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { BoardLogin } from "@/components/board/BoardLogin";
-import { BoardNav } from "@/components/board/BoardNav";
+import { MyNav } from "@/components/MyNav";
 import { BoardThread } from "@/components/board/BoardThread";
 import { ReviewForm } from "@/components/board/ReviewForm";
 import { Img } from "@/components/Img";
@@ -28,8 +28,8 @@ export default async function BoardMessages({ params, searchParams }: LangParams
   const who = await boardUser();
   if (!who)
     return (
-      <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-7">
-        <BoardNav lang={lang} active="messages" />
+      <div className="mx-auto max-w-6xl px-4 pb-6 pt-2 sm:px-6 sm:pt-4">
+        <MyNav lang={lang} active="messages" />
         <BoardLogin lang={lang} next={`/${lang}/board/messages${sp.chat && /^[0-9a-f-]{36}$/.test(sp.chat) ? `?chat=${sp.chat}` : ""}`} />
       </div>
     );
@@ -42,8 +42,10 @@ export default async function BoardMessages({ params, searchParams }: LangParams
   const canReview = !!cur && sideOf(cur, who.chatId) === "buyer" && messages.some((m) => m.side === "seller") && !(await myReview(who.chatId, cur.item_id));
   const peer = (c: (typeof chats)[number]) => (sideOf(c, who.chatId) === "buyer" ? c.seller_name || t.sellerDefault : c.buyer_name || t.buyer);
   return (
-    <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-7">
-      <BoardNav lang={lang} active="messages" />
+    <div className="mx-auto max-w-6xl px-4 pb-6 pt-2 sm:px-6 sm:pt-4">
+      <div className={cur ? "hidden md:block" : ""}>
+        <MyNav lang={lang} active="messages" signed />
+      </div>
       <h1 className={`mt-6 text-[26px] font-bold ${cur ? "hidden md:block" : ""}`}>{t.messages}</h1>
       {chats.length === 0 ? (
         <p className="mt-4 rounded-2xl border border-dashed border-line bg-cream px-5 py-10 text-center text-[15px]">{t.chatsEmpty}</p>
@@ -74,7 +76,7 @@ export default async function BoardMessages({ params, searchParams }: LangParams
             })}
           </ul>
           {cur ? (
-            <div className="flex h-[calc(100dvh-190px)] min-h-[420px] flex-col md:h-auto md:min-h-0">
+            <div className="flex h-[calc(100dvh-120px)] min-h-[420px] flex-col md:h-auto md:min-h-0">
               <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
                 <Link href={`/${lang}/board/messages`} aria-label={t.back} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-cream md:hidden">
                   <ChevronLeft className="h-6 w-6" />

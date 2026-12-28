@@ -4,19 +4,23 @@ import { articlesForCat } from "@/lib/articles";
 import { guideFor } from "@/lib/seo/guides";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { countByCity, slimMaster } from "@/lib/catalog-slim";
+import { slimMaster } from "@/lib/catalog-slim";
 import { publicCatalog } from "@/lib/public-catalog";
 import { CATEGORIES, categoryPlural } from "@/lib/categories";
 import { href, isLocale, type Locale } from "@/lib/i18n";
 import { pageMeta } from "@/lib/i18n/page";
-import { seoCategoryIds, seoText } from "@/lib/seo-categories";
+import { seoText } from "@/lib/seo-categories";
 import { MasterCard, priceText } from "@/components/MasterCard";
 import { SITE_URL } from "@/lib/site";
 import { DISTRICTS } from "@/lib/districts";
 import { Catalog } from "@/components/Catalog";
 import { Map as MapView } from "@/components/map/Map";
 import { masterPoints } from "@/components/map/master-point";
-import { cityize, inScope, pageScopeOf, type CityScope } from "@/lib/cities";
+import { cityize, cityIn, inScope, pageScopeOf, type CityScope } from "@/lib/cities";
+import { SERVICES_T, serviceHref } from "@/lib/site-cats";
+import { SiteSearch } from "@/components/SiteSearch";
+import { Crumbs } from "@/components/Crumbs";
+import { RequestBand } from "@/components/RequestBand";
 import type { SeoText } from "@/lib/seo-categories";
 
 /* Где клиент обычно приходит к специалисту — для них показываем карту «Где принимают». */
@@ -32,47 +36,22 @@ const DIST_LABEL = { ru: "По районам:", en: "By area:", ka: "უბნ�
 const L: Record<
   Locale,
   {
-    home: string;
-    empty: string;
-    notFound: string;
-    notFoundText: string;
-    request: string;
     all: string;
     faq: string;
     other: string;
   }
 > = {
   ru: {
-    home: "Все специалисты",
-    empty:
-      "Скоро здесь появятся специалисты. А пока оставьте заявку — мы найдём мастера.",
-    notFound: "Не нашли подходящего?",
-    notFoundText:
-      "Опишите задачу — заявку получат все специалисты этого направления, свободные откликнутся сами.",
-    request: "Разместить заявку",
     all: "Все направления →",
     faq: "Частые вопросы",
     other: "Другие направления",
   },
   en: {
-    home: "All specialists",
-    empty:
-      "Specialists will appear here soon. Meanwhile, post a request and we'll find someone.",
-    notFound: "Didn't find the right one?",
-    notFoundText:
-      "Describe the job — every specialist in this field gets it, and those who are free will respond.",
-    request: "Post a request",
     all: "All categories →",
     faq: "FAQ",
     other: "Other services",
   },
   ka: {
-    home: "ყველა სპეციალისტი",
-    empty: "სპეციალისტები მალე გამოჩნდებიან. მანამდე დატოვეთ განაცხადი.",
-    notFound: "ვერ იპოვეთ შესაფერისი?",
-    notFoundText:
-      "აღწერეთ ამოცანა — განაცხადს ამ მიმართულების ყველა სპეციალისტი მიიღებს.",
-    request: "განაცხადის განთავსება",
     all: "ყველა მიმართულება →",
     faq: "ხშირი კითხვები",
     other: "სხვა მიმართულებები",
@@ -83,7 +62,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { lang, cat } = await params;
   if (!isLocale(lang)) return {};
   const t = seoText(cat, lang);
-  if (!t) return {};
+  // Направление без большого текста («Трансферы», «Праздники») — обычный список, в поиск не отдаём
+  if (!t) return CATEGORIES.some((c) => c.id === cat) ? { ...pageMeta(lang, `/services/${cat}`, `${categoryPlural(cat, lang)} ${cityIn(pageScopeOf((await searchParams).city), lang)}`), robots: { index: false, follow: true } } : {};
   const city = pageScopeOf((await searchParams).city);
   if (city !== "batumi") {
     const m = pageMeta(lang, `/services/${cat}?city=${city}`, cityize(t.title, city, lang), cityize(t.description, city, lang));
@@ -103,7 +83,7 @@ export default async function ServicePage({ params, searchParams }: Props) {
   const batumi = city === "batumi";
   if (!isLocale(lang)) notFound();
   const t0 = seoText(cat, lang);
-  if (!t0) notFound();
+  if (!t0) return <PlainCat lang={lang} cat={cat} city={city} />;
   const t = localText(t0, city, lang);
   const l = L[lang];
 
@@ -126,8 +106,7 @@ export default async function ServicePage({ params, searchParams }: Props) {
 
   const group = CATEGORIES.find((c) => c.id === cat)?.group;
   const related = CATEGORIES.filter((c) => c.group === group && c.id !== cat);
-  const hasPage = new Set(seoCategoryIds());
-  const requestHref = href(lang, `/request?category=${cat}`);
+  const requestHref = href(lang, `/request?category=${cat}${city !== "all" ? `&city=${city}` : ""}`);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -146,8 +125,8 @@ export default async function ServicePage({ params, searchParams }: Props) {
           {
             "@type": "ListItem",
             position: 1,
-            name: l.home,
-            item: `${SITE_URL}/${lang}`,
+            name: SERVICES_T[lang],
+            item: `${SITE_URL}/${lang}/services`,
           },
           {
             "@type": "ListItem",
@@ -167,14 +146,10 @@ export default async function ServicePage({ params, searchParams }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <nav className="text-[14px] text-muted">
-        <Link href={href(lang)} className="hover:text-ink">
-          {l.home}
-        </Link>{" "}
-        / <span className="text-ink">{categoryPlural(cat, lang)}</span>
-      </nav>
+      <SiteSearch lang={lang} city={city} scope={{ label: categoryPlural(cat, lang), live: true }} />
+      <Crumbs lang={lang} items={[{ label: SERVICES_T[lang], href: serviceHref(lang, null, city) }]} />
 
-      <h1 className="mt-4 text-[28px] font-bold leading-tight sm:text-[38px]">
+      <h1 className="mt-2 text-[28px] font-bold leading-tight sm:text-[38px]">
         {t.h1}
       </h1>
       <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-[#3a3935]">
@@ -206,7 +181,7 @@ export default async function ServicePage({ params, searchParams }: Props) {
 
     {/* Каталог с поиском, уточнениями и фильтрами — как на главной, направление уже выбрано */}
     <div className="mt-6">
-      <Catalog masters={masters.map(slimMaster)} cityCounts={countByCity(all.filter((m) => m.category === cat || m.extra_categories.includes(cat)))} lang={lang} city={city} pageCat={cat} catPages={seoCategoryIds()} />
+      <Catalog key={city} masters={masters.map(slimMaster)} lang={lang} city={city} pageCat={cat} subPages />
     </div>
 
     <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
@@ -281,13 +256,7 @@ export default async function ServicePage({ params, searchParams }: Props) {
               ))}
             </section>
           ))}
-          <div className="mt-8 rounded-2xl bg-brand-soft p-5">
-            <p className="font-semibold text-brand-dark">{l.notFound}</p>
-            <p className="mt-1 text-[14px] text-[#3d5a4c]">{l.notFoundText}</p>
-            <Link href={requestHref} className="btn-primary mt-3 h-11">
-              {l.request}
-            </Link>
-          </div>
+          <RequestBand lang={lang} href={requestHref} className="mt-8" />
         </article>
       )}
 
@@ -332,18 +301,14 @@ export default async function ServicePage({ params, searchParams }: Props) {
             {related.map((c) => (
               <Link
                 key={c.id}
-                href={
-                  hasPage.has(c.id)
-                    ? href(lang, `/services/${c.id}`)
-                    : `${href(lang)}?cat=${c.id}`
-                }
+                href={serviceHref(lang, c.id, city)}
                 className="rounded-full border border-line bg-white px-4 py-2 text-[14px] hover:bg-cream"
               >
                 {categoryPlural(c.id, lang)}
               </Link>
             ))}
             <Link
-              href={href(lang)}
+              href={serviceHref(lang, null, city)}
               className="rounded-full px-4 py-2 text-[14px] font-semibold text-brand hover:underline"
             >
               {l.all}
@@ -352,6 +317,27 @@ export default async function ServicePage({ params, searchParams }: Props) {
         </section>
       )}
     </div>
+    </>
+  );
+}
+
+/** Направление без отдельного текста: заголовок и список специалистов. */
+async function PlainCat({ lang, cat, city }: { lang: Locale; cat: string; city: CityScope }) {
+  if (cat === "other" || !CATEGORIES.some((c) => c.id === cat)) notFound();
+  const masters = (await publicCatalog(lang).catch(() => [])).filter((m) => inScope(m.city, city) && (m.category === cat || m.extra_categories.includes(cat)));
+  const name = categoryPlural(cat, lang);
+  return (
+    <>
+      <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 sm:pt-8">
+        <SiteSearch lang={lang} city={city} scope={{ label: name, live: true }} />
+        <Crumbs lang={lang} items={[{ label: SERVICES_T[lang], href: serviceHref(lang, null, city) }]} />
+        <h1 className="mt-2 text-[28px] font-bold leading-tight sm:text-[38px]">
+          {name} <span className="text-muted">{cityIn(city, lang)}</span>
+        </h1>
+      </div>
+      <div className="mt-6 pb-6">
+        <Catalog key={city} masters={masters.map(slimMaster)} lang={lang} city={city} pageCat={cat} />
+      </div>
     </>
   );
 }

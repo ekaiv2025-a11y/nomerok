@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Crumbs } from "@/components/Crumbs";
+import { SiteSearch } from "@/components/SiteSearch";
 import { allProjects } from "@/lib/projects-all";
 import { projectPhotos } from "@/lib/project-photos";
 import { ProjectCard } from "@/components/ProjectCard";
@@ -128,9 +130,11 @@ export default async function RealtyPage({ params, searchParams }: LangParams & 
   const sel = "field h-10 rounded-full px-3 text-[14px]";
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
-      <h1 className="text-[28px] font-bold leading-tight sm:text-[36px]">
-        🏠 {t.h1} {cityIn(city, lang)}
+    <div className="mx-auto max-w-6xl px-4 pb-6 pt-4 sm:px-6 sm:pb-10 sm:pt-6">
+      <SiteSearch lang={lang} city={city} noAll />
+      <Crumbs lang={lang} />
+      <h1 className="mt-1.5 text-[26px] font-bold leading-tight sm:text-[32px]">
+        {t.h1} {cityIn(city, lang)}
       </h1>
       <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">{ADD_T[lang].lead}</p>
       <div className="mt-3 flex flex-wrap gap-2">

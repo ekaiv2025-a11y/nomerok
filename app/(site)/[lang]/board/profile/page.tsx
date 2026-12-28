@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BoardLogin } from "@/components/board/BoardLogin";
-import { BoardNav } from "@/components/board/BoardNav";
+import { MyNav } from "@/components/MyNav";
 import { ProfileSettings } from "@/components/board/ProfileSettings";
 import { ReviewList } from "@/components/board/ReviewList";
 import { Stars } from "@/components/board/Stars";
@@ -26,8 +26,8 @@ export default async function BoardProfilePage({ params }: LangParams) {
   const t = PA[lang];
   const me = await boardMe();
   const wrap = (children: React.ReactNode) => (
-    <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
-      <BoardNav lang={lang} active="my" />
+    <div className="mx-auto max-w-6xl px-4 pb-6 pt-2 sm:px-6 sm:pt-4">
+      <MyNav lang={lang} active="profile" signed={!!me} />
       {children}
     </div>
   );

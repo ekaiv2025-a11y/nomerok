@@ -4,6 +4,7 @@ import { OpenBadge } from "@/components/OpenBadge";
 import { TeamBySpecialty, type TeamGroup } from "@/components/TeamBySpecialty";
 import { subcatsOf, subcatLabel } from "@/lib/subcats";
 import type { Metadata } from "next";
+import { serviceHref } from "@/lib/site-cats";
 import { cityLabel } from "@/lib/cities";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -26,7 +27,6 @@ import { currentSpecialistId } from "@/lib/spec-auth";
 import { listPublishedMasters } from "@/lib/db";
 import { servesCategory } from "@/lib/availability";
 import { categoryPlural } from "@/lib/categories";
-import { seoCategoryIds } from "@/lib/seo-categories";
 import { cityIn } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
@@ -311,7 +311,7 @@ export default async function PlacePage({ params }: Props) {
         <section className="mt-6">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <h2 className="text-[18px] font-bold">{SPEC_T[lang](categoryPlural(specCats[0], lang).toLowerCase(), cityIn(pcity, lang))}</h2>
-            <Link href={href(lang, seoCategoryIds().includes(specCats[0]) ? `/services/${specCats[0]}${pcity !== "batumi" ? `?city=${pcity}` : ""}` : `/?city=${pcity}&cat=${specCats[0]}#masters`)} className="text-[14px] font-semibold text-brand hover:underline">
+            <Link href={serviceHref(lang, specCats[0], pcity)} className="text-[14px] font-semibold text-brand hover:underline">
               {SPEC_ALL[lang]} →
             </Link>
           </div>

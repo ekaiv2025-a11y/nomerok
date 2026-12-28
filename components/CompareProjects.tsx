@@ -61,7 +61,7 @@ export function CompareBar() {
   const v = useCmp();
   if (!v.length) return null;
   return (
-    <div className="fixed inset-x-0 bottom-3 z-40 mx-auto flex w-fit max-w-[calc(100%-24px)] items-center gap-2 rounded-full bg-ink px-2 py-2 text-[14px] text-white shadow-lg">
+    <div className="fixed inset-x-0 bottom-3 z-40 max-md:bottom-[calc(68px+env(safe-area-inset-bottom))] mx-auto flex w-fit max-w-[calc(100%-24px)] items-center gap-2 rounded-full bg-ink px-2 py-2 text-[14px] text-white shadow-lg">
       <span className="pl-2">⚖️ Выбрано ЖК: {v.length}</span>
       {v.length >= 2 ? (
         <a href={`/ru/novostroyki/compare?s=${v.join(",")}`} className="rounded-full bg-accent px-4 py-1.5 font-semibold text-ink">

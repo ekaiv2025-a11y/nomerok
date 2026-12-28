@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BoardNav } from "@/components/board/BoardNav";
+import { Crumbs } from "@/components/Crumbs";
 import { BOARD_DAYS, BUMP_DAYS, MAX_ACTIVE } from "@/lib/board";
 import { boardIndexable } from "@/lib/board-db";
 import { BT } from "@/lib/board-text";
@@ -41,7 +41,7 @@ export default async function BoardRules({ params }: LangParams) {
   const lang = await langOf(params);
   return (
     <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
-      <BoardNav lang={lang} />
+      <Crumbs lang={lang} items={[{ label: BT[lang].title, href: `/${lang}/board` }]} />
       <div className="prose-page mt-6 max-w-3xl">
         <h1 className="text-[26px] font-bold">{BT[lang].rules}</h1>
         {R[lang].map(([h, xs]) => (

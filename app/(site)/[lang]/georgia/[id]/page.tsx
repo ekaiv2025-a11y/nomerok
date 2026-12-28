@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import type { Metadata } from "next";
+import { serviceHref } from "@/lib/site-cats";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { href } from "@/lib/i18n";
@@ -55,7 +56,7 @@ export default async function GeoCityPage({ params }: Props) {
   const topPlaces = PLACE_CATS.filter((c) => pc[c.id]).sort((a, b) => (pc[b.id] ?? 0) - (pc[a.id] ?? 0)).slice(0, 8);
   const news = arts.filter((a) => (a.city ?? articleCity(a)) === g.id).slice(0, 6);
   const self = `/ru/georgia/${g.id}`;
-  const specHref = (cat?: string) => (g.id === "batumi" && cat ? href("ru", `/services/${cat}`) : href("ru", `/?city=${g.id}${cat ? `&cat=${cat}` : ""}#masters`));
+  const specHref = (cat?: string) => serviceHref("ru", cat ?? null, g.id);
 
   const nav = [
     ["about", "О городе"],

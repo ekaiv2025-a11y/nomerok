@@ -45,7 +45,7 @@ export async function BonusStrip({ lang, masters, city = "all" }: { lang: Locale
   return (
     <section className="mx-auto max-w-6xl px-4 pb-4 sm:px-6">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-[#f0d58a] bg-[#fffaf0] px-4 py-2.5">
-        <a href={`/${lang}?${city !== "all" ? `city=${city}&` : ""}bonus=1#masters`} className="group flex min-w-0 grow items-center gap-2 text-[14px]">
+        <a href={`/${lang}/services?${city !== "batumi" ? `city=${city}&` : ""}bonus=1#masters`} className="group flex min-w-0 grow items-center gap-2 text-[14px]">
           <span aria-hidden>🎁</span>
           <span className="min-w-0">
             <b>{t.show(n)}</b> <span className="text-[#6b4f12]">{t.short}</span>

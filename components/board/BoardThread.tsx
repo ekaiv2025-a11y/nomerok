@@ -31,6 +31,12 @@ export function BoardThread({ id, lang, side, active, initial }: { id: string; l
     return () => clearInterval(x);
   }, [load]);
   useEffect(() => {
+    document.body.dataset.chat = "1";
+    return () => {
+      delete document.body.dataset.chat;
+    };
+  }, []);
+  useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight;
   }, [list.length]);
 

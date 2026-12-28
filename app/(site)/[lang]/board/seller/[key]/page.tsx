@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BoardGrid } from "@/components/board/BoardCard";
-import { BoardNav } from "@/components/board/BoardNav";
+import { SiteSearch } from "@/components/SiteSearch";
 import { ReviewList } from "@/components/board/ReviewList";
 import { SellerFace } from "@/components/board/SellerFace";
 import { publicItem } from "@/lib/board";
@@ -43,7 +43,7 @@ export default async function BoardSeller({ params, searchParams }: P) {
   );
   return (
     <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
-      <BoardNav lang={lang} />
+      <SiteSearch lang={lang} />
       <div className="mt-6">
         <SellerFace lang={lang} name={p?.name || items[0]?.contact_name || t.sellerDefault} photo={p?.photo} type={p?.seller_type ?? items[0]?.seller_type ?? "private"} rating={ratingOf(reviews)} phoneOk={!!p?.phone_verified_at} since={since ? boardDay(since, lang) : undefined} big h1 />
       </div>

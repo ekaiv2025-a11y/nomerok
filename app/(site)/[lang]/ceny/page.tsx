@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
+import { serviceHref } from "@/lib/site-cats";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { langOf, pageMeta, type LangParams } from "@/lib/i18n/page";
 import { journalArticles } from "@/lib/journal";
-import { seoCategoryIds } from "@/lib/seo-categories";
 import { SITE_URL } from "@/lib/site";
 import { PriceDirectory, type PriceGroup } from "@/components/PriceDirectory";
 
@@ -25,7 +25,7 @@ const MAX_ROWS = 12;
 export default async function PricesPage({ params }: LangParams) {
   const lang = await langOf(params);
   if (lang !== "ru") notFound();
-  const pages = new Set(seoCategoryIds());
+
   const groups: PriceGroup[] = [];
   for (const a of await journalArticles()) {
     if (a.city !== "batumi" && a.city !== "tbilisi") continue;
@@ -42,7 +42,7 @@ export default async function PricesPage({ params }: LangParams) {
       head: t.table.head.map(plain),
       rows: t.table.rows.slice(0, MAX_ROWS).map((r) => r.map(plain)),
       more: Math.max(0, t.table.rows.length - MAX_ROWS),
-      catHref: cat ? (a.city === "batumi" && pages.has(cat) ? `/ru/services/${cat}` : `/ru?city=${a.city}&cat=${cat}#masters`) : null,
+      catHref: cat ? serviceHref("ru", cat, a.city) : null,
     });
   }
   groups.sort((x, y) => x.topic.localeCompare(y.topic, "ru"));

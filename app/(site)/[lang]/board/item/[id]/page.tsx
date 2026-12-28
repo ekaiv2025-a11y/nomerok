@@ -7,7 +7,7 @@ import { BoardGrid } from "@/components/board/BoardCard";
 import { BoardContact } from "@/components/board/BoardContact";
 import { BoardFav } from "@/components/board/BoardFav";
 import { BoardGallery } from "@/components/board/BoardGallery";
-import { BoardNav } from "@/components/board/BoardNav";
+import { SiteSearch } from "@/components/SiteSearch";
 import { BoardReport } from "@/components/board/BoardReport";
 import { SellerFace } from "@/components/board/SellerFace";
 import { ShareButton } from "@/components/ShareButton";
@@ -128,7 +128,7 @@ export default async function BoardItemPage({ params }: P) {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-28 pt-5 sm:px-6 sm:pt-7 lg:pb-10">
       {live && !i.demo && !job && i.price_kind !== "ask" && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />}
-      <BoardNav lang={lang} />
+      <SiteSearch lang={lang} />
       <nav className="mt-4 flex flex-wrap items-center gap-1 text-[13.5px] text-muted" aria-label="breadcrumbs">
         <Link href={`/${lang}/board`} className={crumb}>
           {t.title}

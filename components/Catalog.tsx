@@ -1,9 +1,9 @@
 "use client";
 
 import { curOf, toGel } from "@/lib/money";
-import { useEffect, useMemo, useState, useRef } from "react";
+import { Fragment, useEffect, useMemo, useState, useRef } from "react";
 import Link from "next/link";
-import { List, Map as MapIcon, Search, X } from "lucide-react";
+import { List, Map as MapIcon } from "lucide-react";
 import { CATEGORIES, categoryLabel, categoryPlural } from "@/lib/categories";
 import { Map, type MapPoint } from "./map/Map";
 import { getDict, href, type Locale } from "@/lib/i18n";
@@ -11,9 +11,10 @@ import type { PublicMaster } from "@/lib/types";
 import { MasterCard } from "./MasterCard";
 import { masterPoints } from "./map/master-point";
 import { useRouter } from "next/navigation";
-import { ALL_GEORGIA, CITIES, cityIn, cityLabel, type CityScope } from "@/lib/cities";
-import { MapPin } from "lucide-react";
-import { CategoryIcon } from "@/lib/category-icons";
+import { CITIES, cityIn, cityLabel, type CityScope } from "@/lib/cities";
+import { cityUrl, serviceHref } from "@/lib/site-cats";
+import { RequestBand } from "./RequestBand";
+import { saveCity } from "./use-city";
 import { SUBCATS, subcatLabel, subcatsOf } from "@/lib/subcats";
 import { detectIntent } from "@/lib/search-intent";
 import { correctQuery, fuzzyHas, norm, words } from "@/lib/fuzzy";
@@ -29,14 +30,10 @@ const LANG_OPTS: [string, string][] = [["Грузинский", "ქართ. /
 const INTENT_HINT = { ru: "Похоже, вам нужен:", en: "Looks like you need:", ka: "როგორც ჩანს, გჭირდებათ:" } as const;
 
 /**
- * pageCat — каталог стоит на странице направления (/services/<cat>): оно выбрано сразу.
- * catPages — у каких направлений есть своя страница: чипы ведут на неё (отдельная страница с SEO-текстом), остальные фильтруют на месте.
+ * Список специалистов: «Услуги» целиком или одно направление (pageCat) и его раздел (pageSub).
+ * Строка поиска и город — в SiteSearch над страницей: она передаёт запрос сюда событием nm:catalog.
  */
-const IN_CAT_PH = { ru: "Имя, услуга или район", en: "Name, service or area", ka: "სახელი, მომსახურება ან უბანი" } as const;
-const HERO_Q = { ru: (q: string) => `По запросу «${q}»`, en: (q: string) => `Results for “${q}”`, ka: (q: string) => `ძიება: „${q}“` } as const;
-const HERO_LIST = { ru: (w: string) => `Все специалисты ${w}`, en: (w: string) => `All specialists ${w}`, ka: (w: string) => `ყველა სპეციალისტი ${w}` } as const;
-
-export function Catalog({ masters: initial, cityCounts: serverCounts, lang, city, pageCat, pageSub, catPages = [], hero = false }: { /** облегчённые анкеты (slimMaster) выбранного города и направления */ masters: PublicMaster[]; /** сколько специалистов по городам, если переданы не все */ cityCounts?: Record<string, number>; lang: Locale; city: CityScope; pageCat?: string; pageSub?: string; catPages?: string[]; /** над каталогом новая шапка главной: поиск, город и направления уже там */ hero?: boolean }) {
+export function Catalog({ masters: initial, lang, city, pageCat, pageSub, subPages = false }: { /** облегчённые анкеты (slimMaster) выбранного города и направления */ masters: PublicMaster[]; lang: Locale; city: CityScope; pageCat?: string; pageSub?: string; /** у разделов направления есть свои страницы */ subPages?: boolean }) {
   const t = getDict(lang).catalog;
   const router = useRouter();
   // Город: показываем специалистов выбранного города; в списке — Батуми и города, где уже кто-то есть
@@ -74,75 +71,27 @@ export function Catalog({ masters: initial, cityCounts: serverCounts, lang, city
       .sort((a, b) => b.k - a.k)
       .map((x) => x.m);
   }, [all, initial, city, mix]);
-  const inPageCat = (m: PublicMaster) => !pageCat || m.category === pageCat || (m.extra_categories ?? []).includes(pageCat);
-  const cityCounts = useMemo(() => {
-    if (serverCounts) return serverCounts;
-    const c: Record<string, number> = {};
-    for (const m of all) if (inPageCat(m)) c[m.city ?? "batumi"] = (c[m.city ?? "batumi"] ?? 0) + 1;
-    return c;
-  }, [all, pageCat, serverCounts]); // eslint-disable-line react-hooks/exhaustive-deps
-  const cities = CITIES.filter((c) => c.id === "batumi" || c.id === city || cityCounts[c.id]);
-  // На главной можно выбрать всю Грузию (без ?city=); на страницах направлений — только город (без ?city= — Батуми)
-  const home = !pageCat;
-  const [cat, setCat] = useState<string>(pageCat ?? "all");
-  // Главная: без ?city= — вся Грузия. Страницы направлений: без ?city= — Батуми, ?city=all — вся Грузия.
-  const homeQ = city === "all" ? "" : `?city=${city}`;
+  const cat = pageCat ?? "all";
   const cityQ = city === "batumi" ? "" : `?city=${city}`;
-  // Вся Грузия: страницы направлений — по городам, поэтому на главной фильтруем на месте
-  const pageHref = (c: string) => (c === "all" ? `/${lang}${homeQ}#masters` : catPages.includes(c) ? `/${lang}/services/${c}${cityQ}#masters` : null);
-  // Ссылка вида nomerok.ge/ru?cat=plumber сразу открывает нужное направление (удобно для баннеров и чатов)
-  useEffect(() => {
-    const c = new URLSearchParams(window.location.search).get("cat");
-    if (c && CATEGORIES.some((x) => x.id === c)) {
-      setCat(c);
-      document.getElementById("masters")?.scrollIntoView({ block: "start" });
-    }
-  }, []);
   const [sub, setSub] = useState<string>(pageSub ?? "all");
   // На странице направления подразделы — ссылки на свои страницы (/services/<cat>/<sub>), их видят поисковики
   const subHref = (sb: string) => (pageCat ? `/${lang}/services/${pageCat}${sb === "all" ? "" : `/${sb}`}${cityQ}#masters` : null);
-  const chooseCat = (c: string, sb = "all") => {
-    setCat(c);
-    setSub(sb);
-    // На главной фильтр без своей страницы — запоминаем в адресе, чтобы не сбрасывался при обновлении
-    if (!pageCat) {
-      try {
-        const u = new URL(window.location.href);
-        if (c === "all") u.searchParams.delete("cat");
-        else u.searchParams.set("cat", c);
-        u.hash = "masters";
-        window.history.replaceState(null, "", u.toString());
-      } catch {}
-    }
-  };
   const [q, setQ] = useState("");
-  // ?q=массаж — открываем каталог сразу с поиском (так же переносим поиск при смене города)
+  // ?q=… в адресе и строка поиска над страницей (SiteSearch) — один и тот же запрос
   useEffect(() => {
     const v = new URLSearchParams(window.location.search).get("q");
     if (v) setQ(v.slice(0, 80));
-  }, []);
-  // Поиск и плитки направлений в шапке главной (HomeHero) передают запрос сюда без перезагрузки
-  useEffect(() => {
-    const on = (e: Event) => {
-      const d = (e as CustomEvent<{ q?: string; cat?: string }>).detail ?? {};
-      if (d.cat) {
-        setQ("");
-        chooseCat(d.cat);
-      } else if (d.q !== undefined) {
-        chooseCat("all");
-        setQ(d.q.slice(0, 80));
-      }
-    };
+    const on = (e: Event) => setQ(((e as CustomEvent<{ q?: string }>).detail?.q ?? "").slice(0, 80));
     window.addEventListener("nm:catalog", on);
     return () => window.removeEventListener("nm:catalog", on);
-  });
+  }, []);
   const [fMode, setFMode] = useState("");
   const [fLang, setFLang] = useState("");
   const [fPrice, setFPrice] = useState(false);
   const [fBonus, setFBonus] = useState(false);
   const [fFree, setFFree] = useState(false);
   const [f247, setF247] = useState(false);
-  // ?bonus=1 (кнопка «Мастера с бонусом» на главной) — сразу включаем фильтр
+  // ?bonus=1 (строка «дают скидку или подарок») — сразу включаем фильтр
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("bonus") === "1") {
       setFBonus(true);
@@ -150,32 +99,11 @@ export function Catalog({ masters: initial, cityCounts: serverCounts, lang, city
     }
   }, []);
   const [sort, setSort] = useState("");
-  // Смена города: запоминаем выбор (главная потом откроется на нём) и переносим поиск и направление
   const switchCity = (v: string) => {
-    try {
-      document.cookie = `nm_city=${v}; path=/; max-age=31536000; samesite=lax`;
-    } catch {}
-    const sp = new URLSearchParams();
-    if (home ? v !== "all" : v !== "batumi") sp.set("city", v);
-    if (!pageCat && cat !== "all") sp.set("cat", cat);
-    if (q.trim()) sp.set("q", q.trim());
-    const qs = sp.toString() ? `?${sp}` : "";
-    router.push(pageCat ? `/${lang}/services/${pageCat}${qs}#masters` : `/${lang}${qs}#masters`);
+    saveCity(v);
+    router.push(cityUrl(window.location.href, v));
   };
   const [view, setView] = useState<"list" | "map">("list");
-
-  const counts = useMemo(() => {
-    const c: Record<string, number> = {};
-    for (const m of masters) for (const id of new Set([m.category, ...(m.extra_categories ?? [])])) c[id] = (c[id] ?? 0) + 1;
-    return c;
-  }, [masters]);
-
-  // Сначала категории, где больше специалистов; «Другое» всегда в конце
-  const visibleCats = CATEGORIES.filter((c) => counts[c.id]).sort((a, b) => (a.id === "other" ? 1 : b.id === "other" ? -1 : counts[b.id] - counts[a.id]));
-  const [allCats, setAllCats] = useState(false);
-  const TOP_CATS = 11;
-  const shownCats = allCats || visibleCats.length <= TOP_CATS + 2 ? visibleCats : visibleCats.filter((c, i) => i < TOP_CATS || c.id === cat);
-  const hiddenCats = visibleCats.length - shownCats.length;
 
   // Словарь для исправления опечаток: названия разделов и уточнений на трёх языках + слова из анкет
   const vocab = useMemo(() => {
@@ -230,13 +158,13 @@ export function Catalog({ masters: initial, cityCounts: serverCounts, lang, city
   }, [masters, all, texts, city, cat, sub, q, intents, fMode, fLang, fPrice, fBonus, fFree, f247, sort]);
   const elsewhereList = CITIES.filter((c) => elsewhere[c.id]).sort((a, b) => elsewhere[b.id] - elsewhere[a.id]);
   const foundAll = filtered.length + Object.values(elsewhere).reduce((a, b) => a + b, 0);
-  const needIndex = q.trim().length > 0 || (!!pageCat && cat !== pageCat) || filtered.length === 0;
+  const needIndex = q.trim().length > 0 || filtered.length === 0;
   useEffect(() => {
     if (needIndex) loadIndex();
   }, [needIndex]); // eslint-disable-line react-hooks/exhaustive-deps
   const searching = needIndex && indexState !== "done" && filtered.length === 0;
   // Показываем по 16 карточек — страница не тянет сразу всех специалистов
-  const PAGE = hero ? 12 : 16;
+  const PAGE = 16;
   const [limit, setLimit] = useState(PAGE);
   useEffect(() => setLimit(PAGE), [cat, sub, q, fMode, fLang, fPrice, fBonus, fFree, f247, sort, city]);
   const shown = filtered.slice(0, limit);
@@ -244,12 +172,11 @@ export function Catalog({ masters: initial, cityCounts: serverCounts, lang, city
   const moreRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     const el = moreRef.current;
-    // на главной лента не бесконечная: ниже объявления, афиша, журнал и футер — до них нужно дойти
-    if (hero || !el || typeof IntersectionObserver === "undefined") return;
+    if (!el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setLimit((l) => l + PAGE), { rootMargin: "600px 0px" });
     io.observe(el);
     return () => io.disconnect();
-  }, [limit, filtered.length, hero]);
+  }, [limit, filtered.length]);
   const rest = filtered.length - shown.length;
   // Запоминаем, что искали (через 1.5 с после ввода) — админ видит, каких специалистов не хватает
   useEffect(() => {
@@ -290,102 +217,27 @@ export function Catalog({ masters: initial, cityCounts: serverCounts, lang, city
   );
 
   return (
-    <section id="masters" className={`mx-auto max-w-6xl px-4 sm:px-6 ${hero ? "scroll-mt-20" : ""}`}>
-      {hero && (
-        <h2 className="pt-2 text-[22px] font-bold sm:text-[26px]">
-          {q.trim() ? HERO_Q[lang](q.trim()) : cat !== "all" ? `${categoryPlural(cat, lang)} ${cityIn(city, lang)}` : HERO_LIST[lang](cityIn(city, lang))}
-        </h2>
-      )}
-      {/* В новой шапке поиск уже есть — здесь строка поиска появляется, когда запрос задан (чтобы уточнить или сбросить) */}
-      {(!hero || q) && (
-      <div className={`flex h-12 items-center rounded-full border-2 border-line bg-white pl-4 pr-1.5 focus-within:border-brand ${hero ? "mt-3" : ""}`}>
-        <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden />
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          onFocus={loadIndex}
-          placeholder={pageCat ? IN_CAT_PH[lang] : t.searchPlaceholder}
-          className="h-full min-w-0 flex-1 bg-transparent px-3 text-[16px] outline-none sm:text-[15px]"
-          aria-label={t.searchAria}
-        />
-        {q && (
-          <button onClick={() => setQ("")} className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-cream" aria-label={t.clear}>
-            <X className="h-4 w-4" />
-          </button>
-        )}
-      </div>
-      )}
-
-      {intents.length > 0 && (
-        <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[13px] text-muted">
+    <section id="masters" className="mx-auto max-w-6xl scroll-mt-20 px-4 sm:px-6">
+      {intents.some((it) => it.cat !== pageCat) && (
+        <p className="mb-3 flex flex-wrap items-center gap-1.5 text-[14px] text-muted">
           {INTENT_HINT[lang]}
-          {intents.map((it) => (
-            <button
-              key={it.cat + (it.sub ?? "")}
-              type="button"
-              onClick={() => {
-                setQ("");
-                chooseCat(it.cat, it.sub ?? "all");
-              }}
-              className="rounded-full bg-brand-soft px-2.5 py-0.5 font-semibold text-brand-dark hover:bg-[#d6eadf]"
-            >
-              {it.sub ? subcatLabel(it.cat, it.sub, lang) : categoryLabel(it.cat, lang)}
-            </button>
-          ))}
+          {intents
+            .filter((it) => it.cat !== pageCat)
+            .map((it) => (
+              <Link key={it.cat + (it.sub ?? "")} href={serviceHref(lang, it.cat, city)} className="rounded-full bg-brand-soft px-3 py-1 font-semibold text-brand-dark hover:bg-[#d6eadf]">
+                {it.sub ? subcatLabel(it.cat, it.sub, lang) : categoryPlural(it.cat, lang)}
+              </Link>
+            ))}
         </p>
       )}
 
-      {!hero && (home || cities.length > 1) && (
-        <label className="mt-3 inline-flex h-10 items-center gap-2 rounded-full border border-line bg-white pl-3.5 pr-2 text-[14px] font-semibold">
-          <MapPin className="h-4 w-4 text-brand" aria-hidden />
-          <select
-            value={city}
-            onChange={(e) => switchCity(e.target.value)}
-            className="h-full bg-transparent pr-1 outline-none"
-            aria-label="City"
-          >
-            {(
-              <option value="all">
-                {ALL_GEORGIA.label[lang]} · {Object.values(cityCounts).reduce((a, b) => a + b, 0)}
-              </option>
-            )}
-            {cities.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label[lang]}
-                {cityCounts[c.id] ? ` · ${cityCounts[c.id]}` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-
-      {visibleCats.length > 1 && !pageCat && (!hero || cat !== "all") && (
-        <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" style={{ scrollbarWidth: "none" }}>
-          <Chip active={cat === "all"} onClick={() => chooseCat("all")} href={pageCat ? pageHref("all") : null}>
-            <CategoryIcon id="all" className={ICO} />
-            {t.all} · {masters.length}
-          </Chip>
-          {shownCats.map((c) => (
-            <Chip key={c.id} active={cat === c.id} onClick={() => chooseCat(c.id)} href={c.id === pageCat ? null : pageHref(c.id)}>
-              <CategoryIcon id={c.id} className={ICO} />
-              {c.plural[lang]} <span className="opacity-60">{counts[c.id]}</span>
-            </Chip>
-          ))}
-          {(hiddenCats > 0 || allCats) && visibleCats.length > TOP_CATS + 2 && (
-            <button type="button" onClick={() => setAllCats((v) => !v)} className="h-9 shrink-0 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold text-brand underline-offset-2 hover:underline">
-              {allCats ? ft.less : ft.more(hiddenCats)}
-            </button>
-          )}
-        </div>
-      )}
-
       {visibleSubs.length > 1 && (
-        <div className="-mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" style={{ scrollbarWidth: "none" }}>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" style={{ scrollbarWidth: "none" }}>
           <SubChip active={sub === "all"} onClick={() => setSub("all")} href={pageSub ? subHref("all") : null}>
             {t.all}
           </SubChip>
           {visibleSubs.map((s) => (
-            <SubChip key={s.id} active={sub === s.id} onClick={() => setSub(s.id)} href={pageCat && s.id !== sub ? subHref(s.id) : null}>
+            <SubChip key={s.id} active={sub === s.id} onClick={() => setSub(s.id)} href={pageCat && subPages && s.id !== sub ? subHref(s.id) : null}>
               {s.label[lang]} · {subCounts[s.id]}
             </SubChip>
           ))}
@@ -464,8 +316,12 @@ export function Catalog({ masters: initial, cityCounts: serverCounts, lang, city
         </div>
       ) : filtered.length > 0 ? (
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-          {shown.map((m) => (
-            <MasterCard key={m.id} m={m} lang={lang} />
+          {shown.map((m, i) => (
+            <Fragment key={m.id}>
+              {/* заявка — после первых карточек: человек уже посмотрел, кто есть */}
+              {i === 12 && <RequestBand lang={lang} href={requestHref} className="col-span-full my-1" />}
+              <MasterCard m={m} lang={lang} />
+            </Fragment>
           ))}
           {rest > 0 && (
             <button ref={moreRef} onClick={() => setLimit((l) => l + PAGE)} className="col-span-2 flex h-12 items-center justify-center rounded-2xl border border-line bg-white text-[15px] font-semibold transition hover:border-ink sm:col-span-3 lg:col-span-4">
@@ -473,11 +329,7 @@ export function Catalog({ masters: initial, cityCounts: serverCounts, lang, city
             </button>
           )}
           {rest === 0 && cat && filtered.length < 4 && <AlertCard lang={lang} cat={cat} city={city} />}
-          {rest === 0 && <Link href={requestHref} className="col-span-2 flex flex-col justify-center rounded-2xl border border-dashed border-brand/40 bg-brand-soft p-5 sm:col-span-1 transition hover:border-brand">
-            <p className="font-semibold text-brand-dark">{t.notFoundTitle}</p>
-            <p className="mt-1 text-[14px] text-[#3d5a4c]">{t.notFoundText}</p>
-            <span className="mt-3 text-[14px] font-semibold text-brand">{t.notFoundCta}</span>
-          </Link>}
+          {rest === 0 && (filtered.length <= 12 || filtered.length > 20) && <RequestBand lang={lang} href={requestHref} className="col-span-full mt-2" />}
         </div>
       ) : searching ? (
         <div className="mt-6 rounded-2xl border border-dashed border-line bg-cream px-5 py-10 text-center text-[15px] text-muted" role="status">{SEARCHING[lang]}</div>
@@ -511,8 +363,6 @@ export function Catalog({ masters: initial, cityCounts: serverCounts, lang, city
 
 const SEARCHING = { ru: "Ищем…", en: "Searching…", ka: "ვეძებთ…" } as const;
 
-const ICO = "h-4 w-4 shrink-0 opacity-70";
-
 const ALERT_T = {
   ru: { title: (w: string) => `🔔 Сообщить, когда появятся новые ${w}`, text: "Напишем в Telegram, как только опубликуем анкету. Отписаться — одной кнопкой." },
   en: { title: (w: string) => `🔔 Tell me when new ${w} appear`, text: "We'll message you in Telegram as soon as a new profile is published. Unsubscribe with one tap." },
@@ -535,24 +385,6 @@ const ELSE_T = {
   en: { title: (c: string) => `Nobody in ${c} for this search yet — but there are specialists in other cities:` },
   ka: { title: (c: string) => `${c}-ში ამ ძიებით ჯერ არავინაა — მაგრამ სხვა ქალაქებში არიან:` },
 } as const;
-
-function Chip({ active, onClick, children, href: to }: { active: boolean; onClick: () => void; children: React.ReactNode; href?: string | null }) {
-  const cls = `inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition-colors ${
-    active ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink"
-  }`;
-  // У направления есть своя страница — обычная ссылка (её видят и поисковики)
-  if (to)
-    return (
-      <Link href={to} className={cls}>
-        {children}
-      </Link>
-    );
-  return (
-    <button onClick={onClick} className={cls}>
-      {children}
-    </button>
-  );
-}
 
 function SubChip({ active, onClick, children, href: to }: { active: boolean; onClick: () => void; children: React.ReactNode; href?: string | null }) {
   const cls = `inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-colors ${active ? "bg-brand text-white" : "bg-brand-soft text-brand-dark hover:bg-[#d6eadf]"}`;

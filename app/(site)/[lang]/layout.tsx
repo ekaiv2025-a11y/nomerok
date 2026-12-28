@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BottomNav } from "@/components/BottomNav";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { BackToTop } from "@/components/BackToTop";
@@ -39,6 +40,8 @@ export default async function LangLayout({ children, params }: { children: React
       <Header lang={lang} />
       <main>{children}</main>
       <Footer lang={lang} />
+      {/* на телефоне: поиск, избранное, разместить, сообщения, профиль */}
+      <BottomNav lang={lang} />
       <BackToTop label={getDict(lang).nav.toTop} />
       <SoftTelegramPrompt lang={lang} />
       <VisitTracker />

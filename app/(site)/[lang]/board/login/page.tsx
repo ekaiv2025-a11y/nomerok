@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BoardLogin } from "@/components/board/BoardLogin";
-import { BoardNav } from "@/components/board/BoardNav";
 import { safeNext } from "@/lib/account-auth";
 import { boardUser } from "@/lib/board-auth";
 import { langOf, pageMeta, type LangParams } from "@/lib/i18n/page";
@@ -20,7 +19,6 @@ export default async function BoardLoginPage({ params, searchParams }: LangParam
   if (await boardUser()) redirect(next);
   return (
     <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
-      <BoardNav lang={lang} />
       <BoardLogin lang={lang} next={next} />
     </div>
   );

@@ -1,12 +1,11 @@
-import { BOARD_OPEN } from "@/lib/board-open";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { Logo } from "./Logo";
-import { MY } from "@/lib/my-text";
 import { PH } from "@/lib/phones";
 import { getDict, href, type Locale } from "@/lib/i18n";
 import { SITE_NAME, TG_CHANNEL } from "@/lib/site";
 import { CATEGORIES, categoryPlural } from "@/lib/categories";
+import { SERVICES_T } from "@/lib/site-cats";
 import { seoCategoryIds } from "@/lib/seo-categories";
 
 const IN_CITY = { ru: "в Батуми", en: "in Batumi", ka: "ბათუმში" } as const;
@@ -14,9 +13,9 @@ const IN_CITY = { ru: "в Батуми", en: "in Batumi", ka: "ბათუმ�
 import { LEGAL_NAV } from "./LegalDoc";
 
 const X = {
-  ru: { main: "Найти и продать", spec: "Специалисты", board: "Объявления", ad: "Разместить объявление", city: "Город", events: "Афиша", places: "Полезные места", tg: "Канал в Telegram", cats: "Все направления специалистов" },
-  en: { main: "Find and sell", spec: "Specialists", board: "Classifieds", ad: "Post an ad", city: "City", events: "Events", places: "Useful places", tg: "Telegram channel", cats: "All specialist categories" },
-  ka: { main: "იპოვე და გაყიდე", spec: "სპეციალისტები", board: "განცხადებები", ad: "განცხადების განთავსება", city: "ქალაქი", events: "აფიშა", places: "სასარგებლო ადგილები", tg: "Telegram-არხი", cats: "სპეციალისტების ყველა მიმართულება" },
+  ru: { main: "Найти и продать", realty: "Недвижимость", board: "Объявления", ad: "Разместить объявление", city: "Город", events: "Афиша", places: "Полезные места", tg: "Канал в Telegram", cats: "Все направления специалистов" },
+  en: { main: "Find and sell", realty: "Property", board: "Classifieds", ad: "Post an ad", city: "City", events: "Events", places: "Useful places", tg: "Telegram channel", cats: "All specialist categories" },
+  ka: { main: "იპოვე და გაყიდე", realty: "უძრავი ქონება", board: "განცხადებები", ad: "განცხადების განთავსება", city: "ქალაქი", events: "აფიშა", places: "სასარგებლო ადგილები", tg: "Telegram-არხი", cats: "სპეციალისტების ყველა მიმართულება" },
 } as const;
 
 export function Footer({ lang }: { lang: Locale }) {
@@ -39,11 +38,11 @@ export function Footer({ lang }: { lang: Locale }) {
         <div>
           <h4 className="mb-3 text-[13px] font-semibold">{x.main}</h4>
           <ul className="space-y-2 text-[13px] text-muted">
-            <L to="/">{x.spec}</L>
-            {BOARD_OPEN && <L to="/board">{x.board}</L>}
+            <L to="/services">{SERVICES_T[lang]}</L>
+            <L to="/board">{x.board}</L>
+            <L to="/realty">{x.realty}</L>
+            <L to="/board/new">{x.ad}</L>
             <L to="/request">{t.leaveRequest}</L>
-            {BOARD_OPEN && <L to="/board/new">{x.ad}</L>}
-            <L to="/my">{MY[lang].nav}</L>
           </ul>
         </div>
         <div>

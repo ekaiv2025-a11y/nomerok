@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { getDict, href, isLocale } from "@/lib/i18n";
+import { SERVICES_T } from "@/lib/site-cats";
 
 export async function NotFoundBody({ kind = "page" }: { kind?: "page" | "master" }) {
   const l = (await headers()).get("x-nm-lang");
@@ -16,8 +17,8 @@ export async function NotFoundBody({ kind = "page" }: { kind?: "page" | "master"
         <Link href={href(lang)} className="btn-ghost">
           {d.notFound.home}
         </Link>
-        <Link href={href(lang, "/request")} className="btn-primary">
-          {d.nav.leaveRequest}
+        <Link href={href(lang, "/services")} className="btn-primary">
+          {SERVICES_T[lang]}
         </Link>
       </div>
     </div>

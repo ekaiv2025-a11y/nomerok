@@ -50,9 +50,9 @@ export const SEO_HEALTH: SeoContent = {
     en: {
       title: "Doctors in Batumi — prices, reviews, direct contacts",
       description:
-        "Doctors in Batumi with verified phone numbers: education, consultation languages, prices and real reviews. Contact a doctor directly or post a request and specialists will reply.",
+        "Doctors in Batumi with verified phone numbers: education, consultation languages, prices and real reviews. Contact a doctor directly or leave a request and specialists will reply.",
       h1: "Doctors in Batumi",
-      lead: "Doctors' numbers verified via Telegram, with education, consultation languages, prices and real reviews. Contact directly — or post a request and available specialists will get back to you.",
+      lead: "Doctors' numbers verified via Telegram, with education, consultation languages, prices and real reviews. Contact directly — or leave a request and available specialists will get back to you.",
       servicesTitle: "Doctors people look for in Batumi",
       services: [
         "General practitioners and family doctors",
@@ -70,7 +70,7 @@ export const SEO_HEALTH: SeoContent = {
         "See the “Documents” section of the profile — diplomas and certificates are uploaded by the specialist. If in doubt, ask to see the original.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
         "Check consultation languages — the profile shows whether the doctor speaks English, Russian or Georgian.",
-        "Not sure who to see? Post a request — every doctor in the catalogue gets it.",
+        "Not sure who to see? Leave a request — every doctor in the catalogue gets it.",
       ],
       priceQ: "How much does a doctor's appointment cost in Batumi?",
       priceA: (p) =>
@@ -184,9 +184,9 @@ export const SEO_HEALTH: SeoContent = {
     en: {
       title: "Dentists in Batumi — prices, reviews, direct contacts",
       description:
-        "Dentists in Batumi with verified phone numbers: education, consultation languages, prices, map location and real reviews. Book directly or post a request.",
+        "Dentists in Batumi with verified phone numbers: education, consultation languages, prices, map location and real reviews. Book directly or leave a request.",
       h1: "Dentists in Batumi",
-      lead: "Dentists' numbers verified via Telegram, with education, prices, map location and real reviews. Book directly — or post a request and available dentists will get back to you.",
+      lead: "Dentists' numbers verified via Telegram, with education, prices, map location and real reviews. Book directly — or leave a request and available dentists will get back to you.",
       servicesTitle: "What dentists can help with",
       services: [
         "Consultation and check-up",
@@ -204,7 +204,7 @@ export const SEO_HEALTH: SeoContent = {
         "See the “Documents” section of the profile — diplomas and certificates are uploaded by the specialist. If in doubt, ask to see the original.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
         "Check consultation languages and the clinic location on the map.",
-        "Not sure where to go? Post a request — every dentist in the catalogue gets it.",
+        "Not sure where to go? Leave a request — every dentist in the catalogue gets it.",
       ],
       priceQ: "How much does a dentist cost in Batumi?",
       priceA: (p) =>
@@ -317,9 +317,9 @@ export const SEO_HEALTH: SeoContent = {
     en: {
       title: "Psychologists in Batumi — prices, reviews, direct contacts",
       description:
-        "Psychologists in Batumi with verified phone numbers: education, approaches, session languages, prices and real reviews. In person and online. Message directly or post a request.",
+        "Psychologists in Batumi with verified phone numbers: education, approaches, session languages, prices and real reviews. In person and online. Message directly or leave a request.",
       h1: "Psychologists in Batumi",
-      lead: "Psychologists' numbers verified via Telegram, with education, session languages, prices and real reviews. Message directly — or post a request and specialists will get back to you.",
+      lead: "Psychologists' numbers verified via Telegram, with education, session languages, prices and real reviews. Message directly — or leave a request and specialists will get back to you.",
       servicesTitle: "What psychologists work with",
       services: [
         "Individual sessions",
@@ -336,7 +336,7 @@ export const SEO_HEALTH: SeoContent = {
         "See the “Documents” section of the profile — diplomas and certificates are uploaded by the specialist. If in doubt, ask to see the original.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
         "Choose a session language you're comfortable in, and start with an introductory meeting.",
-        "Not sure who to pick? Post a request — every psychologist in the catalogue gets it.",
+        "Not sure who to pick? Leave a request — every psychologist in the catalogue gets it.",
       ],
       priceQ: "How much does a psychologist cost in Batumi?",
       priceA: (p) =>
@@ -453,9 +453,9 @@ export const SEO_HEALTH: SeoContent = {
     en: {
       title: "Massage in Batumi — prices, reviews, direct contacts",
       description:
-        "Massage therapists in Batumi with verified phone numbers: massage types, training, prices and real reviews. In a studio or at home. Book directly or post a request.",
+        "Massage therapists in Batumi with verified phone numbers: massage types, training, prices and real reviews. In a studio or at home. Book directly or leave a request.",
       h1: "Massage therapists in Batumi",
-      lead: "Massage therapists' numbers verified via Telegram, with massage types, prices and real reviews. Book directly — or post a request and available therapists will get back to you.",
+      lead: "Massage therapists' numbers verified via Telegram, with massage types, prices and real reviews. Book directly — or leave a request and available therapists will get back to you.",
       servicesTitle: "Types of massage",
       services: [
         "Classic massage",
@@ -473,7 +473,7 @@ export const SEO_HEALTH: SeoContent = {
         "See the “Documents” section of the profile — diplomas and certificates are uploaded by the specialist. If in doubt, ask to see the original.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
         "Agree on the price, session length and language in advance.",
-        "Need it today? Post a request — every massage therapist in the catalogue gets it.",
+        "Need it today? Leave a request — every massage therapist in the catalogue gets it.",
       ],
       priceQ: "How much does a massage cost in Batumi?",
       priceA: (p) =>
@@ -586,9 +586,9 @@ export const SEO_HEALTH: SeoContent = {
     en: {
       title: "Vets in Batumi — prices, reviews, direct contacts",
       description:
-        "Vets in Batumi with verified phone numbers: education, prices, map location and real reviews. At the clinic or home visits. Call a vet directly or post a request.",
+        "Vets in Batumi with verified phone numbers: education, prices, map location and real reviews. At the clinic or home visits. Call a vet directly or leave a request.",
       h1: "Vets in Batumi",
-      lead: "Vets' numbers verified via Telegram, with education, prices, map location and real reviews. Call directly — or post a request and available vets will get back to you.",
+      lead: "Vets' numbers verified via Telegram, with education, prices, map location and real reviews. Call directly — or leave a request and available vets will get back to you.",
       servicesTitle: "What vets can help with",
       services: [
         "Check-ups and consultations",
@@ -605,7 +605,7 @@ export const SEO_HEALTH: SeoContent = {
         "See the “Documents” section of the profile — diplomas and certificates are uploaded by the specialist. If in doubt, ask to see the original.",
         "Read reviews — they can only be left via Telegram, so they can't be faked.",
         "Check the language, the clinic location on the map, or whether home visits are offered.",
-        "Not sure who to call? Post a request — every vet in the catalogue gets it.",
+        "Not sure who to call? Leave a request — every vet in the catalogue gets it.",
       ],
       priceQ: "How much does a vet cost in Batumi?",
       priceA: (p) =>

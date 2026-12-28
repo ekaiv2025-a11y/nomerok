@@ -5,7 +5,7 @@ import { TgWebAppLogin } from "@/components/TgWebAppLogin";
 
 const META = {
   ru: ["NomerOk — специалисты по всей Грузии", "Мастера, репетиторы, врачи и другие специалисты в Батуми, Тбилиси и других городах Грузии. Контакты напрямую. Не нашли нужного — оставьте заявку, и специалисты сами напишут."],
-  en: ["NomerOk — specialists across Georgia", "Handymen, tutors, doctors and other specialists in Batumi, Tbilisi and other cities of Georgia. Contact them directly or post a request."],
+  en: ["NomerOk — specialists across Georgia", "Handymen, tutors, doctors and other specialists in Batumi, Tbilisi and other cities of Georgia. Contact them directly or leave a request."],
   ka: ["NomerOk — სპეციალისტები მთელ საქართველოში", "ხელოსნები, რეპეტიტორები, ექიმები და სხვა სპეციალისტები ბათუმში, თბილისში და საქართველოს სხვა ქალაქებში. დაუკავშირდით პირდაპირ."],
 } as const;
 
