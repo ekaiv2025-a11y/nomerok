@@ -127,10 +127,13 @@ export function HomeHero({ lang, city, cities, specCount, cats, board }: { lang:
   };
 
   const panel = "flex flex-col rounded-3xl bg-white p-3.5 sm:p-6";
-  const tile = "flex h-full w-full flex-col items-center gap-1.5 rounded-2xl px-0.5 py-2.5 text-center transition hover:bg-brand-soft";
+  const tile = "flex h-full w-full flex-col items-center gap-1.5 rounded-2xl py-2.5 text-center transition hover:bg-brand-soft";
   const round = "flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand";
-  // грузинские названия длиннее — шрифт чуть мельче, чтобы слова не рвались
-  const name = `font-semibold leading-tight tracking-[-0.01em] [overflow-wrap:anywhere] sm:tracking-normal ${lang === "ka" ? "text-[10px] min-[390px]:text-[10.5px] sm:text-[12px]" : "text-[11px] min-[390px]:text-[12px] sm:text-[13.5px]"}`;
+  // длинное слово («Недвижимость», грузинские названия) на телефоне пишем мельче, чтобы оно не рвалось
+  const name = (label: string) => {
+    const long = Math.max(...label.split(" ").map((w) => w.length)) >= 12;
+    return `font-semibold leading-tight tracking-[-0.02em] [overflow-wrap:anywhere] sm:tracking-normal ${long ? "text-[9.5px] min-[390px]:text-[10.5px]" : "text-[11px] min-[390px]:text-[12px]"} ${long && lang === "ka" ? "sm:text-[12px]" : "sm:text-[13.5px]"}`;
+  };
   const head = "text-[20px] font-bold leading-tight sm:text-[24px]";
   return (
     <section className="border-b border-line bg-cream">
@@ -210,14 +213,14 @@ export function HomeHero({ lang, city, cities, specCount, cats, board }: { lang:
                   {specCount}
                 </button>
               </div>
-              <ul className={`-mx-1 mt-3 grid grid-cols-4 gap-1 ${board ? "" : "lg:grid-cols-8"}`}>
+              <ul className={`-mx-1.5 mt-3 grid grid-cols-4 sm:gap-1 ${board ? "" : "lg:grid-cols-8"}`}>
                 {cats.map((c) => (
                   <li key={c.id}>
                     <button type="button" onClick={() => toCatalog({ cat: c.id })} className={tile}>
                       <span className={round}>
                         <CategoryIcon id={c.id} className="h-6 w-6" />
                       </span>
-                      <span className={name}>{c.label}</span>
+                      <span className={name(c.label)}>{c.label}</span>
                     </button>
                   </li>
                 ))}
@@ -226,7 +229,7 @@ export function HomeHero({ lang, city, cities, specCount, cats, board }: { lang:
                     <span className={round}>
                       <CategoryIcon id="all" className="h-6 w-6" />
                     </span>
-                    <span className={name}>{t.allCats}</span>
+                    <span className={name(t.allCats)}>{t.allCats}</span>
                   </button>
                 </li>
               </ul>
@@ -250,14 +253,14 @@ export function HomeHero({ lang, city, cities, specCount, cats, board }: { lang:
                   {board.total ?? t.fresh}
                 </Link>
               </div>
-              <ul className="-mx-1 mt-3 grid grid-cols-4 gap-1">
+              <ul className="-mx-1.5 mt-3 grid grid-cols-4 sm:gap-1">
                 {board.cats.map((c) => (
                   <li key={c.href}>
                     <Link href={c.href} className={tile}>
                       <span className={round}>
                         <BoardIcon name={c.icon} className="h-6 w-6" />
                       </span>
-                      <span className={name}>{c.label}</span>
+                      <span className={name(c.label)}>{c.label}</span>
                     </Link>
                   </li>
                 ))}
