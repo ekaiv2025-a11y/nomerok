@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import localFont from "next/font/local";
-import { ChevronDown, ClipboardList, Search } from "lucide-react";
+import { ChevronDown, ClipboardList, Plus, Search } from "lucide-react";
+import { BoardIcon } from "@/components/board/BoardIcon";
 import { CategoryIcon } from "@/lib/category-icons";
 import type { Locale } from "@/lib/i18n";
 
@@ -19,51 +20,67 @@ const manrope = localFont({
 
 export type HeroCity = { id: string; label: string; inName: string; count: number };
 export type HeroCat = { id: string; label: string; count: number };
+export type HeroBoardCat = { href: string; label: string; icon: string; count: number };
 
 const T = {
   ru: {
-    who: "Кто нужен",
-    sub: "Мастера, репетиторы, врачи и другие специалисты: смотрите фото работ, цены и отзывы и пишете напрямую, без посредников.",
-    ph: "Например: течёт кран",
+    h1: "Специалисты и объявления",
+    sub: "Найдите мастера, репетитора или врача. Купите нужное, продайте лишнее. Напрямую, без посредников и комиссии.",
+    what: "Что ищем",
+    spec: "Специалисты",
+    ads: "Объявления",
+    phSpec: "Например: течёт кран",
+    phAds: "Например: диван",
     go: "Найти",
-    often: "Часто ищут",
-    chips: ["Течёт кран", "Уборка квартиры", "Сборка мебели", "Чистка кондиционера", "Репетитор английского", "Маникюр", "Психолог", "Нотариус"],
-    reqTitle: "Не хотите искать сами?",
-    reqText: "Опишите задачу — её получат специалисты нужного направления, и свободные напишут вам сами.",
+    often: "Часто ищут:",
+    chips: ["Течёт кран", "Уборка квартиры", "Сборка мебели", "Чистка кондиционера", "Репетитор английского", "Маникюр", "Психолог"],
+    allCats: "Все",
     reqBtn: "Разместить заявку",
-    reqShort: "Разместите заявку — свободные специалисты напишут сами",
-    cats: "Направления",
-    allCats: "Все направления",
+    reqText: "Опишите задачу, и свободные специалисты напишут вам сами.",
+    adBtn: "Разместить объявление",
+    adText: "Бесплатно. Покупатели пишут или звонят вам напрямую.",
+    all: "Смотреть все",
+    fresh: "Новый раздел",
     cityMenu: "Где ищем?",
   },
   en: {
-    who: "Who do you need",
-    sub: "Tradespeople, tutors, doctors and other specialists. Compare work photos, prices and reviews — and contact them directly, no middlemen.",
-    ph: "E.g. leaking tap",
+    h1: "Specialists and classifieds",
+    sub: "Find a tradesperson, a tutor or a doctor. Buy what you need, sell what you don't. Directly, no middlemen and no commission.",
+    what: "What are you looking for",
+    spec: "Specialists",
+    ads: "Classifieds",
+    phSpec: "E.g. leaking tap",
+    phAds: "E.g. sofa",
     go: "Search",
-    often: "Popular",
-    chips: ["Leaking tap", "Apartment cleaning", "Furniture assembly", "AC cleaning", "English tutor", "Manicure", "Psychologist", "Notary"],
-    reqTitle: "Don't want to search?",
-    reqText: "Describe the task — specialists in that field get it, and those who are free will message you.",
+    often: "Popular:",
+    chips: ["Leaking tap", "Apartment cleaning", "Furniture assembly", "AC cleaning", "English tutor", "Manicure", "Psychologist"],
+    allCats: "All",
     reqBtn: "Post a request",
-    reqShort: "Post a request — free specialists will message you",
-    cats: "Categories",
-    allCats: "All categories",
+    reqText: "Describe the task and free specialists will message you.",
+    adBtn: "Post an ad",
+    adText: "Free. Buyers message or call you directly.",
+    all: "See all",
+    fresh: "New section",
     cityMenu: "Where?",
   },
   ka: {
-    who: "ვინ გჭირდებათ",
-    sub: "ხელოსნები, რეპეტიტორები, ექიმები და სხვა სპეციალისტები. აირჩიეთ ნამუშევრებით, ფასებითა და შეფასებებით — და დაუკავშირდით პირდაპირ.",
-    ph: "მაგ.: ონკანი ჟონავს",
+    h1: "სპეციალისტები და განცხადებები",
+    sub: "იპოვეთ ხელოსანი, რეპეტიტორი ან ექიმი. იყიდეთ საჭირო, გაყიდეთ ზედმეტი. პირდაპირ, შუამავლისა და საკომისიოს გარეშე.",
+    what: "რას ეძებთ",
+    spec: "სპეციალისტები",
+    ads: "განცხადებები",
+    phSpec: "მაგ.: ონკანი ჟონავს",
+    phAds: "მაგ.: დივანი",
     go: "ძებნა",
-    often: "ხშირად ეძებენ",
-    chips: ["სანტექნიკოსი", "დალაგება", "ავეჯის აწყობა", "კონდიციონერი", "ინგლისურის რეპეტიტორი", "მანიკური", "ფსიქოლოგი", "ნოტარიუსი"],
-    reqTitle: "არ გსურთ თავად ძებნა?",
-    reqText: "აღწერეთ ამოცანა — მიიღებენ შესაბამისი სპეციალისტები და თავისუფლები თავად მოგწერენ.",
+    often: "ხშირად ეძებენ:",
+    chips: ["სანტექნიკოსი", "დალაგება", "ავეჯის აწყობა", "კონდიციონერი", "ინგლისურის რეპეტიტორი", "მანიკური", "ფსიქოლოგი"],
+    allCats: "ყველა",
     reqBtn: "განაცხადის განთავსება",
-    reqShort: "განათავსეთ განაცხადი — თავისუფალი სპეციალისტები მოგწერენ",
-    cats: "მიმართულებები",
-    allCats: "ყველა მიმართულება",
+    reqText: "აღწერეთ ამოცანა და თავისუფალი სპეციალისტები თავად მოგწერენ.",
+    adBtn: "განცხადების განთავსება",
+    adText: "უფასოდ. მყიდველები პირდაპირ მოგწერენ ან დაგირეკავენ.",
+    all: "ყველას ნახვა",
+    fresh: "ახალი განყოფილება",
     cityMenu: "სად ვეძებთ?",
   },
 } as const;
@@ -74,13 +91,16 @@ function toCatalog(detail: { q?: string; cat?: string }) {
   document.getElementById("masters")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-export function HomeHero({ lang, city, cities, countLabel, cats, keep }: { lang: Locale; city: string; cities: HeroCity[]; countLabel: string; cats: HeroCat[]; keep?: string }) {
+/** Верх главной: заголовок с городом, один поиск на два раздела, под ним — сами разделы рядом. */
+export function HomeHero({ lang, city, cities, specCount, cats, board }: { lang: Locale; city: string; cities: HeroCity[]; specCount: string; cats: HeroCat[]; /** null — доска объявлений закрыта */ board: { cats: HeroBoardCat[]; total: string | null } | null }) {
   const t = T[lang];
   const router = useRouter();
   const [q, setQ] = useState("");
+  const [kind, setKind] = useState<"spec" | "ads">("spec");
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const here = cities.find((c) => c.id === city) ?? cities[0];
+  const cityQs = city !== "all" ? `?city=${city}` : "";
 
   useEffect(() => {
     if (!open) return;
@@ -96,148 +116,161 @@ export function HomeHero({ lang, city, cities, countLabel, cats, keep }: { lang:
     try {
       document.cookie = `nm_city=${id}; path=/; max-age=31536000; samesite=lax`;
     } catch {}
+    router.push(`/${lang}${id !== "all" ? `?city=${id}` : ""}`);
+  };
+  const search = () => {
+    if (kind === "spec") return toCatalog(q.trim() ? { q: q.trim() } : {});
     const sp = new URLSearchParams();
-    if (id !== "all") sp.set("city", id);
-    if (keep) sp.set("design", keep);
-    router.push(`/${lang}${sp.toString() ? `?${sp}` : ""}`);
+    if (q.trim()) sp.set("q", q.trim());
+    if (city !== "all") sp.set("city", city);
+    router.push(`/${lang}/board${sp.size ? `?${sp}` : ""}`);
   };
 
+  const panel = "flex flex-col rounded-3xl bg-white p-3.5 sm:p-6";
+  const tile = "flex h-full w-full flex-col items-center gap-1.5 rounded-2xl px-0.5 py-2.5 text-center transition hover:bg-brand-soft";
+  const round = "flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand";
+  // грузинские названия длиннее — шрифт чуть мельче, чтобы слова не рвались
+  const name = `font-semibold leading-tight tracking-[-0.01em] [overflow-wrap:anywhere] sm:tracking-normal ${lang === "ka" ? "text-[10px] min-[390px]:text-[10.5px] sm:text-[12px]" : "text-[11px] min-[390px]:text-[12px] sm:text-[13.5px]"}`;
+  const head = "text-[20px] font-bold leading-tight sm:text-[24px]";
   return (
     <section className="border-b border-line bg-cream">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 pb-8 pt-7 sm:px-6 sm:pb-10 sm:pt-12 lg:grid-cols-[1fr_300px] lg:gap-12">
-        <div className="min-w-0">
-          <h1 className={`${manrope.className} text-[32px] font-extrabold leading-[1.04] tracking-[-0.03em] sm:text-[54px]`}>
-            {t.who}{" "}
-            <span className="whitespace-nowrap">
-            <span ref={menu} className="relative inline-block">
-              <button
-                type="button"
-                onClick={() => setOpen((v) => !v)}
-                aria-haspopup="listbox"
-                aria-expanded={open}
-                className="inline-flex items-baseline gap-1 rounded-lg text-brand underline decoration-accent decoration-[0.14em] underline-offset-[0.14em] outline-offset-4 hover:text-brand-dark"
-              >
-                {here.inName}
-                <ChevronDown className="-ml-0.5 h-[0.45em] w-[0.45em] self-center" strokeWidth={3} aria-hidden />
-              </button>
-              {open && (
-                <div role="listbox" className="absolute left-0 top-full z-40 mt-2 w-64 rounded-2xl border border-line bg-white p-2 font-sans text-[15px] font-normal tracking-normal text-ink shadow-[0_12px_32px_rgba(28,27,24,0.14)]">
-                  <p className="px-3 pb-1 pt-1.5 text-[12.5px] text-muted">{t.cityMenu}</p>
-                  {cities.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      role="option"
-                      aria-selected={c.id === city}
-                      onClick={() => pickCity(c.id)}
-                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left hover:bg-cream ${c.id === city ? "font-semibold text-brand" : ""}`}
-                    >
-                      {c.label}
-                      <span className="text-[13px] text-muted">{c.count}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </span>
-            ?
-            </span>
-          </h1>
-          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted sm:text-[17px]">{t.sub}</p>
+      <div className="mx-auto max-w-6xl px-4 pb-6 pt-7 sm:px-6 sm:pb-10 sm:pt-12">
+        <h1 className={`${manrope.className} relative max-w-4xl text-[31px] font-extrabold leading-[1.06] tracking-[-0.03em] sm:text-[52px]`}>
+          {board ? t.h1 : t.spec}{" "}
+          {/* на телефоне меню открывается от края заголовка, а не от города — иначе уходит за экран */}
+          <span ref={menu} className="inline-block whitespace-nowrap sm:relative">
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-haspopup="listbox"
+              aria-expanded={open}
+              className="inline-flex items-baseline gap-1 rounded-lg text-brand underline decoration-accent decoration-[0.14em] underline-offset-[0.14em] outline-offset-4 hover:text-brand-dark"
+            >
+              {here.inName}
+              <ChevronDown className="-ml-0.5 h-[0.45em] w-[0.45em] self-center" strokeWidth={3} aria-hidden />
+            </button>
+            {open && (
+              <div role="listbox" className="absolute left-0 top-full z-40 mt-2 w-64 rounded-2xl border border-line bg-white p-2 font-sans text-[15px] font-normal tracking-normal text-ink shadow-[0_12px_32px_rgba(28,27,24,0.14)]">
+                <p className="px-3 pb-1 pt-1.5 text-[12.5px] text-muted">{t.cityMenu}</p>
+                {cities.map((c) => (
+                  <button key={c.id} type="button" role="option" aria-selected={c.id === city} onClick={() => pickCity(c.id)} className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left hover:bg-cream ${c.id === city ? "font-semibold text-brand" : ""}`}>
+                    {c.label}
+                    <span className="text-[13px] text-muted">{c.count}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </span>
+        </h1>
+        <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted sm:text-[17px]">{t.sub}</p>
 
+        {/* Один поиск на два раздела: сначала — что ищем */}
+        <div className="mt-6 max-w-3xl">
+          {board && (
+            <div className="mb-2 flex gap-1.5" role="radiogroup" aria-label={t.what}>
+              {(["spec", "ads"] as const).map((k) => (
+                <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={`h-10 rounded-full px-4 text-[14.5px] font-semibold transition ${kind === k ? "bg-ink text-white" : "text-muted hover:bg-white hover:text-ink"}`}>
+                  {t[k]}
+                </button>
+              ))}
+            </div>
+          )}
           <form
             role="search"
             onSubmit={(e) => {
               e.preventDefault();
-              if (q.trim()) toCatalog({ q: q.trim() });
-              else toCatalog({});
+              search();
             }}
-            className="mt-6 flex h-14 max-w-2xl items-center gap-2 rounded-2xl border-2 border-line bg-white pl-4 pr-1.5 focus-within:border-brand sm:h-16"
+            className="flex h-14 items-center gap-2 rounded-2xl border-2 border-line bg-white pl-4 pr-1.5 focus-within:border-brand sm:h-16"
           >
             <Search className="h-5 w-5 shrink-0 text-muted" aria-hidden />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder={t.ph}
-              aria-label={t.ph}
-              enterKeyHint="search"
-              className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted sm:text-[17px]"
-            />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={kind === "ads" ? t.phAds : t.phSpec} aria-label={kind === "ads" ? t.ads : t.spec} enterKeyHint="search" className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted sm:text-[17px]" />
             <button type="submit" className="btn-primary h-11 shrink-0 px-4 text-[15px] sm:h-12 sm:px-6">
               {t.go}
             </button>
           </form>
-
-          <div className="mt-3 flex max-w-3xl items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
-            <span className="shrink-0 text-[13px] text-muted">{t.often}:</span>
+        </div>
+        {kind === "spec" && (
+          <div className="no-scrollbar -mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+            <span className="shrink-0 text-[13px] text-muted">{t.often}</span>
             {t.chips.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => (setQ(c), toCatalog({ q: c }))}
-                className="shrink-0 rounded-full border border-line bg-white px-3 py-1.5 text-[13.5px] hover:border-brand hover:text-brand"
-              >
+              <button key={c} type="button" onClick={() => (setQ(c), toCatalog({ q: c }))} className="shrink-0 rounded-full border border-line bg-white px-3 py-1.5 text-[13.5px] hover:border-brand hover:text-brand">
                 {c}
               </button>
             ))}
           </div>
-          <p className="mt-4 text-[13.5px] text-muted">
-            <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-brand align-middle" aria-hidden />
-            {countLabel}
-          </p>
-        </div>
+        )}
 
-        <aside className="hidden self-end rounded-2xl bg-brand p-5 text-white lg:block">
-          <ClipboardList className="h-6 w-6 text-accent" aria-hidden />
-          <p className="mt-3 text-[18px] font-bold leading-snug">{t.reqTitle}</p>
-          <p className="mt-1.5 text-[14px] leading-relaxed text-[#cfe6da]">{t.reqText}</p>
-          <Link href={`/${lang}/request${city !== "all" ? `?city=${city}` : ""}`} className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-full bg-accent px-5 text-[15px] font-bold text-ink hover:brightness-105">
-            {t.reqBtn}
-          </Link>
-        </aside>
-      </div>
-
-      {cats.length > 0 && (
-        <div className="mx-auto max-w-6xl px-4 pb-4 sm:px-6 lg:pb-8">
-          <h2 className="sr-only">{t.cats}</h2>
-          <ul className="grid grid-cols-4 gap-2 lg:grid-cols-8">
-            {cats.map((c) => (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  onClick={() => toCatalog({ cat: c.id })}
-                  className="flex h-full w-full flex-col items-center gap-1.5 rounded-2xl bg-white px-1 py-3 text-center hover:bg-brand-soft"
-                >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-brand">
-                    <CategoryIcon id={c.id} className="h-5 w-5" />
-                  </span>
-                  <span className="text-[12.5px] font-semibold leading-tight sm:text-[13.5px]">{c.label}</span>
-                  <span className="text-[11.5px] text-muted">{c.count}</span>
+        <div className={`mt-7 grid gap-3 sm:gap-4 ${board ? "lg:grid-cols-2" : ""}`}>
+          {cats.length > 0 && (
+            <section className={panel}>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className={head}>{t.spec}</h2>
+                <button type="button" onClick={() => toCatalog({ cat: "all" })} className="shrink-0 text-[14px] text-muted hover:text-brand">
+                  {specCount}
                 </button>
-              </li>
-            ))}
-            <li>
-              <button
-                type="button"
-                onClick={() => toCatalog({ cat: "all" })}
-                className="flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line px-1 py-3 text-center hover:border-brand"
-              >
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand">
-                  <CategoryIcon id="all" className="h-5 w-5" />
-                </span>
-                <span className="text-[12.5px] font-semibold leading-tight sm:text-[13.5px]">{t.allCats}</span>
-              </button>
-            </li>
-          </ul>
+              </div>
+              <ul className={`-mx-1 mt-3 grid grid-cols-4 gap-1 ${board ? "" : "lg:grid-cols-8"}`}>
+                {cats.map((c) => (
+                  <li key={c.id}>
+                    <button type="button" onClick={() => toCatalog({ cat: c.id })} className={tile}>
+                      <span className={round}>
+                        <CategoryIcon id={c.id} className="h-6 w-6" />
+                      </span>
+                      <span className={name}>{c.label}</span>
+                    </button>
+                  </li>
+                ))}
+                <li>
+                  <button type="button" onClick={() => toCatalog({ cat: "all" })} className={tile}>
+                    <span className={round}>
+                      <CategoryIcon id="all" className="h-6 w-6" />
+                    </span>
+                    <span className={name}>{t.allCats}</span>
+                  </button>
+                </li>
+              </ul>
+              <div className="mt-auto flex flex-col gap-2.5 pt-4 sm:flex-row sm:items-center sm:gap-4">
+                <Link href={`/${lang}/request${cityQs}`} className="btn-primary h-12 shrink-0 px-5 text-[15px]">
+                  <ClipboardList className="h-5 w-5" aria-hidden /> {t.reqBtn}
+                </Link>
+                <p className="text-[13.5px] leading-snug text-muted">{t.reqText}</p>
+              </div>
+            </section>
+          )}
+          {board && (
+            <section className={panel}>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className={head}>
+                  <Link href={`/${lang}/board${cityQs}`} className="hover:text-brand">
+                    {t.ads}
+                  </Link>
+                </h2>
+                <Link href={`/${lang}/board${cityQs}`} className="shrink-0 text-[14px] text-muted hover:text-brand">
+                  {board.total ?? t.fresh}
+                </Link>
+              </div>
+              <ul className="-mx-1 mt-3 grid grid-cols-4 gap-1">
+                {board.cats.map((c) => (
+                  <li key={c.href}>
+                    <Link href={c.href} className={tile}>
+                      <span className={round}>
+                        <BoardIcon name={c.icon} className="h-6 w-6" />
+                      </span>
+                      <span className={name}>{c.label}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-auto flex flex-col gap-2.5 pt-4 sm:flex-row sm:items-center sm:gap-4">
+                <Link href={`/${lang}/board/new`} className="btn-primary h-12 shrink-0 px-5 text-[15px]">
+                  <Plus className="h-5 w-5" aria-hidden /> {t.adBtn}
+                </Link>
+                <p className="text-[13.5px] leading-snug text-muted">{t.adText}</p>
+              </div>
+            </section>
+          )}
         </div>
-      )}
-      <div className="mx-auto max-w-6xl px-4 pb-6 lg:hidden">
-        <Link href={`/${lang}/request${city !== "all" ? `?city=${city}` : ""}`} className="flex items-center gap-3 rounded-2xl bg-brand px-4 py-3.5 text-white">
-          <ClipboardList className="h-6 w-6 shrink-0 text-accent" aria-hidden />
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-bold leading-snug">{t.reqTitle}</span>
-            <span className="block text-[13px] leading-snug text-[#cfe6da]">{t.reqShort}</span>
-          </span>
-        </Link>
       </div>
     </section>
   );

@@ -12,8 +12,8 @@ import { DISTRICTS, servesDistrict } from "@/lib/districts";
 import { journalArticles } from "@/lib/journal";
 import { indexablePlaces, placeCounts } from "@/lib/places-db";
 import { indexableListings } from "@/lib/realty-db";
-import { BOARD_CATS, BOARD_OPEN } from "@/lib/board";
-import { boardCounts } from "@/lib/board-db";
+import { BOARD_CATS } from "@/lib/board";
+import { boardCounts, boardIndexable } from "@/lib/board-db";
 import { GEO } from "@/lib/geo";
 import { PROJECTS } from "@/lib/projects";
 import { allProjects } from "@/lib/projects-all";
@@ -63,7 +63,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...PAGES.flatMap((p) => entry(p.path, p.priority)),
     ...ls.flatMap((l) => entry(`/realty/${l.id}`, 0.5, l.updated_at)),
     // доска объявлений: раздел и рубрики, где есть хотя бы 3 объявления
-    ...(BOARD_OPEN ? await boardMap() : []),
+    ...((await boardIndexable()) ? await boardMap() : []),
     // «Грузия»: города, погода по месяцам (только русский)
     { url: `${SITE_URL}/ru/georgia`, priority: 0.8 },
     { url: `${SITE_URL}/ru/novostroyki`, priority: 0.8 },

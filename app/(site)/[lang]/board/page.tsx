@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BoardFeed } from "@/components/board/BoardFeed";
 import { BOARD_OPEN, parseFilter } from "@/lib/board";
+import { boardIndexable } from "@/lib/board-db";
 import { BT } from "@/lib/board-text";
 import { CITY_IDS } from "@/lib/cities";
 import { langOf, pageMeta, type LangParams } from "@/lib/i18n/page";
@@ -10,7 +11,7 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 
 export async function generateMetadata({ params }: LangParams): Promise<Metadata> {
   const lang = await langOf(params);
-  return { ...pageMeta(lang, "/board", BT[lang].metaTitle, BT[lang].metaDesc), ...(BOARD_OPEN ? {} : { robots: { index: false } }) };
+  return { ...pageMeta(lang, "/board", BT[lang].metaTitle, BT[lang].metaDesc), ...((await boardIndexable()) ? {} : { robots: { index: false, follow: true } }) };
 }
 
 export default async function BoardHome({ params, searchParams }: LangParams & { searchParams: SP }) {

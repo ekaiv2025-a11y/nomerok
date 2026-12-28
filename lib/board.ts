@@ -7,6 +7,8 @@ import type { Locale } from "./i18n/config";
  */
 
 export { BOARD_OPEN } from "./board-open";
+/** Меньше — раздел закрыт от поиска и рекламы: полупустые страницы вредят всему сайту. */
+export const BOARD_INDEX_MIN = 10;
 
 export const BOARD_DAYS = 30;
 export const BUMP_DAYS = 7;

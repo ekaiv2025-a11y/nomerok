@@ -13,7 +13,7 @@ import { SellerFace } from "@/components/board/SellerFace";
 import { ShareButton } from "@/components/ShareButton";
 import { BOARD_OPEN, attrRows, boardMoney, boardPrice, catOf, publicItem, subOf } from "@/lib/board";
 import { boardUser } from "@/lib/board-auth";
-import { boardOfSeller, countBoard, getBoardItem, listBoard } from "@/lib/board-db";
+import { boardIndexable, boardOfSeller, countBoard, getBoardItem, listBoard } from "@/lib/board-db";
 import { BOARD_DEMO } from "@/lib/board-demo";
 import { profileOf, ratingOf, reviewsOf } from "@/lib/board-profile";
 import { BT, boardDay, boardWhen } from "@/lib/board-text";
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
     ...base,
     openGraph: { ...base.openGraph, images: i.photos[0]?.startsWith("http") ? [i.photos[0]] : undefined },
     // пока раздел не открыт, и у снятых или совсем коротких объявлений — не в поиск
-    ...(!BOARD_OPEN || i.status !== "published" || (i.description?.length ?? 0) < 120 ? { robots: { index: false, follow: true } } : {}),
+    ...(i.status !== "published" || (i.description?.length ?? 0) < 120 || !(await boardIndexable()) ? { robots: { index: false, follow: true } } : {}),
   };
 }
 

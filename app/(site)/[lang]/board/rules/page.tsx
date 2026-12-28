@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BoardNav } from "@/components/board/BoardNav";
-import { BOARD_DAYS, BOARD_OPEN, BUMP_DAYS, MAX_ACTIVE } from "@/lib/board";
+import { BOARD_DAYS, BUMP_DAYS, MAX_ACTIVE } from "@/lib/board";
+import { boardIndexable } from "@/lib/board-db";
 import { BT } from "@/lib/board-text";
 import { langOf, pageMeta, type LangParams } from "@/lib/i18n/page";
 
@@ -33,7 +34,7 @@ const R = {
 
 export async function generateMetadata({ params }: LangParams): Promise<Metadata> {
   const lang = await langOf(params);
-  return { ...pageMeta(lang, "/board/rules", BT[lang].rules), ...(BOARD_OPEN ? {} : { robots: { index: false } }) };
+  return { ...pageMeta(lang, "/board/rules", BT[lang].rules), ...((await boardIndexable()) ? {} : { robots: { index: false, follow: true } }) };
 }
 
 export default async function BoardRules({ params }: LangParams) {

@@ -31,7 +31,7 @@ const en: Dict = {
   },
   footer: {
     cabinet: "Specialist dashboard",
-    tagline: "Specialists across Georgia. Contact them directly — no middlemen, no markups.",
+    tagline: "Specialists and classifieds across Georgia. Directly, no middlemen and no commission.",
     clients: "For clients",
     specialists: "For specialists",
     company: "About",

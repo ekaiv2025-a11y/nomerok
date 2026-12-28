@@ -8,7 +8,6 @@ import { Logo } from "./Logo";
 import { SOCIAL } from "@/lib/social-text";
 import { MY } from "@/lib/my-text";
 import { PH } from "@/lib/phones";
-import { PT } from "@/lib/places";
 import { BOARD_OPEN } from "@/lib/board-open";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { getDict, href, type Locale } from "@/lib/i18n";
@@ -48,25 +47,24 @@ export function Header({ lang }: { lang: Locale }) {
     };
   }, [open]);
 
+  // Меню телефона: сначала два главных раздела, потом своё, город и кабинет. Недвижимость — внутри объявлений.
+  const say = (ru: string, en: string, ka: string) => (lang === "ru" ? ru : lang === "en" ? en : ka);
   const links = [
-    { href: href(lang), label: t.nav.allSpecialists },
-    { href: href(lang, "/request"), label: t.nav.leaveRequest },
+    { href: href(lang) + "#masters", label: "👷 " + say("Специалисты", "Specialists", "სპეციალისტები") },
+    ...(BOARD_OPEN ? [{ href: href(lang, "/board"), label: "📦 " + BOARD_NAV[lang] }] : []),
+    { href: href(lang, "/request"), label: "✍️ " + t.nav.leaveRequest },
+    ...(BOARD_OPEN ? [{ href: href(lang, "/board/new"), label: "➕ " + say("Разместить объявление", "Post an ad", "განცხადების განთავსება") }] : []),
     { href: href(lang, "/my"), label: "📋 " + MY[lang].nav },
     { href: href(lang, "/favorites"), label: "❤️ " + SOCIAL[lang].fav },
-    { href: href(lang, "/recommend"), label: "🤝 " + SOCIAL[lang].recLink },
-    { href: href(lang, "/places"), label: "📍 " + PT[lang].nav },
-    { href: href(lang, "/afisha"), label: "🎟 " + (lang === "ru" ? "Афиша" : lang === "en" ? "Events" : "აფიშა") },
-    { href: href(lang, "/realty"), label: "🏠 " + (lang === "ru" ? "Недвижимость: аренда и продажа" : lang === "en" ? "Property: rent & buy" : "უძრავი ქონება: ქირა და გაყიდვა") },
-    ...(BOARD_OPEN ? [{ href: href(lang, "/board"), label: "📦 " + BOARD_NAV[lang] }] : []),
-    ...(lang === "ru" ? [{ href: href(lang, "/novostroyki"), label: "🏗 Новостройки" }] : []),
+    { href: href(lang, "/afisha"), label: "🎟 " + say("Афиша", "Events", "აფიშა") },
+    { href: href(lang, "/places"), label: "📍 " + say("Полезные места", "Useful places", "სასარგებლო ადგილები") },
     { href: href(lang, "/phones"), label: "📞 " + PH[lang].nav },
-    { href: href(lang, "/bot-v-chat"), label: "🤖 " + (lang === "ru" ? "Бот для чата дома" : lang === "en" ? "Bot for your building chat" : "ბოტი სახლის ჩატისთვის") },
-    { href: href(lang, "/napominaniya"), label: "🔔 " + (lang === "ru" ? "Напоминания по дому" : lang === "en" ? "Home reminders" : "შეხსენებები სახლისთვის") },
     ...(lang === "ru" ? [{ href: href(lang, "/guide"), label: "📰 Журнал" }] : []),
-    ...(lang === "ru" ? [{ href: href(lang, "/ceny"), label: "💰 Сколько стоят услуги" }] : []),
-    { href: href(lang, "/how"), label: t.nav.how },
-    { href: href(lang, "/join"), label: t.footer.placeProfile },
+    { href: href(lang, "/napominaniya"), label: "🔔 " + say("Напоминания по дому", "Home reminders", "შეხსენებები სახლისთვის") },
+    { href: href(lang, "/bot-v-chat"), label: "🤖 " + say("Бот для чата дома", "Bot for your building chat", "ბოტი სახლის ჩატისთვის") },
+    ...(isSpec ? [] : [{ href: href(lang, "/join"), label: t.footer.placeProfile }]),
     { href: href(lang, "/cabinet"), label: isSpec ? "👤 " + MYCAB[lang] : t.nav.cabinet },
+    { href: href(lang, "/how"), label: t.nav.how },
     { href: href(lang, "/contacts"), label: t.footer.contacts },
   ];
 
@@ -137,7 +135,7 @@ export function Header({ lang }: { lang: Locale }) {
 
       {open && (
         <div className="fixed inset-0 top-14 z-30 bg-black/30 md:hidden" onClick={() => setOpen(false)}>
-          <nav className="border-b border-line bg-white px-3 pb-4 pt-2 shadow-lg" onClick={(e) => e.stopPropagation()}>
+          <nav className="max-h-full overflow-y-auto overscroll-contain border-b border-line bg-white px-3 pb-6 pt-2 shadow-lg" onClick={(e) => e.stopPropagation()}>
             {links.map((l) => (
               <Link
                 key={l.href + l.label}

@@ -236,7 +236,7 @@ export function Catalog({ masters: initial, cityCounts: serverCounts, lang, city
   }, [needIndex]); // eslint-disable-line react-hooks/exhaustive-deps
   const searching = needIndex && indexState !== "done" && filtered.length === 0;
   // Показываем по 16 карточек — страница не тянет сразу всех специалистов
-  const PAGE = 16;
+  const PAGE = hero ? 12 : 16;
   const [limit, setLimit] = useState(PAGE);
   useEffect(() => setLimit(PAGE), [cat, sub, q, fMode, fLang, fPrice, fBonus, fFree, f247, sort, city]);
   const shown = filtered.slice(0, limit);
@@ -244,11 +244,12 @@ export function Catalog({ masters: initial, cityCounts: serverCounts, lang, city
   const moreRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     const el = moreRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
+    // на главной лента не бесконечная: ниже объявления, афиша, журнал и футер — до них нужно дойти
+    if (hero || !el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setLimit((l) => l + PAGE), { rootMargin: "600px 0px" });
     io.observe(el);
     return () => io.disconnect();
-  }, [limit, filtered.length]);
+  }, [limit, filtered.length, hero]);
   const rest = filtered.length - shown.length;
   // Запоминаем, что искали (через 1.5 с после ввода) — админ видит, каких специалистов не хватает
   useEffect(() => {

@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes, randomUUID } from "crypto";
 import { dbMode, readLocal, supabase, writeLocal } from "./db";
-import { BOARD_DAYS, BOARD_PAGE, BUMP_DAYS, matchesFilter, queryStems, type BoardFilter, type BoardItem, type BoardStatus } from "./board";
+import { BOARD_CATS, BOARD_DAYS, BOARD_INDEX_MIN, BOARD_OPEN, BOARD_PAGE, BUMP_DAYS, matchesFilter, queryStems, type BoardFilter, type BoardItem, type BoardStatus } from "./board";
 
 /* Доска объявлений: хранение (миграция 0075). */
 export type BoardChat = {
@@ -350,4 +350,11 @@ export async function deleteBoardAlert(chatId: number, id: string): Promise<void
   const d = await local();
   d.board_alerts = (d.board_alerts ?? []).filter((a) => !(a.id === id && a.chat_id === chatId));
   await save(d);
+}
+
+/** Доска наполнилась настолько, что её можно отдавать в поиск. */
+export async function boardIndexable(): Promise<boolean> {
+  if (!BOARD_OPEN) return false;
+  const n = await boardCounts().catch(() => ({}) as Record<string, number>);
+  return BOARD_CATS.reduce((x, c) => x + (n[c.id] ?? 0), 0) >= BOARD_INDEX_MIN;
 }
