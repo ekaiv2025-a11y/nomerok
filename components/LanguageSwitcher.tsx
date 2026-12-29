@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { LANG_COOKIE, LOCALES, LOCALE_NAMES, LOCALE_SHORT, switchLocalePath, type Locale } from "@/lib/i18n/config";
 
-export function LanguageSwitcher({ lang, label, compact = false }: { lang: Locale; label: string; compact?: boolean }) {
+export function LanguageSwitcher({ lang, label, compact = false, mini = false }: { lang: Locale; label: string; compact?: boolean; /** в верхней строке шапки */ mini?: boolean }) {
   const pathname = usePathname() || "/";
   const router = useRouter();
 
@@ -19,7 +19,7 @@ export function LanguageSwitcher({ lang, label, compact = false }: { lang: Local
       <select
         value={lang}
         onChange={(e) => change(e.target.value as Locale)}
-        className={`h-10 cursor-pointer appearance-none rounded-full border border-line bg-white text-[13px] font-semibold outline-none hover:border-ink focus:border-brand ${
+        className={`${mini ? "h-8" : "h-10"} cursor-pointer appearance-none rounded-full border border-line bg-white text-[13px] font-semibold outline-none hover:border-ink focus:border-brand ${
           compact ? "pl-3 pr-7" : "pl-3.5 pr-8"
         }`}
         aria-label={label}

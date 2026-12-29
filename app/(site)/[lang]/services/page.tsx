@@ -1,91 +1,105 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BonusStrip } from "@/components/BonusStrip";
+import { ChevronRight } from "lucide-react";
 import { Catalog } from "@/components/Catalog";
+import { CatTiles } from "@/components/CatTiles";
 import { Crumbs } from "@/components/Crumbs";
 import { SiteSearch } from "@/components/SiteSearch";
-import { CategoryIcon } from "@/lib/category-icons";
 import { slimMaster } from "@/lib/catalog-slim";
-import { CATEGORIES, CATEGORY_GROUPS, GROUP_LABELS, categoryPlural } from "@/lib/categories";
+import { CATEGORIES, CATEGORY_GROUPS, GROUP_LABELS, categoryPlural, type CategoryGroup } from "@/lib/categories";
 import { cityIn, inScope, pageScopeOf } from "@/lib/cities";
 import { langOf, pageMeta, type LangParams } from "@/lib/i18n/page";
 import { publicCatalog } from "@/lib/public-catalog";
-import { SERVICES_T, serviceHref } from "@/lib/site-cats";
+import { SERVICES_T, groupHref, serviceHref } from "@/lib/site-cats";
 
 export const dynamic = "force-dynamic";
-type SP = { searchParams: Promise<{ city?: string }> };
+type SP = { searchParams: Promise<{ city?: string; group?: string; bonus?: string }> };
 
 const T = {
   ru: {
     title: (c: string) => `Услуги ${c}: мастера, репетиторы, врачи, уборка`,
     desc: (c: string) => `Частные специалисты ${c} по направлениям: ремонт, уборка, красота, репетиторы, врачи, юристы. Цены, фото работ и отзывы. Пишите напрямую, без комиссии.`,
-    lead: "Выберите направление, посмотрите цены, фото работ и отзывы и напишите специалисту напрямую. Бесплатно и без комиссии.",
-    list: (c: string) => `Все специалисты ${c}`,
+    all: "Все категории услуг",
   },
   en: {
     title: (c: string) => `Services ${c}: repairs, tutors, doctors, cleaning`,
     desc: (c: string) => `Independent specialists ${c}: repairs, cleaning, beauty, tutors, doctors, lawyers. Prices, photos and reviews. Contact them directly.`,
-    lead: "Choose a category, compare prices, photos and reviews, and message the specialist directly. Free, with no commission.",
-    list: (c: string) => `All specialists ${c}`,
+    all: "All service categories",
   },
   ka: {
     title: (c: string) => `მომსახურება ${c}: ხელოსნები, რეპეტიტორები, ექიმები`,
     desc: (c: string) => `კერძო სპეციალისტები ${c}: რემონტი, დალაგება, სილამაზე, რეპეტიტორები, ექიმები. ფასები, ფოტოები და შეფასებები.`,
-    lead: "აირჩიეთ მიმართულება, ნახეთ ფასები, ფოტოები და შეფასებები და მიწერეთ სპეციალისტს პირდაპირ. უფასოდ, საკომისიოს გარეშე.",
-    list: (c: string) => `ყველა სპეციალისტი ${c}`,
+    all: "მომსახურების ყველა კატეგორია",
   },
 } as const;
+const groupOf = (g?: string) => CATEGORY_GROUPS.find((x) => x === g) as CategoryGroup | undefined;
 
 export async function generateMetadata({ params, searchParams }: LangParams & SP): Promise<Metadata> {
   const lang = await langOf(params);
-  const city = pageScopeOf((await searchParams).city);
+  const sp = await searchParams;
+  const city = pageScopeOf(sp.city);
   const c = cityIn(city, lang);
+  const g = groupOf(sp.group);
+  if (g) return { ...pageMeta(lang, "/services", `${GROUP_LABELS[g][lang]} ${c}`), robots: { index: false, follow: true } };
   return pageMeta(lang, `/services${city === "batumi" ? "" : `?city=${city}`}`, T[lang].title(c), T[lang].desc(c));
 }
 
-/** «Услуги» — категория каталога: сначала направления, ниже все специалисты с фильтрами. */
+/** «Услуги» — такая же категория, как остальные: плитки разделов, ниже — лента специалистов. ?group=home — «Дом и ремонт». */
 export default async function ServicesPage({ params, searchParams }: LangParams & SP) {
   const lang = await langOf(params);
   const t = T[lang];
-  const city = pageScopeOf((await searchParams).city);
-  const all = await publicCatalog(lang).catch(() => []);
-  const masters = all.filter((m) => inScope(m.city, city));
+  const sp = await searchParams;
+  const city = pageScopeOf(sp.city);
+  const g = groupOf(sp.group);
+  const inGroup = new Set<string>(CATEGORIES.filter((c) => !g || c.group === g).map((c) => c.id));
+  const masters = (await publicCatalog(lang).catch(() => [])).filter((m) => inScope(m.city, city) && (!g || [m.category, ...m.extra_categories].some((c) => inGroup.has(c))));
   const n = new Map<string, number>();
   for (const m of masters) if (!m.demo) for (const c of new Set([m.category, ...m.extra_categories])) n.set(c, (n.get(c) ?? 0) + 1);
   const total = masters.filter((m) => !m.demo).length;
   // направления без анкет не показываем: клиент не должен попадать на пустую страницу
-  const groups = CATEGORY_GROUPS.map((g) => ({ g, cats: CATEGORIES.filter((c) => c.group === g && c.id !== "other" && n.get(c.id)).sort((a, b) => n.get(b.id)! - n.get(a.id)!) })).filter((x) => x.cats.length);
+  const cats = CATEGORIES.filter((c) => c.id !== "other" && inGroup.has(c.id) && n.get(c.id)).sort((a, b) => n.get(b.id)! - n.get(a.id)!);
+  const tile = (id: string) => ({ label: categoryPlural(id, lang), href: serviceHref(lang, id, city), art: `s:${id}` });
+  const groups = CATEGORY_GROUPS.map((x) => ({ g: x, cats: cats.filter((c) => c.group === x) })).filter((x) => x.cats.length);
+  const name = g ? GROUP_LABELS[g][lang] : SERVICES_T[lang];
   return (
-    <>
-      <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6 sm:pt-6">
-        <SiteSearch lang={lang} city={city} scope={{ label: SERVICES_T[lang], live: true }} />
-        <Crumbs lang={lang} />
-        <h1 className="mt-2 text-[28px] font-bold leading-tight sm:text-[38px]">
-          {SERVICES_T[lang]} {cityIn(city, lang)} {total > 0 && <span className="font-normal text-muted">{total}</span>}
+    <div className="pb-6">
+      <div className="mx-auto max-w-6xl px-4 pt-1 sm:px-6">
+        <SiteSearch city={city} scope={{ label: name, live: true }} />
+        <Crumbs lang={lang} items={g ? [{ label: SERVICES_T[lang], href: serviceHref(lang, null, city) }] : []} />
+        <h1 className="mt-1 text-[24px] font-bold leading-tight sm:text-[32px]">
+          {name} {cityIn(city, lang)} {total > 0 && <span className="font-normal text-muted">{total}</span>}
         </h1>
-        <p className="mt-2 max-w-2xl text-[15.5px] leading-relaxed text-[#3a3935]">{t.lead}</p>
-        <div className="mt-6 gap-x-8 sm:columns-2 lg:columns-3">
-          {groups.map(({ g, cats }) => (
-            <section key={g} className="mb-7 break-inside-avoid">
-              <h2 className="text-[17px] font-bold">{GROUP_LABELS[g][lang]}</h2>
-              <ul className="mt-1.5">
-                {cats.map((c) => (
-                  <li key={c.id}>
-                    <Link href={serviceHref(lang, c.id, city)} className="group -mx-2 flex min-h-11 items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-cream">
-                      <CategoryIcon id={c.id} className="h-5 w-5 shrink-0 text-brand" />
-                      <span className="min-w-0 flex-1 text-[15.5px] group-hover:text-brand">{categoryPlural(c.id, lang)}</span>
-                      <span className="text-[14px] text-muted">{n.get(c.id)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
+        <CatTiles lang={lang} items={cats.slice(0, 11).map((c) => tile(c.id))} all={!g && cats.length > 11 ? "#all" : undefined} />
+        {g && cats.length > 11 && <CatTiles lang={lang} items={cats.slice(11).map((c) => tile(c.id))} />}
       </div>
-      <h2 className="mx-auto mb-4 mt-4 max-w-6xl px-4 text-[22px] font-bold sm:px-6 sm:text-[26px]">{t.list(cityIn(city, lang))}</h2>
-      <BonusStrip lang={lang} masters={masters} city={city} />
-      <Catalog key={city} masters={masters.map(slimMaster)} lang={lang} city={city} />
-    </>
+      <div className="mt-8">
+        <Catalog key={city + (g ?? "")} masters={masters.map(slimMaster)} lang={lang} city={city} feed={sp.bonus !== "1"} />
+      </div>
+      {!g && (
+        <section id="all" className="mx-auto mt-14 max-w-6xl scroll-mt-20 px-4 sm:px-6">
+          <h2 className="text-[22px] font-bold sm:text-[24px]">{t.all}</h2>
+          <div className="mt-4 gap-x-10 sm:columns-2 lg:columns-3">
+            {groups.map((x) => (
+              <div key={x.g} className="mb-7 break-inside-avoid">
+                <h3 className="text-[17px] font-bold">
+                  <Link href={groupHref(lang, x.g, city)} className="inline-flex items-center gap-0.5 hover:text-brand">
+                    {GROUP_LABELS[x.g][lang]} <ChevronRight className="h-4 w-4" strokeWidth={2.75} aria-hidden />
+                  </Link>
+                </h3>
+                <ul className="mt-1.5">
+                  {x.cats.map((c) => (
+                    <li key={c.id}>
+                      <Link href={serviceHref(lang, c.id, city)} className="flex justify-between gap-3 py-1.5 text-[15px] hover:text-brand">
+                        {categoryPlural(c.id, lang)} <span className="text-muted">{n.get(c.id)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
   );
 }

@@ -14,9 +14,9 @@ const TLD = (() => {
 export function Logo({ lang, small = false }: { lang: Locale; small?: boolean }) {
   return (
     <Link href={href(lang)} className="flex shrink-0 items-center gap-2" aria-label={SITE_NAME}>
-      <LogoMark className={small ? "h-7 w-7" : "h-8 w-8"} />
+      <LogoMark className={small ? "h-7 w-7" : "h-9 w-9"} />
       {/* На очень узких телефонах — только значок, чтобы шапка помещалась */}
-      <span className={`font-bold tracking-tight ${small ? "text-[17px]" : "hidden text-[17px] min-[440px]:inline sm:text-[19px]"}`}>
+      <span className={`font-bold tracking-tight ${small ? "text-[17px]" : "hidden text-[19px] md:inline lg:text-[21px]"}`}>
         {SITE_NAME === "NomerOk" ? (
           <>
             Nomer<span className="text-brand">Ok</span>
@@ -24,7 +24,7 @@ export function Logo({ lang, small = false }: { lang: Locale; small?: boolean })
         ) : (
           SITE_NAME
         )}
-        {TLD && <span className={`font-semibold text-muted ${small ? "" : "hidden min-[480px]:inline"}`}>{TLD}</span>}
+        {TLD && <span className={`font-semibold text-muted ${small ? "" : "hidden lg:inline"}`}>{TLD}</span>}
       </span>
     </Link>
   );

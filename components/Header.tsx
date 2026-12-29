@@ -1,25 +1,33 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Heart, Menu, MessageCircle, Plus, UserRound, X } from "lucide-react";
+import { Heart, LayoutGrid, Menu, MessageCircle, Plus, UserRound, X } from "lucide-react";
+import { useCity } from "./CityPick";
+import { HeaderSearch } from "./HeaderSearch";
 import { Logo } from "./Logo";
 import { SOCIAL } from "@/lib/social-text";
 import { PH } from "@/lib/phones";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { useSavedCity } from "./use-city";
-import { useUnread } from "./use-unread";
+import { useSigned, useUnread } from "./use-unread";
 import { getDict, href, type Locale } from "@/lib/i18n";
 
+// Дерево категорий с рисунками грузится, только когда его открыли
+const CategoryMenu = dynamic(() => import("./CategoryMenu").then((m) => m.CategoryMenu), { ssr: false });
+/** Открыть «Все категории» из любого места страницы (плитка «Все» на телефоне). */
+export const OPEN_CATS = "nm:cats";
+
 const T = {
-  ru: { services: "Услуги", board: "Объявления", journal: "Журнал", post: "Разместить объявление", messages: "Сообщения", profile: "Профиль", forSpec: "Специалистам", cab: "Мой кабинет", cabShort: "Кабинет", more: "Город", own: "Моё", spec: "Специалистам", help: "Помощь" },
-  en: { services: "Services", board: "Classifieds", journal: "Journal", post: "Post an ad", messages: "Messages", profile: "Profile", forSpec: "For specialists", cab: "My dashboard", cabShort: "Dashboard", more: "City", own: "My area", spec: "For specialists", help: "Help" },
-  ka: { services: "მომსახურება", board: "განცხადებები", journal: "ჟურნალი", post: "განცხადების განთავსება", messages: "შეტყობინებები", profile: "პროფილი", forSpec: "სპეციალისტებს", cab: "ჩემი კაბინეტი", cabShort: "კაბინეტი", more: "ქალაქი", own: "ჩემი", spec: "სპეციალისტებს", help: "დახმარება" },
+  ru: { services: "Услуги", board: "Объявления", journal: "Журнал", post: "Разместить объявление", messages: "Сообщения", profile: "Профиль", forSpec: "Специалистам", login: "Вход и регистрация", cats: "Все категории", cab: "Мой кабинет", more: "Город", own: "Моё", spec: "Специалистам", help: "Помощь" },
+  en: { services: "Services", board: "Classifieds", journal: "Journal", post: "Post an ad", messages: "Messages", profile: "Profile", forSpec: "For specialists", login: "Sign in", cats: "All categories", cab: "My dashboard", more: "City", own: "My area", spec: "For specialists", help: "Help" },
+  ka: { services: "მომსახურება", board: "განცხადებები", journal: "ჟურნალი", post: "განცხადების განთავსება", messages: "შეტყობინებები", profile: "პროფილი", forSpec: "სპეციალისტებს", login: "შესვლა", cats: "ყველა კატეგორია", cab: "ჩემი კაბინეტი", more: "ქალაქი", own: "ჩემი", spec: "სპეციალისტებს", help: "დახმარება" },
 } as const;
 
 /**
- * Шапка. Слева — разделы каталога, справа — своё: избранное, сообщения, профиль и одна главная кнопка «Разместить объявление».
+ * Шапка: поиск по всему сайту всегда под рукой, город — внутри строки, рядом кнопка категорий.
  * Заявки здесь нет: её предлагаем после поиска, когда подходящего не нашлось. На телефоне своё — в нижней панели (BottomNav).
  */
 export function Header({ lang }: { lang: Locale }) {
@@ -38,10 +46,18 @@ export function Header({ lang }: { lang: Locale }) {
     } catch {}
   }, []);
   const pathname = usePathname();
-  useEffect(() => setOpen(false), [pathname]);
+  const [cats, setCats] = useState(false);
+  const signed = useSigned();
+  useEffect(() => (setOpen(false), setCats(false)), [pathname]);
+  useEffect(() => {
+    const on = () => setCats(true);
+    window.addEventListener(OPEN_CATS, on);
+    return () => window.removeEventListener(OPEN_CATS, on);
+  }, []);
 
   useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
+    if (!open) return;
+    document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = "";
     };
@@ -55,75 +71,78 @@ export function Header({ lang }: { lang: Locale }) {
     { h: t.more, links: [["/afisha", say("Афиша", "Events", "აფიშა")], ["/places", say("Полезные места", "Useful places", "სასარგებლო ადგილები")], ["/phones", PH[lang].nav], ...(lang === "ru" ? ([["/guide", "Журнал"]] as [string, string][]) : []), ["/napominaniya", say("Напоминания по дому", "Home reminders", "შეხსენებები სახლისთვის")], ["/bot-v-chat", say("Бот для чата дома", "Bot for your building chat", "ბოტი სახლის ჩატისთვის")]] },
     { h: t.help, links: [["/how", d.nav.how], ["/contacts", d.footer.contacts]] },
   ];
-  const text = "hidden h-10 items-center whitespace-nowrap px-2.5 text-[14.5px] hover:text-brand lg:px-3";
+  const cityQ = useCity() ?? "all";
+  const top = "inline-flex h-10 items-center whitespace-nowrap text-[14px] text-muted hover:text-ink";
   const icon = (to: string, label: string, Icon: typeof Heart, badge = 0) => (
-    <Link href={href(lang, to)} aria-label={label} title={label} className="relative hidden h-10 w-10 items-center justify-center rounded-full text-[#4a4842] hover:bg-cream hover:text-ink md:inline-flex">
-      <Icon className="h-[22px] w-[22px]" strokeWidth={1.75} aria-hidden />
-      {badge > 0 && <span className="absolute left-[22px] top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#e0475b] px-1 text-[11px] font-bold text-white">{badge > 99 ? "99+" : badge}</span>}
+    <Link href={href(lang, to)} aria-label={label} title={label} className="relative hidden h-11 w-11 items-center justify-center rounded-full text-[#4a4842] hover:bg-cream hover:text-ink md:inline-flex">
+      <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden />
+      {badge > 0 && <span className="absolute left-[24px] top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#e0475b] px-1 text-[11px] font-bold text-white">{badge > 99 ? "99+" : badge}</span>}
     </Link>
   );
 
   return (
     <>
-      <header
-        // На телефоне шапка — обычная часть страницы: уезжает вместе с ней и не прыгает при прокрутке.
-        // На компьютере — закреплена сверху.
-        className="relative z-40 border-b border-line bg-white md:sticky md:top-0"
-      >
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-6">
-          <div className="flex min-w-0 items-center lg:gap-3">
-            <Logo lang={lang} />
-            <nav className="flex items-center" aria-label={t.services}>
-              <Link href={sec("/services")} className={`${text} font-semibold md:inline-flex`}>
-                {t.services}
-              </Link>
-              <Link href={sec("/board")} className={`${text} font-semibold md:inline-flex`}>
-                {t.board}
-              </Link>
-              {lang === "ru" && (
-                <Link href="/ru/guide" className={`${text} text-muted xl:inline-flex`}>
-                  {t.journal}
-                </Link>
-              )}
-            </nav>
-          </div>
-          <div className="flex items-center gap-1 sm:gap-1.5">
-            <Link
-              href={href(lang, isSpec ? "/cabinet" : "/join")}
-              className={`inline-flex h-10 items-center whitespace-nowrap rounded-full px-3 text-[13.5px] font-medium sm:text-[14.5px] ${isSpec ? "bg-accent font-semibold text-ink hover:bg-[#cf9620]" : "text-muted hover:text-ink md:hidden lg:inline-flex"}`}
-            >
-              <span className="hidden sm:inline">{isSpec ? t.cab : t.forSpec}</span>
-              <span className="sm:hidden">{isSpec ? t.cabShort : t.forSpec}</span>
+      {/* Компьютер: верхняя строка со ссылками уезжает при прокрутке, строка с поиском остаётся сверху */}
+      <header className="relative z-40 bg-white md:sticky md:-top-10 md:shadow-[0_1px_0_var(--color-line)]">
+        <div className="mx-auto hidden h-10 max-w-6xl items-center gap-4 px-6 pt-1 lg:gap-5 md:flex">
+          <Link href={href(lang, isSpec ? "/cabinet" : "/join")} className={isSpec ? "inline-flex h-7 items-center whitespace-nowrap rounded-full bg-accent px-3 text-[13.5px] font-semibold text-ink hover:bg-[#cf9620]" : top}>
+            {isSpec ? t.cab : t.forSpec}
+          </Link>
+          <Link href={href(lang, "/how")} className={top}>
+            {t.help}
+          </Link>
+          {lang === "ru" && (
+            <Link href="/ru/guide" className={`${top} max-lg:hidden`}>
+              {t.journal}
             </Link>
-            {icon("/favorites", SOCIAL[lang].fav, Heart)}
-            {icon("/board/messages", t.messages, MessageCircle, unread)}
-            {icon("/board/my", t.profile, UserRound)}
-            <LanguageSwitcher lang={lang} label={d.nav.language} compact />
-            <Link href={href(lang, "/board/new")} className="btn-primary ml-1 hidden h-10 whitespace-nowrap px-4 text-[14px] md:inline-flex">
-              <Plus className="h-4 w-4 lg:hidden" aria-hidden />
-              <span className={lang === "ka" ? "hidden xl:inline" : "hidden lg:inline"}>{t.post}</span>
-              <span className={lang === "ka" ? "xl:hidden" : "lg:hidden"}>{say("Разместить", "Post", "განთავსება")}</span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => {
-                // меню открывается под шапкой — поднимаем страницу к началу
-                if (!open) window.scrollTo({ top: 0 });
-                setOpen((v) => !v);
-              }}
-              className="flex h-11 w-10 items-center justify-center rounded-full hover:bg-cream md:hidden"
-              aria-label={open ? d.nav.close : d.nav.menu}
-              aria-expanded={open}
-            >
-              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
+          )}
+          <Link href={href(lang, "/afisha")} className={`${top} max-lg:hidden`}>
+            {say("Афиша", "Events", "აფიშა")}
+          </Link>
+          <Link href={href(lang, "/places")} className={`${top} max-lg:hidden`}>
+            {say("Полезные места", "Useful places", "სასარგებლო ადგილები")}
+          </Link>
+          <span className="flex-1" />
+          <LanguageSwitcher lang={lang} label={d.nav.language} compact mini />
+          <Link href={href(lang, "/board/my")} className={`${top} gap-1.5 text-ink hover:text-brand`}>
+            <UserRound className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden /> {signed ? t.profile : t.login}
+          </Link>
+          <Link href={href(lang, "/board/new")} className={`${top} gap-1 font-medium text-ink hover:text-brand`}>
+            <Plus className="h-[18px] w-[18px]" aria-hidden /> {t.post}
+          </Link>
         </div>
+        <div className="mx-auto flex h-[60px] max-w-6xl items-center gap-2 px-3 sm:px-6 md:h-16 md:gap-2.5">
+          <Logo lang={lang} />
+          <button type="button" onClick={() => setCats((v) => !v)} aria-expanded={cats} aria-haspopup="dialog" aria-label={t.cats} title={t.cats} className="ml-1 hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand text-white hover:bg-brand-dark md:inline-flex lg:ml-4">
+            {cats ? <X className="h-6 w-6" aria-hidden /> : <LayoutGrid className="h-6 w-6" strokeWidth={1.9} aria-hidden />}
+          </button>
+          <HeaderSearch lang={lang} onEmpty={() => setCats(true)} />
+          {icon("/favorites", SOCIAL[lang].fav, Heart)}
+          {icon("/board/messages", t.messages, MessageCircle, unread)}
+          <button
+            type="button"
+            onClick={() => {
+              // меню открывается под шапкой — поднимаем страницу к началу
+              if (!open) window.scrollTo({ top: 0 });
+              setOpen((v) => !v);
+            }}
+            className="-mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-cream md:hidden"
+            aria-label={open ? d.nav.close : d.nav.menu}
+            aria-expanded={open}
+          >
+            {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </div>
+        {cats && <CategoryMenu lang={lang} city={cityQ} onClose={() => setCats(false)} />}
       </header>
 
       {open && (
-        <div className="fixed inset-0 top-14 z-50 bg-black/30 md:hidden" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 top-[60px] z-50 bg-black/30 md:hidden" onClick={() => setOpen(false)}>
           <nav className="max-h-full overflow-y-auto overscroll-contain bg-white px-4 pb-10 pt-1 shadow-lg" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-line py-2.5">
+              <span className="text-[15px] text-muted">{d.nav.language}</span>
+              <LanguageSwitcher lang={lang} label={d.nav.language} compact />
+            </div>
             {groups.map((g) => (
               <div key={g.h ?? "main"} className="border-b border-line py-2 last:border-0">
                 {g.h && <p className="pb-0.5 pt-2 text-[13px] text-muted">{g.h}</p>}

@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { Bell } from "lucide-react";
 
 /** «🔔 Сообщать о новых квартирах»: фильтр → ссылка на бота; после «Старт» раз в день приходят новые квартиры. */
-export function AlertButton({ project, city, defaultDeal, label = "🔔 Сообщать о новых квартирах" }: { project?: string; city?: string; defaultDeal?: string; label?: string }) {
+export function AlertButton({ project, city, defaultDeal, label = "🔔 Сообщать о новых квартирах", plain = false }: { project?: string; city?: string; defaultDeal?: string; label?: string; /** строкой рядом с сортировкой */ plain?: boolean }) {
   const [open, setOpen] = useState(false);
   const [rooms, setRooms] = useState("");
   const [max, setMax] = useState("");
@@ -30,6 +31,12 @@ export function AlertButton({ project, city, defaultDeal, label = "🔔 Сооб
   }
   if (state === "done")
     return <p className="rounded-2xl bg-brand-soft p-3 text-[14px] text-brand-dark">Откройте Telegram и нажмите «Старт» — подписка включится. Новые квартиры будут приходить раз в день, отписаться можно командой /alerts.</p>;
+  if (!open && plain)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex h-9 items-center gap-1.5 text-[14.5px] hover:text-brand">
+        <Bell className="h-4 w-4" aria-hidden /> {label}
+      </button>
+    );
   if (!open)
     return (
       <button type="button" onClick={() => setOpen(true)} className="btn-ghost h-10 px-4 text-[14px]">

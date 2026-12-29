@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { BoardGrid } from "@/components/board/BoardCard";
+import { CityPick } from "@/components/CityPick";
 import { MasterCard } from "@/components/MasterCard";
 import { RequestBand } from "@/components/RequestBand";
 import { SiteSearch } from "@/components/SiteSearch";
@@ -61,7 +62,7 @@ export default async function SearchPage({ params, searchParams }: LangParams & 
     <section key="spec" className="mt-8">
       {head(t.spec, spec.list.length, spec.cat && spec.list.length > 8 ? serviceHref(lang, spec.cat, city) : null, t.all)}
       {spec.list.length ? (
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4">
           {spec.list.slice(0, spec.cat ? 8 : 24).map((m) => (
             <MasterCard key={m.id} m={m} lang={lang} />
           ))}
@@ -97,11 +98,12 @@ export default async function SearchPage({ params, searchParams }: LangParams & 
     </section>
   );
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-4 pt-4 sm:px-6 sm:pt-6">
-      <SiteSearch lang={lang} city={city} q={q} />
-      <h1 className="mt-6 text-[26px] font-bold leading-tight [overflow-wrap:anywhere] sm:text-[32px]">
+    <div className="mx-auto max-w-6xl px-4 pb-4 pt-3 sm:px-6">
+      <SiteSearch city={city} q={q} />
+      <h1 className="mt-1 text-[24px] font-bold leading-tight [overflow-wrap:anywhere] sm:text-[32px]">
         {q ? t.h(q) : t.title} <span className="text-muted">{cityIn(city, lang)}</span>
       </h1>
+      <CityPick lang={lang} city={city} className="mt-1 h-9 text-[14.5px] md:hidden" />
       {!q && <p className="mt-2 text-[15px] text-muted">{t.start}</p>}
       {cats.length > 0 && (
         <ul className="mt-4 flex flex-wrap gap-2" aria-label={t.cats}>

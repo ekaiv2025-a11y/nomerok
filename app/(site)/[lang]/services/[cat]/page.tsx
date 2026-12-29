@@ -6,27 +6,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { slimMaster } from "@/lib/catalog-slim";
 import { publicCatalog } from "@/lib/public-catalog";
-import { CATEGORIES, categoryPlural } from "@/lib/categories";
+import { CATEGORIES, GROUP_LABELS, categoryPlural } from "@/lib/categories";
 import { href, isLocale, type Locale } from "@/lib/i18n";
 import { pageMeta } from "@/lib/i18n/page";
 import { seoText } from "@/lib/seo-categories";
-import { MasterCard, priceText } from "@/components/MasterCard";
+import { priceText } from "@/components/MasterCard";
 import { SITE_URL } from "@/lib/site";
 import { DISTRICTS } from "@/lib/districts";
 import { Catalog } from "@/components/Catalog";
-import { Map as MapView } from "@/components/map/Map";
-import { masterPoints } from "@/components/map/master-point";
 import { cityize, cityIn, inScope, pageScopeOf, type CityScope } from "@/lib/cities";
-import { SERVICES_T, serviceHref } from "@/lib/site-cats";
+import { SERVICES_T, groupHref, serviceHref } from "@/lib/site-cats";
 import { SiteSearch } from "@/components/SiteSearch";
 import { Crumbs } from "@/components/Crumbs";
 import { RequestBand } from "@/components/RequestBand";
 import type { SeoText } from "@/lib/seo-categories";
-
-/* Где клиент обычно приходит к специалисту — для них показываем карту «Где принимают». */
-const MAP_CATS = new Set(["beauty", "massage", "dentist", "doctor", "vet", "psychologist", "fitness", "tutor", "languages", "music", "speech", "photo", "food", "art", "lawyer", "accountant", "translator", "realtor", "appliances", "furniture"]);
-const MAP_T = { ru: "Где принимают", en: "Where they receive clients", ka: "სად იღებენ" } as const;
-const MAP_NOTE = { ru: "Показаны специалисты, которые указали адрес, где принимают клиентов. Нажмите на точку — откроется анкета.", en: "Specialists who listed an address where they see clients. Tap a pin to open the profile.", ka: "ნაჩვენებია სპეციალისტები, რომლებმაც მიუთითეს მისამართი. დააჭირეთ წერტილს — გაიხსნება ანკეტა." } as const;
 
 export const dynamic = "force-dynamic";
 
@@ -89,11 +82,6 @@ export default async function ServicePage({ params, searchParams }: Props) {
 
   const all = await publicCatalog(lang).catch(() => []);
   const masters = all.filter((m) => inScope(m.city, city) && (m.category === cat || m.extra_categories.includes(cat)));
-  const mapPoints = MAP_CATS.has(cat)
-    ? masters
-        .filter((m) => m.place_lat != null && m.place_lng != null && (m.work_mode === "at_place" || m.work_mode === "both"))
-        .flatMap((m) => masterPoints(m, lang))
-    : [];
   // Цена «от» — только по настоящим специалистам, примеры не считаем
   const priced = masters
     .filter((m) => !m.demo && m.category === cat && m.price_from != null && curOf(m) === "GEL")
@@ -105,6 +93,8 @@ export default async function ServicePage({ params, searchParams }: Props) {
   const guide = g0 && { ...g0, h: cz(g0.h), intro: cz(g0.intro), sections: g0.sections.map((sec) => ({ ...sec, h: cz(sec.h), p: sec.p.map(cz), list: sec.list?.map(cz), after: sec.after?.map(cz) })) };
 
   const group = CATEGORIES.find((c) => c.id === cat)?.group;
+  const grp = group && { label: GROUP_LABELS[group][lang], href: groupHref(lang, group, city) };
+  const live = masters.filter((m) => !m.demo);
   const related = CATEGORIES.filter((c) => c.group === group && c.id !== cat);
   const requestHref = href(lang, `/request?category=${cat}${city !== "all" ? `&city=${city}` : ""}`);
 
@@ -141,60 +131,48 @@ export default async function ServicePage({ params, searchParams }: Props) {
 
   return (
     <>
-    <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 sm:pt-8">
+    <div className="mx-auto max-w-6xl px-4 pt-1 sm:px-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <SiteSearch lang={lang} city={city} scope={{ label: categoryPlural(cat, lang), live: true }} />
-      <Crumbs lang={lang} items={[{ label: SERVICES_T[lang], href: serviceHref(lang, null, city) }]} />
-
-      <h1 className="mt-2 text-[28px] font-bold leading-tight sm:text-[38px]">
-        {t.h1}
+      <SiteSearch city={city} scope={{ label: categoryPlural(cat, lang), live: true }} />
+      <Crumbs lang={lang} items={[{ label: SERVICES_T[lang], href: serviceHref(lang, null, city) }, ...(grp ? [{ label: grp.label, href: grp.href }] : [])]} />
+      <h1 className="mt-1 text-[24px] font-bold leading-tight sm:text-[32px]">
+        {t.h1} {live.length > 0 && <span className="font-normal text-muted">{live.length}</span>}
       </h1>
-      <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-[#3a3935]">
-        {t.lead}
-      </p>
-      {(() => {
-        // Короткая сводка по реальным анкетам: сколько специалистов, цены «от» в анкетах, отзывы
-        const live = masters.filter((m) => !m.demo);
-        const prices = live.filter((m) => curOf(m) === "GEL").map((m) => m.price_from).filter((p): p is number => typeof p === "number" && p > 0).sort((a, b) => a - b);
-        const reviews = live.reduce((a, m) => a + (m.reviews ?? 0), 0);
-        if (live.length < 2) return null;
-        const F = {
-          ru: { n: `${live.length} в каталоге`, p: (a: number, b: number) => (a === b ? `цены в анкетах — от ${a} ₾` : `цены в анкетах — от ${a} до ${b} ₾`), r: (n: number) => `отзывов: ${n}` },
-          en: { n: `${live.length} listed`, p: (a: number, b: number) => (a === b ? `prices from ${a} ₾` : `prices ${a}–${b} ₾`), r: (n: number) => `reviews: ${n}` },
-          ka: { n: `კატალოგში: ${live.length}`, p: (a: number, b: number) => (a === b ? `ფასები ${a} ₾-დან` : `ფასები ${a}–${b} ₾`), r: (n: number) => `შეფასებები: ${n}` },
-        }[lang];
-        const items = [F.n, prices.length >= 2 ? F.p(prices[0], prices[prices.length - 1]) : "", reviews > 0 ? F.r(reviews) : ""].filter(Boolean);
-        return (
-          <ul className="mt-3 flex flex-wrap gap-2 text-[13.5px]">
-            {items.map((x) => (
-              <li key={x} className="rounded-full bg-brand-soft px-3 py-1 font-semibold text-brand-dark">
-                {x}
-              </li>
-            ))}
-          </ul>
-        );
-      })()}
     </div>
 
-    {/* Каталог с поиском, уточнениями и фильтрами — как на главной, направление уже выбрано */}
-    <div className="mt-6">
-      <Catalog key={city} masters={masters.map(slimMaster)} lang={lang} city={city} pageCat={cat} subPages />
+    <div className="mt-3 lg:mt-6">
+      <Catalog key={city} masters={masters.map(slimMaster)} lang={lang} city={city} pageCat={cat} subPages group={grp} />
     </div>
 
     <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-      {mapPoints.length >= 2 && (
-        <section className="mt-10">
-          <h2 className="text-[20px] font-bold">📍 {MAP_T[lang]}</h2>
-          <p className="mt-1 text-[14px] text-muted">{MAP_NOTE[lang]}</p>
-          <div className="mt-3 overflow-hidden rounded-2xl border border-line bg-white p-2">
-            <MapView height={420} points={mapPoints} />
-          </div>
-        </section>
-      )}
-
+      {/* о направлении — после списка: сначала человек видит, кто есть */}
+      <div className="mt-14 border-t border-line pt-8">
+        <p className="max-w-[70ch] text-[16px] leading-relaxed text-[#3a3935]">{t.lead}</p>
+      {(() => {
+          // Короткая сводка по реальным анкетам: сколько специалистов, цены «от» в анкетах, отзывы
+          const prices = live.filter((m) => curOf(m) === "GEL").map((m) => m.price_from).filter((p): p is number => typeof p === "number" && p > 0).sort((a, b) => a - b);
+          const reviews = live.reduce((a, m) => a + (m.reviews ?? 0), 0);
+          if (live.length < 2) return null;
+          const F = {
+            ru: { n: `${live.length} в каталоге`, p: (a: number, b: number) => (a === b ? `цены в анкетах — от ${a} ₾` : `цены в анкетах — от ${a} до ${b} ₾`), r: (n: number) => `отзывов: ${n}` },
+            en: { n: `${live.length} listed`, p: (a: number, b: number) => (a === b ? `prices from ${a} ₾` : `prices ${a}–${b} ₾`), r: (n: number) => `reviews: ${n}` },
+            ka: { n: `კატალოგში: ${live.length}`, p: (a: number, b: number) => (a === b ? `ფასები ${a} ₾-დან` : `ფასები ${a}–${b} ₾`), r: (n: number) => `შეფასებები: ${n}` },
+          }[lang];
+          const items = [F.n, prices.length >= 2 ? F.p(prices[0], prices[prices.length - 1]) : "", reviews > 0 ? F.r(reviews) : ""].filter(Boolean);
+          return (
+            <ul className="mt-3 flex flex-wrap gap-2 text-[13.5px]">
+              {items.map((x) => (
+                <li key={x} className="rounded-full bg-brand-soft px-3 py-1 font-semibold text-brand-dark">
+                  {x}
+                </li>
+              ))}
+            </ul>
+          );
+        })()}
+      </div>
       {batumi && (<div className="mt-6 flex flex-wrap items-center gap-2 text-[14px]">
         <span className="text-muted">{DIST_LABEL[lang]}</span>
         {DISTRICTS.map((d) => (
@@ -326,17 +304,20 @@ async function PlainCat({ lang, cat, city }: { lang: Locale; cat: string; city: 
   if (cat === "other" || !CATEGORIES.some((c) => c.id === cat)) notFound();
   const masters = (await publicCatalog(lang).catch(() => [])).filter((m) => inScope(m.city, city) && (m.category === cat || m.extra_categories.includes(cat)));
   const name = categoryPlural(cat, lang);
+  const g = CATEGORIES.find((c) => c.id === cat)!.group;
+  const grp = { label: GROUP_LABELS[g][lang], href: groupHref(lang, g, city) };
+  const n = masters.filter((m) => !m.demo).length;
   return (
     <>
-      <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 sm:pt-8">
-        <SiteSearch lang={lang} city={city} scope={{ label: name, live: true }} />
-        <Crumbs lang={lang} items={[{ label: SERVICES_T[lang], href: serviceHref(lang, null, city) }]} />
-        <h1 className="mt-2 text-[28px] font-bold leading-tight sm:text-[38px]">
-          {name} <span className="text-muted">{cityIn(city, lang)}</span>
+      <div className="mx-auto max-w-6xl px-4 pt-1 sm:px-6">
+        <SiteSearch city={city} scope={{ label: name, live: true }} />
+        <Crumbs lang={lang} items={[{ label: SERVICES_T[lang], href: serviceHref(lang, null, city) }, grp]} />
+        <h1 className="mt-1 text-[24px] font-bold leading-tight sm:text-[32px]">
+          {name} {cityIn(city, lang)} {n > 0 && <span className="font-normal text-muted">{n}</span>}
         </h1>
       </div>
-      <div className="mt-6 pb-6">
-        <Catalog key={city} masters={masters.map(slimMaster)} lang={lang} city={city} pageCat={cat} />
+      <div className="mt-3 pb-6 lg:mt-6">
+        <Catalog key={city} masters={masters.map(slimMaster)} lang={lang} city={city} pageCat={cat} group={grp} />
       </div>
     </>
   );

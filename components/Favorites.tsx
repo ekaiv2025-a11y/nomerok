@@ -64,7 +64,7 @@ export function Favorites({ masters, lang }: { masters: PublicMaster[]; lang: Lo
           <h2 className="text-[20px] font-bold">
             {t.spec} <span className="font-normal text-muted">{list.length}</span>
           </h2>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4">
             {list.map((m) => (
               <MasterCard key={m.id} m={m} lang={lang} />
             ))}

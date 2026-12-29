@@ -30,7 +30,7 @@ export function MyFavs({ masters, lang }: { masters: PublicMaster[]; lang: Local
   const list = slugs.map((s) => masters.find((m) => m.slug === s)).filter((m): m is PublicMaster => !!m);
   if (!list.length) return <p className="mt-3 rounded-2xl bg-cream p-5 text-[14px] text-muted">{SOCIAL[lang].favEmpty}</p>;
   return (
-    <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+    <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4">
       {list.map((m) => (
         <MasterCard key={m.id} m={m} lang={lang} />
       ))}

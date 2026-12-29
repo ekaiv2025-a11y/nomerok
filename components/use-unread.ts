@@ -51,3 +51,14 @@ export function useUnread(): number {
   }, []);
   return n;
 }
+
+/** Входил ли человек на этом устройстве: «Профиль» вместо «Вход и регистрация». */
+export function useSigned(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    try {
+      setOn(localStorage.getItem(FLAG) === "1");
+    } catch {}
+  }, []);
+  return on;
+}

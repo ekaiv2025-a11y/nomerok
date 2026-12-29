@@ -24,7 +24,6 @@ import { pageMeta } from "@/lib/i18n/page";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { buildingsOfMaster, fastResponders } from "@/lib/db";
 import { PROJECTS } from "@/lib/projects";
-import { AvatarZoom } from "@/components/AvatarZoom";
 import { subcatLabel, subcatsOf } from "@/lib/subcats";
 import { SOCIAL } from "@/lib/social-text";
 import { TRANSLATE_TEXT, textLang, translateUrl } from "@/lib/translate-link";
@@ -35,6 +34,10 @@ import { ContactReveal } from "@/components/ContactReveal";
 import { StickyContactBar } from "@/components/StickyContactBar";
 import { ViewTracker } from "@/components/ViewTracker";
 import { SaveShareRow } from "@/components/SaveShareRow";
+import { BoardGallery } from "@/components/board/BoardGallery";
+import { Crumbs } from "@/components/Crumbs";
+import { SERVICES_T, serviceHref } from "@/lib/site-cats";
+import { splitPhoto } from "@/lib/photo-pos";
 import { DemoBadge, MasterCard, PL, VerifiedBadge, priceText } from "@/components/MasterCard";
 import { RatingLine, Stars } from "@/components/Stars";
 import { formatDay } from "@/lib/availability";
@@ -204,118 +207,124 @@ export default async function MasterPage({ params, searchParams }: Props) {
 
   // короткое «образование» (одна строка) — в карточку вверху, длинное — отдельным разделом
   const shortCreds = !!m.credentials?.trim() && m.credentials.trim().length <= 160 && !m.credentials.trim().includes("\n");
+  const shots = [...new Set([splitPhoto(m.photo_url).src, ...m.portfolio.map((p) => p.url)].filter((u): u is string => !!u))].slice(0, 13);
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-24 pt-5 sm:px-6 sm:pt-8 lg:pb-8">
+    <div className="mx-auto max-w-6xl px-4 pb-24 pt-1 sm:px-6 lg:pb-8">
       {ld.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />}
-      <Link href={href(lang)} className="inline-flex h-10 items-center rounded-full border border-line bg-white px-4 text-[15px] font-semibold text-ink shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:bg-cream">
-        {t.back}
-      </Link>
-
-      <div className="mt-4 flex items-start gap-4">
-        <AvatarZoom name={m.name} photo={m.photo_url} size={88} />
-        <div className="min-w-0">
-          <h1 className="text-[24px] font-bold leading-tight [overflow-wrap:anywhere] sm:text-[30px]">{m.name}</h1>
-          {m.name_orig && <p className="text-[13px] text-muted">{m.name_orig}</p>}
-          {m.verified && <VerifiedBadge label={getDict(lang).card.verified} large />}
-          {m.demo && <DemoBadge label={getDict(lang).card.demo} />}
-          <p className="mt-1 text-[15px] text-muted">
-            {cat}
-            {subcatsOf(m).length ? ` (${subcatsOf(m).map((id) => subcatLabel(m.category, id, lang)).join(", ").toLowerCase()})` : ""} · {cityLabel(m.city, lang)}
-            {m.experience_years ? ` · ${t.experience(m.experience_years)}` : ""}
-          </p>
-          {works.length > 0 && (
-            <p className="mt-1 text-[14px]">
-              🏢 {WORKS_AT[lang]}{" "}
-              {works.map((x, k) => (
-                <span key={x.place.id}>
-                  {k > 0 && ", "}
-                  <Link href={href(lang, `/places/${x.place.slug}`)} className="font-semibold text-brand hover:underline">
-                    {placeName(x.place, lang)}
-                  </Link>
-                </span>
-              ))}
-            </p>
-          )}
-          {m.seen_days == null && !!m.quiet && !m.demo && (
-            <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted">
-              <span className="h-2 w-2 rounded-full bg-[#d6d2c8]" />
-              {SOCIAL[lang].seenLong}
-            </p>
-          )}
-          {m.seen_days != null && (
-            <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted">
-              <span className={`h-2 w-2 rounded-full ${m.seen_days <= 1 ? "bg-[#2fb36b]" : m.seen_days <= 7 ? "bg-[#9fd3b6]" : "bg-[#d6d2c8]"}`} />
-              {SOCIAL[lang].seen(m.seen_days)}
-            </p>
-          )}
-          {m.extra_categories.filter((c) => c !== "other").length > 0 && (
-            <p className="mt-0.5 text-[14px] text-muted">
-              {t.also} {m.extra_categories.filter((c) => c !== "other").map((c) => categoryLabel(c, lang)).join(", ")}
-            </p>
-          )}
-          {m.rating != null && m.reviews > 0 && (
-            <a href="#reviews" className="mt-1.5 block">
-              <RatingLine rating={m.rating} count={m.reviews} label={d.reviews.count(m.reviews)} />
-            </a>
-          )}
-          {fast && (
-            <p className="mt-1.5 text-[13px] font-semibold text-[#8a5a00]" title={FAST_HINT[lang]}>
-              ⚡ {FAST_HINT[lang]}
-            </p>
-          )}
-          <p className="mt-2 text-[17px] font-semibold">{priceText(m, lang)}</p>
-        </div>
-      </div>
-
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px] lg:gap-10">
-        <aside className="order-2 lg:sticky lg:top-24 lg:h-fit">
-          {m.demo ? (
-            <div className="rounded-2xl border border-accent/50 bg-[#fdf6e6] p-5">
-              <p className="font-semibold">{t.demoTitle}</p>
-              <p className="mt-1 text-[14px] leading-relaxed text-[#5a4a22]">{t.demoText}</p>
-              <Link href={href(lang, `/request?category=${m.category}`)} className="btn-primary mt-4 h-11 w-full">
-                {getDict(lang).nav.leaveRequest}
-              </Link>
+      <Crumbs lang={lang} items={[{ label: SERVICES_T[lang], href: serviceHref(lang, null, m.city ?? "batumi") }, ...(m.category === "other" ? [] : [{ label: categoryPlural(m.category, lang), href: serviceHref(lang, m.category, m.city ?? "batumi") }])]} />
+      {/* Как страница объявления. Телефон: фото → имя и цена → контакты → подробности. Компьютер: справа цена и контакты */}
+      <div className="mt-2 grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]">
+        <div className="flex min-w-0 flex-col">
+          {shots.length > 0 && (
+            <div className="order-1 lg:order-2 lg:mt-5">
+              <BoardGallery photos={shots} title={m.name} />
             </div>
-          ) : (
-            <>
-              {m.away ? (
-                <div className="rounded-2xl border border-accent/50 bg-[#fdf6e6] p-5">
-                  <p className="font-semibold">⏸ {t.awayTitle}</p>
-                  <p className="mt-1 text-[14px] leading-relaxed text-[#5a4a22]">
-                    {m.away_until ? `${t.awayUntil(formatDay(m.away_until, lang))} ` : ""}
-                    {t.awayText}
-                  </p>
-                  <Link href={href(lang, `/request?category=${m.category}`)} className="btn-primary mt-4 h-11 w-full">
-                    {d.nav.leaveRequest}
-                  </Link>
-                </div>
-              ) : m.imported ? (
-                <ClinicContact m={m} lang={lang} clinic={works[0]?.place ?? null} own={ownPhones} />
-              ) : (
-                <>
-                  <ViewTracker masterId={m.id} />
-                  {freeDay(m.slots) && (
-                    <p className="mb-2 rounded-xl bg-brand-soft px-3.5 py-2.5 text-[14px] font-semibold text-brand-dark">
-                      🟢 {FREE_TEXT[lang][freeDay(m.slots)!]}
-                      {(m.slots ?? []).filter((x) => x.t && x.d === (m.slots ?? []).find((y) => freeDay([y]))?.d).map((x) => `, ${x.t}`).join("")}
-                    </p>
-                  )}
-                  <ContactReveal
-                    masterId={m.id}
-                    slug={m.slug}
-                    lang={lang}
-                    hideRequest={!!m.direct_off}
-                    footer={<SaveShareRow slug={m.slug} tgHref={`/api/tg-start?p=sv_${m.id.replace(/-/g, "")}`} url={url} text={t.shareText(m.name, cat)} lang={lang} />}
-                  />
-                  <StickyContactBar contactsLabel={t.stickyContacts} writeLabel={t.stickyWrite} writeHref={m.direct_off ? null : href(lang, `/master/${m.slug}/message`)} />
-                </>
-              )}
-            </>
           )}
+          <div className={`order-2 min-w-0 lg:order-1 ${shots.length ? "mt-4 lg:mt-0" : ""}`}>
+            <h1 className="text-[24px] font-bold leading-tight [overflow-wrap:anywhere] sm:text-[32px]">{m.name}</h1>
+            {m.name_orig && <p className="text-[13px] text-muted">{m.name_orig}</p>}
+            {m.verified && <VerifiedBadge label={getDict(lang).card.verified} large />}
+            {m.demo && <DemoBadge label={getDict(lang).card.demo} />}
+            <p className="mt-1 text-[15px] text-muted">
+              {cat}
+              {subcatsOf(m).length ? ` (${subcatsOf(m).map((id) => subcatLabel(m.category, id, lang)).join(", ").toLowerCase()})` : ""} · {cityLabel(m.city, lang)}
+              {m.experience_years ? ` · ${t.experience(m.experience_years)}` : ""}
+            </p>
+            {works.length > 0 && (
+              <p className="mt-1 text-[14px]">
+                🏢 {WORKS_AT[lang]}{" "}
+                {works.map((x, k) => (
+                  <span key={x.place.id}>
+                    {k > 0 && ", "}
+                    <Link href={href(lang, `/places/${x.place.slug}`)} className="font-semibold text-brand hover:underline">
+                      {placeName(x.place, lang)}
+                    </Link>
+                  </span>
+                ))}
+              </p>
+            )}
+            {m.seen_days == null && !!m.quiet && !m.demo && (
+              <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted">
+                <span className="h-2 w-2 rounded-full bg-[#d6d2c8]" />
+                {SOCIAL[lang].seenLong}
+              </p>
+            )}
+            {m.seen_days != null && (
+              <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted">
+                <span className={`h-2 w-2 rounded-full ${m.seen_days <= 1 ? "bg-[#2fb36b]" : m.seen_days <= 7 ? "bg-[#9fd3b6]" : "bg-[#d6d2c8]"}`} />
+                {SOCIAL[lang].seen(m.seen_days)}
+              </p>
+            )}
+            {m.extra_categories.filter((c) => c !== "other").length > 0 && (
+              <p className="mt-0.5 text-[14px] text-muted">
+                {t.also} {m.extra_categories.filter((c) => c !== "other").map((c) => categoryLabel(c, lang)).join(", ")}
+              </p>
+            )}
+            {m.rating != null && m.reviews > 0 && (
+              <a href="#reviews" className="mt-1.5 block">
+                <RatingLine rating={m.rating} count={m.reviews} label={d.reviews.count(m.reviews)} />
+              </a>
+            )}
+            {fast && (
+              <p className="mt-1.5 text-[13px] font-semibold text-[#8a5a00]" title={FAST_HINT[lang]}>
+                ⚡ {FAST_HINT[lang]}
+              </p>
+            )}
+            <p className="mt-2 text-[22px] font-bold lg:hidden">{priceText(m, lang)}</p>
+          </div>
+        </div>
+
+        <aside className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <div className="lg:sticky lg:top-20">
+            <p className="mb-4 hidden text-[28px] font-bold leading-tight lg:block">{priceText(m, lang)}</p>
+            {m.demo ? (
+              <div className="rounded-2xl border border-accent/50 bg-[#fdf6e6] p-5">
+                <p className="font-semibold">{t.demoTitle}</p>
+                <p className="mt-1 text-[14px] leading-relaxed text-[#5a4a22]">{t.demoText}</p>
+                <Link href={href(lang, `/request?category=${m.category}`)} className="btn-primary mt-4 h-11 w-full">
+                  {getDict(lang).nav.leaveRequest}
+                </Link>
+              </div>
+            ) : (
+              <>
+                {m.away ? (
+                  <div className="rounded-2xl border border-accent/50 bg-[#fdf6e6] p-5">
+                    <p className="font-semibold">⏸ {t.awayTitle}</p>
+                    <p className="mt-1 text-[14px] leading-relaxed text-[#5a4a22]">
+                      {m.away_until ? `${t.awayUntil(formatDay(m.away_until, lang))} ` : ""}
+                      {t.awayText}
+                    </p>
+                    <Link href={href(lang, `/request?category=${m.category}`)} className="btn-primary mt-4 h-11 w-full">
+                      {d.nav.leaveRequest}
+                    </Link>
+                  </div>
+                ) : m.imported ? (
+                  <ClinicContact m={m} lang={lang} clinic={works[0]?.place ?? null} own={ownPhones} />
+                ) : (
+                  <>
+                    <ViewTracker masterId={m.id} />
+                    {freeDay(m.slots) && (
+                      <p className="mb-2 rounded-xl bg-brand-soft px-3.5 py-2.5 text-[14px] font-semibold text-brand-dark">
+                        🟢 {FREE_TEXT[lang][freeDay(m.slots)!]}
+                        {(m.slots ?? []).filter((x) => x.t && x.d === (m.slots ?? []).find((y) => freeDay([y]))?.d).map((x) => `, ${x.t}`).join("")}
+                      </p>
+                    )}
+                    <ContactReveal
+                      masterId={m.id}
+                      slug={m.slug}
+                      lang={lang}
+                      hideRequest={!!m.direct_off}
+                      footer={<SaveShareRow slug={m.slug} tgHref={`/api/tg-start?p=sv_${m.id.replace(/-/g, "")}`} url={url} text={t.shareText(m.name, cat)} lang={lang} />}
+                    />
+                    <StickyContactBar contactsLabel={t.stickyContacts} writeLabel={t.stickyWrite} writeHref={m.direct_off ? null : href(lang, `/master/${m.slug}/message`)} />
+                  </>
+                )}
+              </>
+            )}
+          </div>
         </aside>
 
-        <div className="order-1">
+        <div className="min-w-0 lg:col-start-1">
           {!m.demo && !m.imported && <RefBanner lang={lang} slug={m.slug} />}
           {(() => {
             // Главное о работе — одной карточкой вверху, а не отдельными разделами внизу страницы
@@ -351,7 +360,7 @@ export default async function MasterPage({ params, searchParams }: Props) {
           {objects.length > 0 && (
             <section className="mb-8">
               <h2 className="text-[18px] font-bold">🏠 {OBJ_T[lang](objects.length)}</h2>
-              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3">
                 {objects.slice(0, 9).map((l) => (
                   <ListingCard key={l.id} l={l} lang={lang} />
                 ))}
@@ -389,7 +398,8 @@ export default async function MasterPage({ params, searchParams }: Props) {
             </section>
           )}
 
-          {m.portfolio.length > 0 && (
+          {/* фото работ уже в галерее сверху; отдельным разделом — когда они разложены по альбомам или их много */}
+          {(m.portfolio.length > 12 || new Set(m.portfolio.map((p) => p.sec).filter(Boolean)).size > 1 || m.portfolio.some((p) => p.caption)) && (
             <section className="mt-8">
               <h2 className="text-[18px] font-bold">
                 {t.portfolio} <span className="font-normal text-muted">{m.portfolio.length}</span>
@@ -549,10 +559,10 @@ export default async function MasterPage({ params, searchParams }: Props) {
                     </span>
                   </div>
                 ) : (
-                  <p className="text-[14px] leading-relaxed text-muted">{rv.none}</p>
+                  <p className="flex-1 text-[14px] leading-relaxed text-muted">{rv.none}</p>
                 )}
                 {bot && (
-                  <div className="flex flex-1 flex-col gap-1.5 sm:items-end">
+                  <div className={`flex flex-col gap-1.5 sm:items-end ${reviews.length ? "flex-1" : "sm:max-w-[240px] sm:shrink-0"}`}>
                     <a href={`https://t.me/${bot}?start=rv_${m.id}`} target="_blank" rel="noopener noreferrer" className="btn h-10 gap-2 bg-[#229ED9] px-4 text-[14px] text-white hover:bg-[#1c89bd]">
                       ⭐ {rv.leave}
                     </a>
@@ -627,7 +637,7 @@ async function Similar({ m, lang }: { m: PublicMaster; lang: Locale }) {
   return (
     <section className="mt-14 border-t border-line pt-8">
       <h2 className="text-[20px] font-bold">{t.similarTitle(categoryPlural(m.category, lang))}</h2>
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4">
         {similar.map((x) => (
           <MasterCard key={x.id} m={x} lang={lang} />
         ))}
@@ -684,7 +694,7 @@ function ClinicContact({ m, lang, clinic, own = [] }: { m: { source_url?: string
   const addr = clinic ? placeAddr(clinic, lang) : m.place_address;
   return (
     <div className="space-y-3">
-      <div className="rounded-2xl border border-brand/25 bg-brand-soft p-5">
+      <div id="contact" className="scroll-mt-20 rounded-2xl border border-brand/25 bg-brand-soft p-5">
         <p className="text-[17px] font-bold text-brand-dark">{solo ? "📞" : "🏥"} {t.title}</p>
         {clinic && (
           <p className="mt-1 text-[15px] font-semibold">

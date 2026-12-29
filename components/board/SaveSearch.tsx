@@ -28,7 +28,7 @@ export function SaveSearch({ lang, cat, sub, qs }: { lang: Locale; cat?: string;
         const d = await r?.json().catch(() => null);
         setState(d?.state ?? "fail");
       }}
-      className="btn-ghost h-10 px-4 text-[14px] disabled:opacity-100"
+      className="inline-flex h-9 items-center gap-1.5 text-left text-[14.5px] leading-tight hover:text-brand"
     >
       {done ? <BellRing className="h-4 w-4 text-brand" /> : <Bell className="h-4 w-4" />}
       <span aria-live="polite">{msg || t.saveSearch}</span>

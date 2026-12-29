@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { catOf } from "@/lib/board";
 import type { Locale } from "@/lib/i18n/config";
 import { siteCats } from "@/lib/site-cats";
-import { BoardIcon } from "./BoardIcon";
+import { CatArt } from "../CatArt";
 
 const T = {
   ru: { h: "Что размещаете?", free: "Бесплатно. Сначала выберите категорию.", services: "Анкета специалиста с ценами, фото работ и отзывами", realty: "Сдать или продать квартиру, дом, участок", back: "Все категории", pick: "Выберите раздел" },
@@ -28,6 +28,7 @@ export function PostPicker({ lang, cat: id }: { lang: Locale; cat?: string }) {
           {cat.subs.map((s) => (
             <li key={s.id}>
               <Link href={`/${lang}/board/new?cat=${cat.id}&sub=${s.id}`} className={`${row} text-[16px] font-medium`}>
+                <CatArt id={`${cat.id}/${s.id}`} className="h-9 w-12 shrink-0" />
                 <span className="flex-1">{s.label[lang]}</span>
                 <ChevronRight className="h-5 w-5 text-muted" aria-hidden />
               </Link>
@@ -46,7 +47,7 @@ export function PostPicker({ lang, cat: id }: { lang: Locale; cat?: string }) {
           return (
             <li key={c.id}>
               <Link href={c.id === "services" ? `/${lang}/join` : c.id === "realty" ? `/${lang}/realty/add` : `/${lang}/board/new?cat=${c.id}`} className={row}>
-                <BoardIcon name={c.icon} className="h-7 w-7 shrink-0 text-brand" />
+                <CatArt id={c.id} className="h-9 w-12 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[16px] font-semibold leading-snug">{c.label}</span>
                   {note && <span className="block text-[13.5px] leading-snug text-muted">{note}</span>}

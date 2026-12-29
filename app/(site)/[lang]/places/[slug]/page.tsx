@@ -316,7 +316,7 @@ export default async function PlacePage({ params }: Props) {
             </Link>
           </div>
           <p className="mt-1 text-[13px] text-muted">{SPEC_HINT[lang]}</p>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3">
             {specsL.map((m) => (
               <MasterCard key={m.id} m={m} lang={lang} />
             ))}

@@ -12,7 +12,8 @@ import { after } from "next/server";
 import { getPublishedMasterBySlug, adminGetMaster } from "@/lib/db";
 import { cityLabel } from "@/lib/cities";
 import { categoryLabel } from "@/lib/categories";
-import { ArticleGallery } from "@/components/ArticleGallery";
+import { BoardGallery } from "@/components/board/BoardGallery";
+import { Crumbs } from "@/components/Crumbs";
 import { ShareButton } from "@/components/ShareButton";
 import { Map } from "@/components/map/Map";
 
@@ -83,160 +84,180 @@ export default async function ListingPage({ params, searchParams }: Props) {
   // просмотр (не считаем, если смотрит сам риелтор из кабинета — он видит статистику там)
   if (l.status === "published") after(() => countListing(l.id, "views").catch(() => null));
   const reported = (await searchParams).reported;
-  return (
-    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10">
-      <Link href={href(lang, "/realty")} className="text-[14px] text-muted hover:text-brand">
-        {t.back}
-      </Link>
-      {l.status === "archived" && <p className="mt-3 rounded-xl bg-[#fdf6e6] p-3 text-[14px]">{t.archived}</p>}
-      <h1 className="mt-3 text-[24px] font-bold leading-tight [overflow-wrap:anywhere] sm:text-[30px]">{l.title || autoTitle(l, lang)}</h1>
-      <p className="mt-2 text-[26px] font-bold text-brand-dark">{priceLabel(l, lang)}</p>
-
-      {l.photos.length > 0 && (
-        <div className="mt-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={l.photos[0]} alt={l.title} className="max-h-[520px] w-full rounded-2xl object-cover" />
-          {l.photos.length > 1 && <ArticleGallery photos={l.photos.slice(1)} />}
+  const title = l.title || autoTitle(l, lang);
+  const inCity = l.city === "batumi" ? "" : `?city=${l.city}`;
+  const price = (
+    <p className="flex flex-wrap items-baseline gap-x-2 text-[28px] font-bold leading-tight">
+      {priceLabel(l, lang)}
+      {perM2 && <span className="text-[15px] font-normal text-muted">{perM2}</span>}
+    </p>
+  );
+  const aside = (
+    <>
+      <div className="mb-4 hidden lg:block">{price}</div>
+      <div id="contact" className="flex scroll-mt-20 flex-col gap-3">
+        {pub && (
+          <Link href={href(lang, `/master/${pub.slug}`)} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3 hover:border-brand">
+            {pub.photo_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={pub.photo_url.split("#")[0]} alt="" className="h-14 w-14 rounded-full object-cover" />
+            ) : (
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-[20px] font-bold text-brand">{pub.name.slice(0, 1)}</span>
+            )}
+            <span className="min-w-0">
+              <span className="block font-semibold">{pub.name}</span>
+              <span className="block text-[13px] text-muted">{categoryLabel(pub.category, lang)}</span>
+            </span>
+          </Link>
+        )}
+        {!m && (
+          <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-[22px]">{l.poster_kind === "developer" ? "🏗" : l.poster_kind === "agency" ? "🏢" : l.poster_kind === "agent" ? "🤝" : "🔑"}</span>
+            <span className="min-w-0">
+              <span className="block font-semibold">{l.contact_name || POSTER_KINDS[l.poster_kind ?? "owner"][lang]}</span>
+              {l.contact_name && <span className="block text-[13px] text-muted">{POSTER_KINDS[l.poster_kind ?? "owner"][lang]}</span>}
+            </span>
+          </div>
+        )}
+        <div className="order-first space-y-2">
+          {m ? (
+            <a href={`/api/realty/contact?id=${l.id}&lang=${lang}`} className="btn-primary h-12 w-full px-5">
+              {t.contact}
+            </a>
+          ) : (
+            <ListingPhone id={l.id} label={POSTER_T[lang].show} />
+          )}
+          <div className="flex flex-wrap gap-2">
+            {l.tg_link && (
+              <a href={l.tg_link} target="_blank" rel="noopener noreferrer" className="btn-ghost h-10 px-4 text-[14px]">
+                {t.tg}
+              </a>
+            )}
+            <ShareButton title={l.title} label={t.share} done={t.copied} className="btn-ghost h-11 px-4 text-[14px]" />
+          </div>
         </div>
-      )}
-
-      <dl className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {rows.map(([k, v]) => (
-          <div key={k} className="rounded-xl bg-cream p-3">
-            <dt className="text-[12px] text-muted">{k}</dt>
-            <dd className="text-[15px] font-semibold">{v}</dd>
+        <div className="space-y-2">
+          {more > 0 && <p className="text-[13px] text-muted">{SCALE_T[lang].more(more)}</p>}
+          <p className="text-[12px] text-muted">
+            ID: {l.id.slice(0, 8).toUpperCase()} · {t.added}: {new Date(l.created_at).toLocaleDateString(lang === "ka" ? "ka-GE" : lang === "en" ? "en-GB" : "ru-RU")}
+            {(l.views ?? 0) >= 10 ? ` · ${t.views(l.views!)}` : ""}
+          </p>
+          <p className="text-[12px] text-muted">{t.note}</p>
+        </div>
+      </div>
+    </>
+  );
+  return (
+    <div className="mx-auto max-w-6xl px-4 pb-10 pt-1 sm:px-6">
+      <Crumbs lang={lang} items={[{ label: t.back.replace("← ", ""), href: href(lang, `/realty${inCity}`) }, { label: DEALS[l.deal][lang], href: href(lang, `/realty?deal=${l.deal}${inCity.replace("?", "&")}`) }]} />
+      {l.status === "archived" && <p className="mt-3 rounded-xl bg-[#fdf6e6] p-3 text-[14px]">{t.archived}</p>}
+      {/* Телефон: фото → заголовок и цена → связь → подробности. Компьютер: цена и связь справа */}
+      <div className="mt-2 grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]">
+        <div className="flex min-w-0 flex-col">
+          {l.photos.length > 0 && (
+            <div className="order-1 lg:order-2 lg:mt-5">
+              <BoardGallery photos={l.photos} title={title} />
+            </div>
+          )}
+          <div className={`order-2 lg:order-1 ${l.photos.length ? "mt-4 lg:mt-0" : ""}`}>
+            <h1 className="text-[24px] font-bold leading-tight [overflow-wrap:anywhere] sm:text-[32px]">{title}</h1>
+            <div className="mt-2 lg:hidden">{price}</div>
           </div>
-        ))}
-      </dl>
-
-      {amen.length > 0 && (
-        <section className="mt-6">
-          <h2 className="text-[18px] font-bold">{t.amen}</h2>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {amen.map((a) => (
-              <span key={a} className="rounded-full bg-brand-soft px-3 py-1.5 text-[14px] text-brand-dark">
-                {AMENITIES[a].e} {AMENITIES[a][lang]}
-              </span>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {l.video && (
-        <a href={l.video} target="_blank" rel="noopener noreferrer nofollow" className="btn-ghost mt-5 h-11 px-5">
-          {t.video}
-        </a>
-      )}
-
-      {scale && (
-        <section className="mt-6 rounded-2xl border border-line bg-white p-4">
-          <p className="text-[14px] font-semibold">{SCALE_T[lang].title}</p>
-          <div className="mt-2 grid grid-cols-5 gap-1">
-            {SCALE_T[lang].levels.map((x, i) => (
-              <div key={x} className={`rounded-lg px-1 py-1.5 text-center text-[11px] font-semibold leading-tight ${i === scale.level ? ["bg-brand text-white", "bg-[#3d9b6e] text-white", "bg-accent text-ink", "bg-[#e88a4a] text-white", "bg-[#c4452b] text-white"][i] : "bg-cream text-muted"}`}>
-                {x}
+        </div>
+        <aside className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <div className="lg:sticky lg:top-20">{aside}</div>
+        </aside>
+        <div className="min-w-0 lg:col-start-1">
+          <h2 className="text-[19px] font-bold">{PARAMS_T[lang]}</h2>
+          <dl className="mt-2 grid gap-x-8 sm:grid-cols-2">
+            {rows.map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-4 border-b border-line py-2 text-[15px]">
+                <dt className="text-muted">{k}</dt>
+                <dd className="text-right font-medium [overflow-wrap:anywhere]">{v}</dd>
               </div>
             ))}
-          </div>
-          <p className="mt-2 text-[12px] text-muted">{SCALE_T[lang].note(scale.n)}</p>
-        </section>
-      )}
+          </dl>
 
-      {l.project_slug && projectBySlug(l.project_slug) && (
-        <Link href={`/ru/novostroyki/${l.project_slug}`} className="mt-5 flex items-center gap-2 rounded-2xl border border-line bg-white p-3 text-[15px] font-semibold hover:border-brand">
-          🏗 ЖК {projectBySlug(l.project_slug)!.name} — о комплексе, сроки и ход стройки →
-        </Link>
-      )}
+          {amen.length > 0 && (
+            <section className="mt-6">
+              <h2 className="text-[19px] font-bold">{t.amen}</h2>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {amen.map((a) => (
+                  <span key={a} className="rounded-full bg-brand-soft px-3 py-1.5 text-[14px] text-brand-dark">
+                    {AMENITIES[a].e} {AMENITIES[a][lang]}
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
 
-      {l.description && (
-        <section className="mt-6">
-          <h2 className="text-[18px] font-bold">{t.desc}</h2>
-          <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-[#3a3935]">{l.description}</p>
-        </section>
-      )}
+          {l.video && (
+            <a href={l.video} target="_blank" rel="noopener noreferrer nofollow" className="btn-ghost mt-5 h-11 px-5">
+              {t.video}
+            </a>
+          )}
 
-      {l.lat != null && l.lng != null && (
-        <div className="mt-6">
-          <Map height={260} points={[{ lat: l.lat, lng: l.lng, title: l.title }]} />
-        </div>
-      )}
+          {scale && (
+            <section className="mt-6 rounded-2xl border border-line bg-white p-4">
+              <p className="text-[14px] font-semibold">{SCALE_T[lang].title}</p>
+              <div className="mt-2 grid grid-cols-5 gap-1">
+                {SCALE_T[lang].levels.map((x, i) => (
+                  <div key={x} className={`rounded-lg px-1 py-1.5 text-center text-[11px] font-semibold leading-tight ${i === scale.level ? ["bg-brand text-white", "bg-[#3d9b6e] text-white", "bg-accent text-ink", "bg-[#e88a4a] text-white", "bg-[#c4452b] text-white"][i] : "bg-cream text-muted"}`}>
+                    {x}
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 text-[12px] text-muted">{SCALE_T[lang].note(scale.n)}</p>
+            </section>
+          )}
 
-      <section className="mt-8">
-        <h2 className="text-[18px] font-bold">{m ? t.realtor : POSTER_T[lang].who}</h2>
-        <div className="mt-3 space-y-3">
-          {pub && (
-            <Link href={href(lang, `/master/${pub.slug}`)} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3 hover:border-brand">
-              {pub.photo_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={pub.photo_url.split("#")[0]} alt="" className="h-14 w-14 rounded-full object-cover" />
-              ) : (
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-[20px] font-bold text-brand">{pub.name.slice(0, 1)}</span>
-              )}
-              <span className="min-w-0">
-                <span className="block font-semibold">{pub.name}</span>
-                <span className="block text-[13px] text-muted">{categoryLabel(pub.category, lang)}</span>
-              </span>
+          {l.project_slug && projectBySlug(l.project_slug) && (
+            <Link href={`/ru/novostroyki/${l.project_slug}`} className="mt-5 flex items-center gap-2 rounded-2xl border border-line bg-white p-3 text-[15px] font-semibold hover:border-brand">
+              🏗 ЖК {projectBySlug(l.project_slug)!.name} — о комплексе, сроки и ход стройки →
             </Link>
           )}
-          {!m && (
-            <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-[22px]">{l.poster_kind === "developer" ? "🏗" : l.poster_kind === "agency" ? "🏢" : l.poster_kind === "agent" ? "🤝" : "🔑"}</span>
-              <span className="min-w-0">
-                <span className="block font-semibold">{l.contact_name || POSTER_KINDS[l.poster_kind ?? "owner"][lang]}</span>
-                <span className="block text-[13px] text-muted">{POSTER_KINDS[l.poster_kind ?? "owner"][lang]}</span>
-              </span>
+
+          {l.description && (
+            <section className="mt-6">
+              <h2 className="text-[19px] font-bold">{t.desc}</h2>
+              <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-[#3a3935]">{l.description}</p>
+            </section>
+          )}
+
+          {l.lat != null && l.lng != null && (
+            <div className="mt-6">
+              <Map height={260} points={[{ lat: l.lat, lng: l.lng, title: l.title }]} />
             </div>
           )}
-          <div className="space-y-2">
-            {m ? (
-              <a href={`/api/realty/contact?id=${l.id}&lang=${lang}`} className="btn-primary h-12 w-full px-5 sm:w-auto">
-                {t.contact}
-              </a>
-            ) : (
-              <ListingPhone id={l.id} label={POSTER_T[lang].show} />
-            )}
-            <div className="flex flex-wrap gap-2">
-              {l.tg_link && (
-                <a href={l.tg_link} target="_blank" rel="noopener noreferrer" className="btn-ghost h-10 px-4 text-[14px]">
-                  {t.tg}
-                </a>
-              )}
-              <ShareButton title={l.title} label={t.share} done={t.copied} className="btn-ghost h-10 px-4 text-[14px]" />
-            </div>
-            {more > 0 && <p className="text-[13px] text-muted">{SCALE_T[lang].more(more)}</p>}
-            <p className="text-[12px] text-muted">
-              ID: {l.id.slice(0, 8).toUpperCase()} · {t.added}: {new Date(l.created_at).toLocaleDateString(lang === "ka" ? "ka-GE" : lang === "en" ? "en-GB" : "ru-RU")}
-              {(l.views ?? 0) >= 10 ? ` · ${t.views(l.views!)}` : ""}
-            </p>
-            <p className="text-[12px] text-muted">{t.note}</p>
-          </div>
-        </div>
-      </section>
 
-      <details className="mt-8 rounded-2xl border border-line p-4">
-        <summary className="cursor-pointer text-[14px] font-semibold text-muted">{reported ? t.thanks : t.report}</summary>
-        {!reported && (
-          <form action="/api/realty/report" method="post" className="mt-3 space-y-2">
-            <input type="hidden" name="id" value={l.id} />
-            <input type="hidden" name="lang" value={lang} />
-            <p className="text-[14px]">{t.reportWhy}</p>
-            {Object.entries(t.reasons).map(([k, v]) => (
-              <label key={k} className="flex items-center gap-2 text-[14px]">
-                <input type="radio" name="reason" value={k} required /> {v}
-              </label>
-            ))}
-            <button className="btn-ghost h-10 px-4 text-[14px]">{t.send}</button>
-          </form>
-        )}
-      </details>
+          <details className="mt-8 rounded-2xl border border-line p-4">
+            <summary className="cursor-pointer text-[14px] font-semibold text-muted">{reported ? t.thanks : t.report}</summary>
+            {!reported && (
+              <form action="/api/realty/report" method="post" className="mt-3 space-y-2">
+                <input type="hidden" name="id" value={l.id} />
+                <input type="hidden" name="lang" value={lang} />
+                <p className="text-[14px]">{t.reportWhy}</p>
+                {Object.entries(t.reasons).map(([k, v]) => (
+                  <label key={k} className="flex items-center gap-2 text-[14px]">
+                    <input type="radio" name="reason" value={k} required /> {v}
+                  </label>
+                ))}
+                <button className="btn-ghost h-10 px-4 text-[14px]">{t.send}</button>
+              </form>
+            )}
+          </details>
+        </div>
+      </div>
     </div>
   );
 }
 
+const PARAMS_T = { ru: "Об объекте", en: "Details", ka: "ობიექტის შესახებ" } as const;
+
 const POSTER_T = {
-  ru: { who: "Кто разместил", show: "📞 Показать телефон" },
-  en: { who: "Posted by", show: "📞 Show phone" },
-  ka: { who: "ვინ განათავსა", show: "📞 ტელეფონის ნახვა" },
+  ru: { who: "Кто разместил", show: "Показать телефон" },
+  en: { who: "Posted by", show: "Show phone" },
+  ka: { who: "ვინ განათავსა", show: "ტელეფონის ნახვა" },
 } as const;
 
 const SCALE_T = {

@@ -36,7 +36,7 @@ export function TeamBySpecialty({ team, groups, lang }: { team: PublicMaster[]; 
           ))}
         </div>
       )}
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3">
         {shown.map((m) => (
           <MasterCard key={m.id} m={m} lang={lang} />
         ))}

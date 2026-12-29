@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { slimMaster } from "@/lib/catalog-slim";
 import { LatestOrders } from "@/components/LatestOrders";
@@ -14,13 +13,15 @@ import type { PublicMaster } from "@/lib/types";
 import { cityIn, cityLabel, inScope, scopeOf } from "@/lib/cities";
 import { CitySeo } from "@/components/CitySeo";
 import { HomeTop } from "@/components/HomeTop";
-import { HomeMasters } from "@/components/HomeMasters";
-import { RequestBand } from "@/components/RequestBand";
-import { CATEGORIES, categoryPlural } from "@/lib/categories";
-import { serviceHref } from "@/lib/site-cats";
-import { BOARD_OPEN } from "@/lib/board";
-import { boardCounts } from "@/lib/board-db";
-import { HomeBoard } from "@/components/HomeBoard";
+import { HomeFeed, type FeedItem } from "@/components/HomeFeed";
+import { CityPick } from "@/components/CityPick";
+import { SiteSearch } from "@/components/SiteSearch";
+import { listingTile } from "@/components/ListingCard";
+import { CATEGORIES } from "@/lib/categories";
+import { serviceHref, siteCats } from "@/lib/site-cats";
+import { BOARD_OPEN, publicItem } from "@/lib/board";
+import { listBoard } from "@/lib/board-db";
+import { listListings } from "@/lib/realty-db";
 import { HomeCity } from "@/components/HomeCity";
 
 export const dynamic = "force-dynamic";
@@ -41,14 +42,27 @@ export async function generateMetadata({ params, searchParams }: LangParams & { 
   return pageMeta(lang, city === "all" ? "/" : `/?city=${city}`, META[lang][0], META[lang][1]);
 }
 
-/** Сколько анкет отдаём в страницу: из них браузер случайно показывает двенадцать. */
-const POOL = 36;
+/** Лента главной: сколько чего отдаём в страницу. */
+const FEED = { masters: 36, ads: 16, realty: 8 };
 
-const LIST_T = {
-  ru: { h: (c: string) => `Специалисты ${c}`, all: (n: number) => `Все специалисты: ${n}` },
-  en: { h: (c: string) => `Specialists ${c}`, all: (n: number) => `All specialists: ${n}` },
-  ka: { h: (c: string) => `სპეციალისტები ${c}`, all: (n: number) => `ყველა სპეციალისტი: ${n}` },
+const T = {
+  ru: { h1: "Услуги и объявления", services: (n: number) => `Все специалисты: ${n}`, board: "Все объявления", realty: "Недвижимость" },
+  en: { h1: "Services and classifieds", services: (n: number) => `All specialists: ${n}`, board: "All ads", realty: "Property" },
+  ka: { h1: "მომსახურება და განცხადებები", services: (n: number) => `ყველა სპეციალისტი: ${n}`, board: "ყველა განცხადება", realty: "უძრავი ქონება" },
 } as const;
+
+/** Специалисты и объявления вперемешку: объявлений мало — расставляем их ровно по ленте, а не кучей. */
+function mix(masters: FeedItem[], ads: FeedItem[]): FeedItem[] {
+  if (!ads.length) return masters;
+  const step = Math.max(2, Math.min(4, Math.floor(masters.length / ads.length) + 1));
+  const out: FeedItem[] = [];
+  let a = 0;
+  masters.forEach((m, k) => {
+    out.push(m);
+    if ((k + 2) % step === 0 && a < ads.length) out.push(ads[a++]);
+  });
+  return [...out, ...ads.slice(a)];
+}
 
 export default async function Home({ params, searchParams }: LangParams & { searchParams: Promise<{ city?: string; cat?: string; q?: string; bonus?: string }> }) {
   const lang = await langOf(params);
@@ -76,34 +90,51 @@ export default async function Home({ params, searchParams }: LangParams & { sear
   if (broken && process.env.VERCEL_ENV === "production") throw new Error("catalog unavailable");
 
   const here = masters.filter((m) => !m.demo && inScope(m.city, city));
-  const catCount = new Map<string, number>();
-  for (const m of here) for (const c of new Set([m.category, ...(m.extra_categories ?? [])])) if (c !== "other" && CATEGORIES.some((x) => x.id === c)) catCount.set(c, (catCount.get(c) ?? 0) + 1);
-  const top = [...catCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id]) => ({ id, label: categoryPlural(id, lang) }));
-  // Все анкеты в страницу не кладём: случайная подборка меняется при каждом обновлении кеша (раз в несколько минут)
+  // Все анкеты в страницу не кладём: случайная подборка меняется при каждом обновлении кеша (раз в несколько минут), с бонусом — чаще сверху
   const pool = here
-    .map((m, i) => ({ m, k: Number(!!m.bonus) * 1000 - (i / (here.length || 1)) * 40 + Math.random() * 120 }))
+    .map((m, i) => ({ m, k: Number(!!m.bonus) * 60 - (i / (here.length || 1)) * 40 + Math.random() * 120 }))
     .sort((a, b) => b.k - a.k)
-    .slice(0, POOL)
-    .map((x) => slimMaster(x.m));
-  const boardN = BOARD_OPEN ? await boardCounts(city === "all" ? undefined : city).catch(() => ({}) as Record<string, number>) : {};
-  const servicesHref = serviceHref(lang, null, city);
-  const t = LIST_T[lang];
+    .slice(0, FEED.masters)
+    .map((x): FeedItem => ({ k: "m", m: slimMaster(x.m) }));
+  const c = city === "all" ? undefined : city;
+  const byId = new Map(masters.map((m) => [m.id, m]));
+  const [ads, realty] = await Promise.all([
+    BOARD_OPEN ? listBoard({ city: c }, FEED.ads).then((r) => r.items).catch(() => []) : [],
+    listListings({ city: c }).then((r) => r.items).catch(() => []),
+  ]);
+  const offers: FeedItem[] = [];
+  const homes = realty.filter((l) => !l.master_id || byId.has(l.master_id)).slice(0, FEED.realty);
+  for (let i = 0; i < Math.max(ads.length, homes.length); i++) {
+    if (ads[i]) offers.push({ k: "b", i: publicItem(ads[i]) });
+    if (homes[i]) offers.push({ k: "r", r: listingTile(homes[i], lang, homes[i].master_id ? byId.get(homes[i].master_id!) : null) });
+  }
+  const t = T[lang];
+  const cats = siteCats(lang, city);
+  const cat = (id: string) => cats.find((x) => x.id === id)!;
   return (
     <>
-      <HomeTop lang={lang} city={city} count={here.length} top={top} counts={boardN} />
-      <HomeBoard lang={lang} city={city} />
+      <div className="mx-auto max-w-6xl px-4 pt-1 sm:px-6 md:pt-4">
+        <SiteSearch city={city} />
+        <HomeTop lang={lang} items={cats.map((x) => ({ label: x.label, href: x.href, art: x.id }))} />
+      </div>
       {broken ? (
         <SetupNotice lang={lang} />
       ) : (
-        <section id="masters" className="mx-auto mt-10 max-w-6xl scroll-mt-20 px-4 sm:px-6">
-          <div className="flex items-end justify-between gap-x-3 flex-wrap">
-            <h2 className="text-[22px] font-bold sm:text-[26px]">{t.h(cityIn(city, lang))}</h2>
-            <Link href={servicesHref} className="shrink-0 pb-1 text-[14px] font-semibold text-brand hover:underline">
-              {t.all(here.length)}
-            </Link>
-          </div>
-          <HomeMasters pool={pool} lang={lang} href={servicesHref} all={t.all(here.length)} />
-          <RequestBand lang={lang} href={`/${lang}/request${city === "all" ? "" : `?city=${city}`}`} className="mt-8" />
+        <section id="masters" className="mx-auto mt-6 max-w-6xl scroll-mt-20 px-4 sm:px-6 md:mt-8">
+          <h1 className="text-[21px] font-bold leading-tight sm:text-[24px]">
+            {t.h1} <span className="hidden md:inline">{cityIn(city, lang)}</span>
+          </h1>
+          <CityPick lang={lang} city={city} className="mt-0.5 h-8 text-[14.5px] text-muted md:hidden" />
+          <HomeFeed
+            items={mix(pool, offers)}
+            lang={lang}
+            requestHref={`/${lang}/request${c ? `?city=${c}` : ""}`}
+            links={[
+              { href: cat("services").href, label: t.services(here.length) },
+              { href: `/${lang}/board${c ? `?city=${c}` : ""}`, label: t.board },
+              { href: cat("realty").href, label: t.realty },
+            ]}
+          />
         </section>
       )}
       {!broken && <LatestOrders lang={lang} />}

@@ -173,6 +173,23 @@ export async function reviewsOf(sellerChatId: number, all = false): Promise<Boar
 export type Rating = { avg: number; count: number };
 export const ratingOf = (list: Pick<BoardReview, "stars">[]): Rating | null => (list.length ? { avg: Math.round((list.reduce((n, r) => n + r.stars, 0) / list.length) * 10) / 10, count: list.length } : null);
 
+/** Оценки продавцов для списка: код продавца → средняя и число отзывов. */
+export async function ratingsByKey(keys: string[]): Promise<Record<string, Rating>> {
+  const uniq = [...new Set(keys)].filter((k) => /^[0-9a-f]{12}$/.test(k));
+  const sb = supabase();
+  if (!uniq.length || !sb) return {};
+  const p = await sb.from("board_profiles").select("key,chat_id").in("key", uniq);
+  if (p.error || !p.data.length) return {};
+  const r = await sb.from("board_reviews").select("seller_chat_id,stars").eq("status", "published").in("seller_chat_id", p.data.map((x) => x.chat_id));
+  if (r.error) return {};
+  const out: Record<string, Rating> = {};
+  for (const x of p.data) {
+    const rating = ratingOf(r.data.filter((y) => y.seller_chat_id === x.chat_id));
+    if (rating) out[x.key] = rating;
+  }
+  return out;
+}
+
 export async function getReview(id: string): Promise<BoardReview | null> {
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
   const sb = supabase();

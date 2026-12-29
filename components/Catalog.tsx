@@ -1,9 +1,9 @@
 "use client";
 
 import { curOf, toGel } from "@/lib/money";
-import { Fragment, useEffect, useMemo, useState, useRef } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState, useRef } from "react";
 import Link from "next/link";
-import { List, Map as MapIcon } from "lucide-react";
+import { Bell, ChevronLeft, List, Map as MapIcon } from "lucide-react";
 import { CATEGORIES, categoryLabel, categoryPlural } from "@/lib/categories";
 import { Map, type MapPoint } from "./map/Map";
 import { getDict, href, type Locale } from "@/lib/i18n";
@@ -13,6 +13,8 @@ import { masterPoints } from "./map/master-point";
 import { useRouter } from "next/navigation";
 import { CITIES, cityIn, cityLabel, type CityScope } from "@/lib/cities";
 import { cityUrl, serviceHref } from "@/lib/site-cats";
+import { CityPick } from "./CityPick";
+import { Check, FilterBlock, FilterSheet, FiltersButton, LT, Pills, SortPick, ViewToggle, filterInput, useView } from "./ListTools";
 import { RequestBand } from "./RequestBand";
 import { saveCity } from "./use-city";
 import { SUBCATS, subcatLabel, subcatsOf } from "@/lib/subcats";
@@ -21,19 +23,26 @@ import { correctQuery, fuzzyHas, norm, words } from "@/lib/fuzzy";
 import { FREE_TEXT, H247_TEXT, freeDay, is247 } from "@/lib/slots";
 
 const F = {
-  ru: { where: "Где", any: "Любой формат", atClient: "Выезд к клиенту", atPlace: "Принимает у себя", online: "Онлайн", lang: "Любой язык", price: "С ценой", sort: "По умолчанию", reviews: "С отзывами", cheap: "Сначала дешевле", reset: "Сбросить", more: (n: number) => `Ещё ${n}`, less: "Свернуть", bonus: "С бонусом", showMore: (n: number) => `Показать ещё (${n})` },
-  en: { where: "Where", any: "Any format", atClient: "Comes to you", atPlace: "At their place", online: "Online", lang: "Any language", price: "With price", sort: "Default", reviews: "With reviews", cheap: "Cheapest first", reset: "Reset", more: (n: number) => `${n} more`, less: "Show less", bonus: "With a bonus", showMore: (n: number) => `Show more (${n})` },
-  ka: { where: "სად", any: "ნებისმიერი", atClient: "გამოძახებით", atPlace: "თავისთან", online: "ონლაინ", lang: "ნებისმიერი ენა", price: "ფასით", sort: "ნაგულისხმევი", reviews: "შეფასებებით", cheap: "ჯერ იაფი", reset: "გასუფთავება", more: (n: number) => `კიდევ ${n}`, less: "აკეცვა", bonus: "ბონუსით", showMore: (n: number) => `მეტის ნახვა (${n})` },
+  ru: { when: "Когда", mode: "Где", atClient: "Приедет ко мне", atPlace: "У специалиста", online: "Онлайн", lang: "Говорит на языке", price: "Цена, ₾", from: "От", to: "До", extra: "Дополнительно", withPrice: "Указана цена", withReviews: "Есть отзывы", bonus: "Дают скидку или подарок", photos: "Есть фото работ", sortRnd: "По умолчанию", sortReviews: "Больше отзывов", sortCheap: "Дешевле", showMore: (n: number) => `Показать ещё ${n}`, services: "Все услуги", notify: "Сообщать о новых", all: "Специалисты" },
+  en: { when: "When", mode: "Where", atClient: "Comes to me", atPlace: "At their place", online: "Online", lang: "Speaks", price: "Price, ₾", from: "From", to: "To", extra: "More", withPrice: "Price is listed", withReviews: "Has reviews", bonus: "Discount or gift", photos: "Has work photos", sortRnd: "Default", sortReviews: "Most reviews", sortCheap: "Cheapest", showMore: (n: number) => `Show ${n} more`, services: "All services", notify: "Notify me of new ones", all: "Specialists" },
+  ka: { when: "როდის", mode: "სად", atClient: "ჩემთან მოვა", atPlace: "სპეციალისტთან", online: "ონლაინ", lang: "საუბრობს", price: "ფასი, ₾", from: "დან", to: "მდე", extra: "დამატებით", withPrice: "ფასი მითითებულია", withReviews: "აქვს შეფასებები", bonus: "ფასდაკლება ან საჩუქარი", photos: "აქვს ნამუშევრების ფოტო", sortRnd: "ნაგულისხმევი", sortReviews: "მეტი შეფასება", sortCheap: "ჯერ იაფი", showMore: (n: number) => `კიდევ ${n}`, services: "ყველა მომსახურება", notify: "შემატყობინეთ ახლებზე", all: "სპეციალისტები" },
 } as const;
-const LANG_OPTS: [string, string][] = [["Грузинский", "ქართ. / KA"], ["Русский", "Рус. / RU"], ["Английский", "Eng / EN"], ["Украинский", "Укр. / UA"], ["Турецкий", "Türk / TR"]];
+const LANG_OPTS: [string, Record<Locale, string>][] = [
+  ["Грузинский", { ru: "Грузинский", en: "Georgian", ka: "ქართული" }],
+  ["Русский", { ru: "Русский", en: "Russian", ka: "რუსული" }],
+  ["Английский", { ru: "Английский", en: "English", ka: "ინგლისური" }],
+  ["Украинский", { ru: "Украинский", en: "Ukrainian", ka: "უკრაინული" }],
+  ["Турецкий", { ru: "Турецкий", en: "Turkish", ka: "თურქული" }],
+];
 
 const INTENT_HINT = { ru: "Похоже, вам нужен:", en: "Looks like you need:", ka: "როგორც ჩანს, გჭირდებათ:" } as const;
 
 /**
- * Список специалистов: «Услуги» целиком или одно направление (pageCat) и его раздел (pageSub).
- * Строка поиска и город — в SiteSearch над страницей: она передаёт запрос сюда событием nm:catalog.
+ * Список специалистов — устроен так же, как список объявлений: слева направления и фильтры, справа строки.
+ * pageCat, pageSub — открытое направление и его раздел; feed — лента под плитками «Услуг», без колонки слева.
+ * Строка поиска и город — в шапке: она передаёт запрос сюда событием nm:catalog.
  */
-export function Catalog({ masters: initial, lang, city, pageCat, pageSub, subPages = false }: { /** облегчённые анкеты (slimMaster) выбранного города и направления */ masters: PublicMaster[]; lang: Locale; city: CityScope; pageCat?: string; pageSub?: string; /** у разделов направления есть свои страницы */ subPages?: boolean }) {
+export function Catalog({ masters: initial, lang, city, pageCat, pageSub, subPages = false, feed = false, group }: { /** облегчённые анкеты (slimMaster) выбранного города и направления */ masters: PublicMaster[]; lang: Locale; city: CityScope; pageCat?: string; pageSub?: string; /** у разделов направления есть свои страницы */ subPages?: boolean; feed?: boolean; /** группа направления: «Дом и ремонт» */ group?: { label: string; href: string } }) {
   const t = getDict(lang).catalog;
   const router = useRouter();
   // Город: показываем специалистов выбранного города; в списке — Батуми и города, где уже кто-то есть
@@ -86,8 +95,13 @@ export function Catalog({ masters: initial, lang, city, pageCat, pageSub, subPag
     return () => window.removeEventListener("nm:catalog", on);
   }, []);
   const [fMode, setFMode] = useState("");
-  const [fLang, setFLang] = useState("");
+  const [fLangs, setFLangs] = useState<string[]>([]);
   const [fPrice, setFPrice] = useState(false);
+  const [fMin, setFMin] = useState("");
+  const [fMax, setFMax] = useState("");
+  const [fReviews, setFReviews] = useState(false);
+  const [fPhotos, setFPhotos] = useState(false);
+  const [sheet, setSheet] = useState(false);
   const [fBonus, setFBonus] = useState(false);
   const [fFree, setFFree] = useState(false);
   const [f247, setF247] = useState(false);
@@ -103,7 +117,7 @@ export function Catalog({ masters: initial, lang, city, pageCat, pageSub, subPag
     saveCity(v);
     router.push(cityUrl(window.location.href, v));
   };
-  const [view, setView] = useState<"list" | "map">("list");
+  const [view, setView] = useView();
 
   // Словарь для исправления опечаток: названия разделов и уточнений на трёх языках + слова из анкет
   const vocab = useMemo(() => {
@@ -122,6 +136,8 @@ export function Catalog({ masters: initial, lang, city, pageCat, pageSub, subPag
   }, [q, fixedQ]);
   const { list: filtered, other: elsewhere } = useMemo(() => {
     const query = q.trim().toLowerCase();
+    const min = Number(fMin.replace(",", ".")) || 0;
+    const max = Number(fMax.replace(",", ".")) || 0;
     // Запрос понятен по смыслу («течёт кран» → сантехник) — показываем специалистов этого направления
     const byIntent = (m: PublicMaster) =>
       intents.some((it) => (m.category === it.cat || (m.extra_categories ?? []).includes(it.cat)) && (!it.sub || subcatsOf(m, it.cat).includes(it.sub)));
@@ -129,8 +145,11 @@ export function Catalog({ masters: initial, lang, city, pageCat, pageSub, subPag
       if (fMode === "at_client" && !(m.work_mode === "at_client" || m.work_mode === "both")) return false;
       if (fMode === "at_place" && !(m.work_mode === "at_place" || m.work_mode === "both")) return false;
       if (fMode === "online" && m.work_mode !== "online") return false;
-      if (fLang && !(m.languages ?? []).includes(fLang)) return false;
-      if (fPrice && m.price_from == null) return false;
+      if (fLangs.length && !fLangs.some((l) => (m.languages ?? []).includes(l))) return false;
+      if (fPrice && lowest(m) == null) return false;
+      if ((min || max) && (lowest(m) == null || lowest(m)! < (min || 0) || lowest(m)! > (max || 1e9))) return false;
+      if (fReviews && !m.reviews) return false;
+      if (fPhotos && !(m.portfolio ?? []).length) return false;
       if (fBonus && !m.bonus) return false;
       if (fFree && (m.away || freeDay(m.slots) !== "today")) return false;
       if (f247 && !is247(m.work_hours)) return false;
@@ -152,10 +171,10 @@ export function Catalog({ masters: initial, lang, city, pageCat, pageSub, subPag
     if (city !== "all" && (query || cat !== "all")) for (const m of all) if ((m.city ?? "batumi") !== city && match(m)) other[m.city ?? "batumi"] = (other[m.city ?? "batumi"] ?? 0) + 1;
     if (sort === "reviews") return { list: [...list].sort((a, b) => (b.reviews ?? 0) - (a.reviews ?? 0) || (b.rating ?? 0) - (a.rating ?? 0)), other };
     // разные валюты сравниваем по примерному курсу — только для порядка, числа не показываем
-    const gel = (m: PublicMaster) => (m.price_from == null ? 1e9 : toGel(m.price_from, curOf(m)));
+    const gel = (m: PublicMaster) => lowest(m) ?? 1e9;
     if (sort === "cheap") return { list: [...list].sort((a, b) => gel(a) - gel(b)), other };
     return { list, other };
-  }, [masters, all, texts, city, cat, sub, q, intents, fMode, fLang, fPrice, fBonus, fFree, f247, sort]);
+  }, [masters, all, texts, city, cat, sub, q, intents, fMode, fLangs, fPrice, fMin, fMax, fReviews, fPhotos, fBonus, fFree, f247, sort]);
   const elsewhereList = CITIES.filter((c) => elsewhere[c.id]).sort((a, b) => elsewhere[b.id] - elsewhere[a.id]);
   const foundAll = filtered.length + Object.values(elsewhere).reduce((a, b) => a + b, 0);
   const needIndex = q.trim().length > 0 || filtered.length === 0;
@@ -163,10 +182,10 @@ export function Catalog({ masters: initial, lang, city, pageCat, pageSub, subPag
     if (needIndex) loadIndex();
   }, [needIndex]); // eslint-disable-line react-hooks/exhaustive-deps
   const searching = needIndex && indexState !== "done" && filtered.length === 0;
-  // Показываем по 16 карточек — страница не тянет сразу всех специалистов
-  const PAGE = 16;
+  // Показываем порциями — страница не тянет сразу всех специалистов
+  const PAGE = 18;
   const [limit, setLimit] = useState(PAGE);
-  useEffect(() => setLimit(PAGE), [cat, sub, q, fMode, fLang, fPrice, fBonus, fFree, f247, sort, city]);
+  useEffect(() => setLimit(PAGE), [cat, sub, q, fMode, fLangs, fPrice, fMin, fMax, fReviews, fPhotos, fBonus, fFree, f247, sort, city]);
   const shown = filtered.slice(0, limit);
   // Лента: следующая порция подгружается сама, когда кнопка «Показать ещё» показалась на экране
   const moreRef = useRef<HTMLButtonElement | null>(null);
@@ -192,7 +211,8 @@ export function Catalog({ masters: initial, lang, city, pageCat, pageSub, subPag
     return () => clearTimeout(id);
   }, [q, indexState]); // eslint-disable-line react-hooks/exhaustive-deps
   const ft = F[lang];
-  const anyFilter = !!(fMode || fLang || fPrice || fBonus || fFree || f247 || sort);
+  const active = [fMode, fLangs.length, fPrice, fMin || fMax, fReviews, fPhotos, fBonus, fFree, f247].filter(Boolean).length;
+  const reset = () => (setFMode(""), setFLangs([]), setFPrice(false), setFMin(""), setFMax(""), setFReviews(false), setFPhotos(false), setFBonus(false), setFFree(false), setF247(false));
   const inCat = cat === "all" ? masters : masters.filter((m) => (m.category === cat || (m.extra_categories ?? []).includes(cat)) && (sub === "all" || subcatsOf(m, cat).includes(sub)));
   const freeCount = inCat.filter((m) => !m.away && freeDay(m.slots) === "today").length;
   const count247 = inCat.filter((m) => !m.away && is247(m.work_hours)).length;
@@ -216,149 +236,253 @@ export function Catalog({ masters: initial, lang, city, pageCat, pageSub, subPag
     `/request?${new URLSearchParams({ ...(reqCat ? { category: reqCat } : {}), ...(city !== "all" ? { city } : {}), ...(q.trim().length > 2 ? { text: q.trim() } : {}) }).toString()}`,
   );
 
+  const closeSheet = useCallback(() => setSheet(false), []);
+  const alertHref = cat !== "all" ? `/api/tg-start?p=ca_${cat}_${city || "all"}` : null;
+  const showMap = view === "map";
+  const rows = view === "rows" && !feed;
+  const aside = !feed;
+
+  const langs = LANG_OPTS.filter(([v]) => fLangs.includes(v) || inCat.some((m) => (m.languages ?? []).includes(v)));
+
+  // Одни и те же фильтры: колонкой слева на компьютере, на весь экран — на телефоне
+  const filters = (
+    <div className="space-y-6">
+      {(freeCount > 0 || count247 > 0) && (
+        <FilterBlock title={ft.when}>
+          {freeCount > 0 && (
+            <Check on={fFree} onChange={setFFree}>
+              {FREE_TEXT[lang].filter} <span className="text-muted">{freeCount}</span>
+            </Check>
+          )}
+          {count247 > 0 && (
+            <Check on={f247} onChange={setF247}>
+              {H247_TEXT[lang].filter} <span className="text-muted">{count247}</span>
+            </Check>
+          )}
+        </FilterBlock>
+      )}
+      <FilterBlock title={ft.mode}>
+        <Pills value={fMode} onPick={setFMode} options={[["", LT[lang].any], ["at_client", ft.atClient], ["at_place", ft.atPlace], ["online", ft.online]]} />
+      </FilterBlock>
+      <FilterBlock title={ft.price}>
+        <div className="flex gap-1.5">
+          <input inputMode="numeric" value={fMin} onChange={(e) => setFMin(e.target.value.replace(/[^\d.,]/g, "").slice(0, 7))} placeholder={ft.from} aria-label={`${ft.price} ${ft.from}`} className={filterInput} />
+          <input inputMode="numeric" value={fMax} onChange={(e) => setFMax(e.target.value.replace(/[^\d.,]/g, "").slice(0, 7))} placeholder={ft.to} aria-label={`${ft.price} ${ft.to}`} className={filterInput} />
+        </div>
+      </FilterBlock>
+      {langs.length > 0 && <FilterBlock title={ft.lang}>
+        {langs.map(([v, l]) => (
+          <Check key={v} on={fLangs.includes(v)} onChange={(on) => setFLangs((x) => (on ? [...x, v] : x.filter((y) => y !== v)))}>
+            {l[lang]}
+          </Check>
+        ))}
+      </FilterBlock>}
+      <FilterBlock title={ft.extra}>
+        <Check on={fReviews} onChange={setFReviews}>{ft.withReviews}</Check>
+        <Check on={fPhotos} onChange={setFPhotos}>{ft.photos}</Check>
+        <Check on={fPrice} onChange={setFPrice}>{ft.withPrice}</Check>
+        {bonusCount > 0 && (
+          <Check on={fBonus} onChange={setFBonus}>
+            {ft.bonus} <span className="text-muted">{bonusCount}</span>
+          </Check>
+        )}
+      </FilterBlock>
+    </div>
+  );
+  const notify = alertHref && (
+    <a href={alertHref} target="_blank" rel="noopener" className="inline-flex h-9 items-center gap-1.5 text-[14.5px] hover:text-brand">
+      <Bell className="h-4 w-4" aria-hidden /> {ft.notify}
+    </a>
+  );
+  const sorter = <SortPick lang={lang} value={sort} onPick={setSort} options={[["", ft.sortRnd], ["reviews", ft.sortReviews], ["cheap", ft.sortCheap]]} />;
+  const subLink = (id: string, label: string, n?: number) => {
+    const to = pageCat && subPages && id !== sub ? subHref(id) : null;
+    const cls = `flex w-full justify-between gap-2 py-1 text-left hover:text-brand ${sub === id ? "font-bold" : ""}`;
+    const body = (
+      <>
+        {label} {n ? <span className="font-normal text-muted">{n}</span> : null}
+      </>
+    );
+    return to ? (
+      <Link href={to} className={cls}>
+        {body}
+      </Link>
+    ) : (
+      <button type="button" onClick={() => setSub(sub === id ? "all" : id)} className={cls}>
+        {body}
+      </button>
+    );
+  };
+
   return (
     <section id="masters" className="mx-auto max-w-6xl scroll-mt-20 px-4 sm:px-6">
-      {intents.some((it) => it.cat !== pageCat) && (
-        <p className="mb-3 flex flex-wrap items-center gap-1.5 text-[14px] text-muted">
-          {INTENT_HINT[lang]}
-          {intents
-            .filter((it) => it.cat !== pageCat)
-            .map((it) => (
-              <Link key={it.cat + (it.sub ?? "")} href={serviceHref(lang, it.cat, city)} className="rounded-full bg-brand-soft px-3 py-1 font-semibold text-brand-dark hover:bg-[#d6eadf]">
-                {it.sub ? subcatLabel(it.cat, it.sub, lang) : categoryPlural(it.cat, lang)}
+      <div className={aside ? "lg:grid lg:grid-cols-[264px_minmax(0,1fr)] lg:gap-8" : ""}>
+        {aside && (
+          <aside className="hidden lg:block">
+            <nav className="mb-7 text-[15px]" aria-label={ft.services}>
+              <Link href={serviceHref(lang, null, city)} className="-ml-5 flex items-center gap-1 py-1 hover:text-brand">
+                <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden /> {ft.services}
               </Link>
-            ))}
-        </p>
-      )}
-
-      {visibleSubs.length > 1 && (
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" style={{ scrollbarWidth: "none" }}>
-          <SubChip active={sub === "all"} onClick={() => setSub("all")} href={pageSub ? subHref("all") : null}>
-            {t.all}
-          </SubChip>
-          {visibleSubs.map((s) => (
-            <SubChip key={s.id} active={sub === s.id} onClick={() => setSub(s.id)} href={pageCat && subPages && s.id !== sub ? subHref(s.id) : null}>
-              {s.label[lang]} · {subCounts[s.id]}
-            </SubChip>
-          ))}
-        </div>
-      )}
-
-      <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" style={{ scrollbarWidth: "none" }}>
-        <select value={fMode} onChange={(e) => setFMode(e.target.value)} className={`h-9 rounded-full border bg-white px-3 text-[13px] outline-none ${fMode ? "border-brand text-brand-dark" : "border-line"}`} aria-label={ft.where}>
-          <option value="">{ft.any}</option>
-          <option value="at_client">{ft.atClient}</option>
-          <option value="at_place">{ft.atPlace}</option>
-          <option value="online">{ft.online}</option>
-        </select>
-        <select value={fLang} onChange={(e) => setFLang(e.target.value)} className={`h-9 rounded-full border bg-white px-3 text-[13px] outline-none ${fLang ? "border-brand text-brand-dark" : "border-line"}`}>
-          <option value="">{ft.lang}</option>
-          {LANG_OPTS.map(([v, l]) => (
-            <option key={v} value={v}>
-              {l}
-            </option>
-          ))}
-        </select>
-        <button type="button" onClick={() => setFPrice((v) => !v)} className={`h-9 shrink-0 whitespace-nowrap rounded-full border px-3 text-[13px] ${fPrice ? "border-brand bg-brand-soft text-brand-dark" : "border-line bg-white"}`}>
-          {fPrice ? "✓ " : ""}{ft.price}
-        </button>
-        {freeCount > 0 && (
-          <button type="button" onClick={() => setFFree((v) => !v)} className={`h-9 shrink-0 whitespace-nowrap rounded-full border px-3 text-[13px] font-semibold ${fFree ? "border-brand bg-brand text-white" : "border-brand/40 bg-brand-soft text-brand-dark"}`}>
-            {fFree ? "✓ " : "🟢 "}{FREE_TEXT[lang].filter} · {freeCount}
-          </button>
+              {group && (
+                <Link href={group.href} className="-ml-5 flex items-center gap-1 py-1 hover:text-brand">
+                  <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden /> {group.label}
+                </Link>
+              )}
+              {pageCat && <p className={`py-1 ${sub === "all" ? "font-bold" : ""}`}>{sub === "all" ? categoryPlural(pageCat, lang) : subLink("all", categoryPlural(pageCat, lang))}</p>}
+              {visibleSubs.length > 0 && (
+                <ul className="pl-3.5 text-[14.5px]">
+                  {visibleSubs.map((s) => (
+                    <li key={s.id}>{subLink(s.id, s.label[lang], subCounts[s.id])}</li>
+                  ))}
+                </ul>
+              )}
+            </nav>
+            {filters}
+            {active > 0 && (
+              <button type="button" onClick={reset} className="btn-ghost mt-6 h-11 w-full">
+                {LT[lang].reset}
+              </button>
+            )}
+          </aside>
         )}
-        {count247 > 0 && (
-          <button type="button" onClick={() => setF247((v) => !v)} className={`h-9 shrink-0 whitespace-nowrap rounded-full border px-3 text-[13px] font-semibold ${f247 ? "border-ink bg-ink text-white" : "border-line bg-white"}`}>
-            {f247 ? "✓ " : "🌙 "}{H247_TEXT[lang].filter} · {count247}
-          </button>
-        )}
-        {bonusCount > 0 && (
-          <button type="button" onClick={() => setFBonus((v) => !v)} className={`h-9 shrink-0 whitespace-nowrap rounded-full border px-3 text-[13px] font-semibold ${fBonus ? "border-accent bg-[#fdf3dc] text-[#6b4f12]" : "border-[#f0d58a] bg-[#fffaf0] text-[#6b4f12]"}`}>
-            {fBonus ? "✓ " : "🎁 "}{ft.bonus} · {bonusCount}
-          </button>
-        )}
-        <select value={sort} onChange={(e) => setSort(e.target.value)} className={`h-9 rounded-full border bg-white px-3 text-[13px] outline-none ${sort ? "border-brand text-brand-dark" : "border-line"}`}>
-          <option value="">↕ {ft.sort}</option>
-          <option value="reviews">⭐ {ft.reviews}</option>
-          <option value="cheap">₾ {ft.cheap}</option>
-        </select>
-        {anyFilter && (
-          <button type="button" onClick={() => { setFMode(""); setFLang(""); setFPrice(false); setFBonus(false); setFFree(false); setF247(false); setSort(""); }} className="h-9 shrink-0 whitespace-nowrap px-2 text-[13px] text-muted underline">
-            {ft.reset}
-          </button>
-        )}
-      </div>
-
-      <div className="mt-4 flex items-center gap-1 rounded-full bg-cream p-1 text-[13px] font-medium sm:w-fit">
-        {(["list", "map"] as const).map((v) => (
-          <button
-            key={v}
-            type="button"
-            onClick={() => setView(v)}
-            className={`flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full px-4 sm:flex-none ${view === v ? "bg-white shadow-sm" : "text-muted hover:text-ink"}`}
-          >
-            {v === "list" ? <List className="h-4 w-4" /> : <MapIcon className="h-4 w-4" />}
-            {v === "list" ? t.viewList : t.viewMap}
-          </button>
-        ))}
-      </div>
-
-      {view === "map" ? (
-        <div className="mt-4">
-          {mapPoints.length > 0 ? (
-            <>
-              <Map height={480} points={mapPoints} />
-              <p className="mt-2 text-[13px] text-muted">{t.mapNote}</p>
-            </>
-          ) : (
-            <div className="rounded-2xl border border-dashed border-line bg-cream px-5 py-10 text-center text-[15px] text-muted">{t.mapEmpty}</div>
-          )}
-        </div>
-      ) : filtered.length > 0 ? (
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-          {shown.map((m, i) => (
-            <Fragment key={m.id}>
-              {/* заявка — после первых карточек: человек уже посмотрел, кто есть */}
-              {i === 12 && <RequestBand lang={lang} href={requestHref} className="col-span-full my-1" />}
-              <MasterCard m={m} lang={lang} />
-            </Fragment>
-          ))}
-          {rest > 0 && (
-            <button ref={moreRef} onClick={() => setLimit((l) => l + PAGE)} className="col-span-2 flex h-12 items-center justify-center rounded-2xl border border-line bg-white text-[15px] font-semibold transition hover:border-ink sm:col-span-3 lg:col-span-4">
-              {F[lang].showMore(Math.min(rest, PAGE))} · {shown.length}/{filtered.length}
-            </button>
-          )}
-          {rest === 0 && cat && filtered.length < 4 && <AlertCard lang={lang} cat={cat} city={city} />}
-          {rest === 0 && (filtered.length <= 12 || filtered.length > 20) && <RequestBand lang={lang} href={requestHref} className="col-span-full mt-2" />}
-        </div>
-      ) : searching ? (
-        <div className="mt-6 rounded-2xl border border-dashed border-line bg-cream px-5 py-10 text-center text-[15px] text-muted" role="status">{SEARCHING[lang]}</div>
-      ) : (
-        <div className="mt-6 rounded-2xl border border-dashed border-line bg-cream px-5 py-10 text-center">
-          <p className="font-semibold">{masters.length === 0 ? t.emptyFirst : elsewhereList.length ? ELSE_T[lang].title(cityLabel(city, lang)) : t.emptyQuery}</p>
-          {elsewhereList.length > 0 ? (
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
-              {elsewhereList.map((c) => (
-                <button key={c.id} type="button" onClick={() => switchCity(c.id)} className="rounded-full border border-line bg-white px-3.5 py-2 text-[14px] font-semibold hover:border-ink">
-                  {c.label[lang]} · {elsewhere[c.id]} →
-                </button>
+        <div className="min-w-0">
+          {feed && <h2 className="text-[22px] font-bold sm:text-[24px] lg:hidden">{ft.all}</h2>}
+          {/* телефон: город и фильтры, разделы, порядок */}
+          <div className="flex items-center justify-between gap-3 lg:hidden">
+            <CityPick lang={lang} city={city} className="h-9 text-[14.5px]" />
+            <FiltersButton lang={lang} active={active} onClick={() => setSheet(true)} />
+          </div>
+          {visibleSubs.length > 1 && (
+            <div className="no-scrollbar -mx-4 mt-1.5 flex gap-1.5 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:hidden">
+              <SubChip active={sub === "all"} onClick={() => setSub("all")} href={pageSub ? subHref("all") : null}>
+                {t.all}
+              </SubChip>
+              {visibleSubs.map((s) => (
+                <SubChip key={s.id} active={sub === s.id} onClick={() => setSub(s.id)} href={pageCat && subPages && s.id !== sub ? subHref(s.id) : null}>
+                  {s.label[lang]}
+                </SubChip>
               ))}
             </div>
-          ) : (
-            <p className="mx-auto mt-1 max-w-md text-[14px] text-muted">{t.emptyHint}</p>
           )}
-          <Link href={requestHref} className="btn-primary mt-5">
-            {t.leaveRequest}
-          </Link>
-          {cat && (
-            <div className="mx-auto mt-4 max-w-sm">
-              <AlertCard lang={lang} cat={cat} city={city} />
+          <div className="mb-3 mt-1.5 flex items-center justify-between gap-3 lg:mb-5 lg:mt-0">
+            <div className="flex items-center gap-4">
+              {!feed && <ViewToggle lang={lang} view={view} onView={setView} map={mapPoints.length > 0} />}
+              {feed && <h2 className="hidden text-[24px] font-bold lg:block">{ft.all}</h2>}
+              <span className={feed ? "lg:hidden" : ""}>{sorter}</span>
+            </div>
+            <div className="flex items-center gap-4">
+              {feed && (
+                <span className="hidden items-center gap-5 lg:flex">
+                  {sorter}
+                  <FiltersButton lang={lang} active={active} onClick={() => setSheet(true)} />
+                </span>
+              )}
+              {mapPoints.length > 0 && !feed && (
+                <button type="button" onClick={() => setView(showMap ? "rows" : "map")} className="inline-flex h-9 items-center gap-1.5 text-[14.5px] hover:text-brand lg:hidden">
+                  {showMap ? <List className="h-4 w-4" aria-hidden /> : <MapIcon className="h-4 w-4" aria-hidden />} {showMap ? LT[lang].rows : LT[lang].map}
+                </button>
+              )}
+              <span className="hidden sm:block">{notify}</span>
+            </div>
+          </div>
+          {intents.some((it) => it.cat !== pageCat) && (
+            <p className="mb-4 flex flex-wrap items-center gap-1.5 text-[14px] text-muted">
+              {INTENT_HINT[lang]}
+              {intents
+                .filter((it) => it.cat !== pageCat)
+                .map((it) => (
+                  <Link key={it.cat + (it.sub ?? "")} href={serviceHref(lang, it.cat, city)} className="rounded-full bg-brand-soft px-3 py-1 font-semibold text-brand-dark hover:bg-[#d6eadf]">
+                    {it.sub ? subcatLabel(it.cat, it.sub, lang) : categoryPlural(it.cat, lang)}
+                  </Link>
+                ))}
+            </p>
+          )}
+
+          {showMap ? (
+            mapPoints.length > 0 ? (
+              <>
+                <Map height={560} points={mapPoints} />
+                <p className="mt-2 text-[13px] text-muted">{t.mapNote}</p>
+              </>
+            ) : (
+              <div className="rounded-2xl bg-cream px-5 py-10 text-center text-[15px] text-muted">{t.mapEmpty}</div>
+            )
+          ) : filtered.length > 0 ? (
+            <div className={`grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 ${rows ? "lg:grid-cols-1 lg:gap-y-8" : feed ? "lg:grid-cols-4" : ""}`}>
+              {shown.map((m, i) => (
+                <Fragment key={m.id}>
+                  {/* заявка — после первых карточек: человек уже посмотрел, кто есть */}
+                  {i === 12 && <RequestBand lang={lang} href={requestHref} className="col-span-full my-1" />}
+                  <MasterCard m={m} lang={lang} row={rows} as={pageCat} />
+                </Fragment>
+              ))}
+              {rest > 0 && (
+                <button ref={moreRef} onClick={() => setLimit((l) => l + PAGE)} className="btn-ghost col-span-full h-12">
+                  {ft.showMore(Math.min(rest, PAGE))}
+                </button>
+              )}
+              {rest === 0 && cat !== "all" && filtered.length < 4 && <AlertCard lang={lang} cat={cat} city={city} />}
+              {rest === 0 && (filtered.length <= 12 || filtered.length > 20) && <RequestBand lang={lang} href={requestHref} className="col-span-full mt-2" />}
+            </div>
+          ) : searching ? (
+            <div className="rounded-2xl bg-cream px-5 py-10 text-center text-[15px] text-muted" role="status">
+              {SEARCHING[lang]}
+            </div>
+          ) : (
+            <div className="rounded-2xl bg-cream px-5 py-10 text-center">
+              <p className="font-semibold">{masters.length === 0 ? t.emptyFirst : elsewhereList.length ? ELSE_T[lang].title(cityLabel(city, lang)) : t.emptyQuery}</p>
+              {elsewhereList.length > 0 ? (
+                <div className="mt-3 flex flex-wrap justify-center gap-2">
+                  {elsewhereList.map((c) => (
+                    <button key={c.id} type="button" onClick={() => switchCity(c.id)} className="rounded-full border border-line bg-white px-3.5 py-2 text-[14px] font-semibold hover:border-ink">
+                      {c.label[lang]} <span className="font-normal text-muted">{elsewhere[c.id]}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="mx-auto mt-1 max-w-md text-[14px] text-muted">{t.emptyHint}</p>
+              )}
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
+                {active > 0 && (
+                  <button type="button" onClick={reset} className="btn-ghost">
+                    {LT[lang].reset}
+                  </button>
+                )}
+                <Link href={requestHref} className="btn-primary">
+                  {t.leaveRequest}
+                </Link>
+              </div>
+              {cat !== "all" && (
+                <div className="mx-auto mt-4 max-w-sm">
+                  <AlertCard lang={lang} cat={cat} city={city} />
+                </div>
+              )}
             </div>
           )}
         </div>
+      </div>
+      {sheet && (
+        <FilterSheet
+          lang={lang}
+          onClose={closeSheet}
+          onReset={active ? reset : undefined}
+          submit={
+            <button type="button" onClick={closeSheet} className="btn-primary h-12 w-full">
+              {LT[lang].show(filtered.length)}
+            </button>
+          }
+        >
+          {filters}
+        </FilterSheet>
       )}
     </section>
   );
+}
+
+/** Самая низкая цена специалиста в лари (курс примерный — только для порядка и фильтра). */
+function lowest(m: PublicMaster): number | null {
+  const n = m.price_from ?? Math.min(...(m.price_list ?? []).map((x) => x.from ?? Infinity));
+  return Number.isFinite(n) ? toGel(n, curOf(m)) : null;
 }
 
 const SEARCHING = { ru: "Ищем…", en: "Searching…", ka: "ვეძებთ…" } as const;
@@ -373,7 +497,7 @@ const ALERT_T = {
 function AlertCard({ lang, cat, city }: { lang: Locale; cat: string; city: CityScope }) {
   const w = `${categoryPlural(cat, lang).toLowerCase()}${city && city !== "all" ? ` ${cityIn(city, lang)}` : ""}`;
   return (
-    <a href={`/api/tg-start?p=ca_${cat}_${city || "all"}`} target="_blank" rel="noopener" className="col-span-2 flex flex-col justify-center rounded-2xl border border-[#229ED9]/30 bg-[#eef8fd] p-5 text-left transition hover:border-[#229ED9] sm:col-span-1">
+    <a href={`/api/tg-start?p=ca_${cat}_${city || "all"}`} target="_blank" rel="noopener" className="col-span-full flex flex-col justify-center rounded-2xl border border-[#229ED9]/30 bg-[#eef8fd] p-5 text-left transition hover:border-[#229ED9]">
       <p className="font-semibold text-[#14608a]">{ALERT_T[lang].title(w)}</p>
       <p className="mt-1 text-[13.5px] text-[#3a5a6c]">{ALERT_T[lang].text}</p>
     </a>
@@ -387,7 +511,7 @@ const ELSE_T = {
 } as const;
 
 function SubChip({ active, onClick, children, href: to }: { active: boolean; onClick: () => void; children: React.ReactNode; href?: string | null }) {
-  const cls = `inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-colors ${active ? "bg-brand text-white" : "bg-brand-soft text-brand-dark hover:bg-[#d6eadf]"}`;
+  const cls = `inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-xl px-3.5 text-[14px] transition-colors ${active ? "bg-ink text-white" : "bg-[#f1efe8] hover:bg-[#e6e3d8]"}`;
   if (to)
     return (
       <Link href={to} className={cls}>

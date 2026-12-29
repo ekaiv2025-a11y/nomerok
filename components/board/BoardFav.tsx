@@ -16,7 +16,7 @@ export function readBoardFavs(): string[] {
 }
 
 /** Сердечко на объявлении. Хранится в браузере, без регистрации. */
-export function BoardFav({ id, lang, inline = false }: { id: string; lang: Locale; inline?: boolean }) {
+export function BoardFav({ id, lang, inline = false, plain = false }: { id: string; lang: Locale; inline?: boolean; /** рядом с названием, не на фото */ plain?: boolean }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
     const sync = () => setOn(readBoardFavs().includes(id));
@@ -43,7 +43,7 @@ export function BoardFav({ id, lang, inline = false }: { id: string; lang: Local
         } catch {}
         window.dispatchEvent(new Event("nm:boardfav"));
       }}
-      className={inline ? "btn-ghost h-11 px-4 text-[14px]" : "absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-ink shadow-sm transition hover:scale-105"}
+      className={inline ? "btn-ghost h-11 px-4 text-[14px]" : plain ? "-mr-1.5 -mt-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink hover:bg-cream" : "absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-ink shadow-sm transition hover:scale-105"}
     >
       <Heart className={`h-5 w-5 ${on ? "fill-[#e0475b] text-[#e0475b]" : ""}`} strokeWidth={1.75} />
       {inline && BT[lang].fav}

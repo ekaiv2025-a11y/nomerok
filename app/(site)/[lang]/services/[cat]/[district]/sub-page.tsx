@@ -3,7 +3,8 @@ import { curOf } from "@/lib/money";
 import type { Metadata } from "next";
 import { Crumbs } from "@/components/Crumbs";
 import { SiteSearch } from "@/components/SiteSearch";
-import { SERVICES_T, serviceHref } from "@/lib/site-cats";
+import { SERVICES_T, groupHref, serviceHref } from "@/lib/site-cats";
+import { CATEGORIES, GROUP_LABELS } from "@/lib/categories";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { slimMaster } from "@/lib/catalog-slim";
@@ -129,6 +130,8 @@ export async function SubPage({ params, searchParams }: Props) {
   const t = T[lang];
   const c = cityIn(city, lang);
   const label = s.label[lang];
+  const g = CATEGORIES.find((x) => x.id === cat)!.group;
+  const grp = { label: GROUP_LABELS[g][lang], href: groupHref(lang, g, city) };
   const { all, matched } = await load(lang, cat, sub, city);
   const st = priceStats(matched, cat, sub);
   const priceShort = st ? t.priceRange(st.min, st.max, st.n).split(" · ")[0] : null;
@@ -152,9 +155,9 @@ export async function SubPage({ params, searchParams }: Props) {
 
   return (
     <>
-      <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 sm:pt-8">
+      <div className="mx-auto max-w-6xl px-4 pt-1 sm:px-6">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-        <SiteSearch lang={lang} city={city} scope={{ label: categoryPlural(cat, lang), live: true }} />
+        <SiteSearch city={city} scope={{ label: categoryPlural(cat, lang), live: true }} />
         <Crumbs
           lang={lang}
           items={[
@@ -162,9 +165,16 @@ export async function SubPage({ params, searchParams }: Props) {
             { label: categoryPlural(cat, lang), href: href(lang, `/services/${cat}${q}`) },
           ]}
         />
-        <h1 className="mt-2 text-[28px] font-bold leading-tight sm:text-[38px]">
-          {label} {c}
+        <h1 className="mt-1 text-[24px] font-bold leading-tight sm:text-[32px]">
+          {label} {c} {matched.length > 0 && <span className="font-normal text-muted">{matched.length}</span>}
         </h1>
+      </div>
+
+      <div className="mt-3 lg:mt-6">
+        <Catalog key={city + sub} masters={all.map(slimMaster)} lang={lang} city={city} pageCat={cat} pageSub={sub} subPages group={grp} />
+      </div>
+      {/* о разделе — после списка */}
+      <div className="mx-auto mt-14 max-w-6xl border-t border-line px-4 pt-6 sm:px-6">
         <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-[#3a3935]">{t.lead(label, c)}</p>
         {st && (
           <div className="mb-2 mt-4 inline-flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-2xl border border-brand/25 bg-brand-soft px-4 py-3">
@@ -172,10 +182,6 @@ export async function SubPage({ params, searchParams }: Props) {
             <span className="text-[16px] font-bold text-brand-dark">{t.priceRange(st.min, st.max, st.n)}</span>
           </div>
         )}
-      </div>
-
-      <div className="mt-4">
-        <Catalog key={city + sub} masters={all.map(slimMaster)} lang={lang} city={city} pageCat={cat} pageSub={sub} subPages />
       </div>
 
       <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">

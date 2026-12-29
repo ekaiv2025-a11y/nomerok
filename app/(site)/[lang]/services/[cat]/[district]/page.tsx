@@ -81,7 +81,7 @@ export default async function DistrictPage({ params, searchParams }: Props) {
   const c = categoryPlural(cat, lang);
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-5 sm:px-6 sm:pt-8">
-      <SiteSearch lang={lang} city="batumi" />
+      <SiteSearch city="batumi" />
       <Crumbs
         lang={lang}
         items={[
@@ -97,7 +97,7 @@ export default async function DistrictPage({ params, searchParams }: Props) {
       {r.exact.length > 0 && (
         <>
           <h2 className="mt-8 text-[19px] font-bold">{l.exact}</h2>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4">
             {r.exact.map((m) => <MasterCard key={m.id} m={m} lang={lang} />)}
           </div>
         </>
@@ -105,7 +105,7 @@ export default async function DistrictPage({ params, searchParams }: Props) {
       {r.city.length > 0 && (
         <>
           <h2 className="mt-8 text-[19px] font-bold">{l.comes}</h2>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4">
             {r.city.map((m) => <MasterCard key={m.id} m={m} lang={lang} />)}
           </div>
         </>

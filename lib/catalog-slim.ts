@@ -41,7 +41,7 @@ export function slimMaster(m: PublicMaster): PublicMaster {
   // Время не нужно — только дни («сегодня», «завтра», «каждый день»)
   if (m.slots?.length) s.slots = [...new Set(m.slots.map((x) => x.d))].filter((d, _, a) => d === DAILY || !a.includes(DAILY)).map((d) => ({ d, t: "" }));
   if (m.rating != null) s.rating = m.rating;
-  for (const k of ["imported", "away", "demo", "fast", "bonus"] as const) if (m[k]) s[k] = true;
+  for (const k of ["imported", "away", "demo", "fast", "bonus", "direct_off"] as const) if (m[k]) s[k] = true;
   if (m.bonusText) Object.assign(s, { bonusText: m.bonusText, bonusKind: m.bonusKind });
   return s as PublicMaster;
 }

@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
-import { ChevronRight, MapPin, ShieldCheck, Truck } from "lucide-react";
+import { MapPin, ShieldCheck, Truck } from "lucide-react";
 import { BoardGrid } from "@/components/board/BoardCard";
 import { BoardContact } from "@/components/board/BoardContact";
 import { BoardFav } from "@/components/board/BoardFav";
+import { Crumbs } from "@/components/Crumbs";
 import { BoardGallery } from "@/components/board/BoardGallery";
-import { SiteSearch } from "@/components/SiteSearch";
 import { BoardReport } from "@/components/board/BoardReport";
 import { SellerFace } from "@/components/board/SellerFace";
 import { ShareButton } from "@/components/ShareButton";
@@ -71,7 +71,6 @@ export default async function BoardItemPage({ params }: P) {
     image: i.photos.filter((p) => p.startsWith("http")).slice(0, 5),
     offers: { "@type": "Offer", price: i.price_kind === "free" ? 0 : i.price, priceCurrency: i.currency, availability: "https://schema.org/InStock", ...(i.condition ? { itemCondition: `https://schema.org/${i.condition === "new" ? "New" : "Used"}Condition` } : {}) },
   };
-  const crumb = "hover:text-ink";
   const aside = (
     <div className="space-y-4">
       <div>
@@ -126,32 +125,19 @@ export default async function BoardItemPage({ params }: P) {
     </div>
   );
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-28 pt-5 sm:px-6 sm:pt-7 lg:pb-10">
+    <div className="mx-auto max-w-6xl px-4 pb-28 pt-1 sm:px-6 lg:pb-10">
       {live && !i.demo && !job && i.price_kind !== "ask" && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />}
-      <SiteSearch lang={lang} />
-      <nav className="mt-4 flex flex-wrap items-center gap-1 text-[13.5px] text-muted" aria-label="breadcrumbs">
-        <Link href={`/${lang}/board`} className={crumb}>
-          {t.title}
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <Link href={`/${lang}/board/${cat.id}`} className={crumb}>
-          {cat.label[lang]}
-        </Link>
-        {sub && (
-          <>
-            <ChevronRight className="h-3.5 w-3.5" />
-            <Link href={`/${lang}/board/${cat.id}/${sub.id}`} className={crumb}>
-              {sub.label[lang]}
-            </Link>
-          </>
-        )}
-      </nav>
+      <Crumbs lang={lang} items={[{ label: cat.label[lang], href: `/${lang}/board/${cat.id}` }, ...(sub ? [{ label: sub.label[lang], href: `/${lang}/board/${cat.id}/${sub.id}` }] : [])]} />
       {!live && visible(i.status) && <p className="mt-4 rounded-xl bg-[#fdf6e6] p-3 text-[15px] font-semibold">{i.status === "sold" ? t.sold : t.archived}</p>}
       {/* Телефон: фото → цена и связь → подробности. Компьютер: цена и связь справа, рядом с фото и описанием */}
-      <div className="mt-4 grid gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]">
-        <div className="min-w-0">
-          {i.photos.length > 0 && <BoardGallery photos={i.photos} title={i.title} />}
-          <h1 className={`${i.photos.length ? "mt-4" : ""} text-[23px] font-bold leading-tight [overflow-wrap:anywhere] sm:text-[28px]`}>{i.title}</h1>
+      <div className="mt-2 grid gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]">
+        <div className="flex min-w-0 flex-col">
+          {i.photos.length > 0 && (
+            <div className="order-1 lg:order-2 lg:mt-5">
+              <BoardGallery photos={i.photos} title={i.title} />
+            </div>
+          )}
+          <h1 className={`order-2 text-[24px] font-bold leading-tight [overflow-wrap:anywhere] sm:text-[32px] lg:order-1 ${i.photos.length ? "mt-4 lg:mt-0" : ""}`}>{i.title}</h1>
         </div>
         <aside className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <div className="lg:sticky lg:top-20">{aside}</div>

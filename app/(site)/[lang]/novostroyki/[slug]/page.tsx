@@ -233,7 +233,7 @@ export default async function ProjectPage({ params }: Props) {
           <section className="mt-8">
             <h2 className="text-[22px] font-bold">{units.length ? "Квартиры от собственников и агентов" : "Квартиры в продаже"}{forSale.length ? ` · ${forSale.length}` : ""}</h2>
             {forSale.length > 0 ? (
-              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3">
                 {forSale.slice(0, 9).map((l) => (
                   <ListingCard key={l.id} l={l} lang="ru" realtor={l.contact_name ? { name: l.contact_name } : null} />
                 ))}

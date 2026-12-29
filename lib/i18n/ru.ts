@@ -88,7 +88,7 @@ const ru = {
     away: "Не принимает заказы",
     demo: "Пример профиля",
     verified: "Номер подтверждён",
-    byAgreement: "Цена по договорённости",
+    byAgreement: "Цена договорная",
     from: (price: string, unit: string) => `от ${price} / ${unit}`,
     more: "Связаться",
     experience: (n: number) => `Опыт ${n} ${yearsRu(n)}`,
