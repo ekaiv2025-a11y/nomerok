@@ -32,6 +32,11 @@ const T = {
 type SP = { city?: string; deal?: string; rooms?: string; max?: string; min?: string; district?: string; page?: string; kind?: string; area?: string; new?: string; reno?: string; am?: string; owner?: string; floor?: string; sort?: string };
 /** Сбросить всё, что выбрано в фильтрах. */
 const EMPTY = { city: undefined, deal: undefined, rooms: undefined, min: undefined, max: undefined, district: undefined, page: undefined, kind: undefined, area: undefined, new: undefined, reno: undefined, am: undefined, owner: undefined, floor: undefined, sort: undefined };
+const EMPTY_CITY = {
+  ru: "Объявлений в этом городе пока нет. Опишите, что ищете: заявку увидят риелторы. Сдаёте или продаёте? Разместите объект бесплатно.",
+  en: "No listings in this city yet. Describe what you are looking for and agents will see your request. Renting out or selling? Post it for free.",
+  ka: "ამ ქალაქში განცხადებები ჯერ არ არის. აღწერეთ, რას ეძებთ: განაცხადს რიელტორები ნახავენ. აქირავებთ ან ყიდით? განათავსეთ უფასოდ.",
+} as const;
 const DEAL_H1 = {
   ru: { rent: "Аренда недвижимости", sale: "Продажа недвижимости", daily: "Жильё посуточно", pledge: "Жильё под залог" },
   en: { rent: "Property for rent", sale: "Property for sale", daily: "Daily rentals", pledge: "Pledge rentals" },
@@ -151,6 +156,21 @@ export default async function RealtyPage({ params, searchParams }: LangParams & 
     ...(["house", "commercial", "land"] as const).map((k) => ({ label: KINDS[k][lang], href: qs({ ...EMPTY, ...keep, kind: k }), art: { house: "r:house", commercial: "r:shop", land: "r:land" }[k] })),
   ];
   const tiles0 = !deal && !active && page === 1 && !sp.sort;
+  // в городе ещё нет ни одного объекта — фильтровать нечего: сразу «разместить» и новостройки
+  const bare = tiles0 && !list.length;
+  const empty = (
+    <div className="rounded-2xl bg-cream px-5 py-10 text-center">
+      <p className="text-[15px] text-muted">{bare ? EMPTY_CITY[lang] : t.empty}</p>
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        <Link href={href(lang, `/request?category=realtor${city !== "batumi" ? `&city=${city}` : ""}`)} className="btn-primary h-11 px-5">
+          {t.req}
+        </Link>
+        <Link href={href(lang, "/realty/add")} className="btn-ghost h-11 px-5">
+          {ADD_T[lang].btn}
+        </Link>
+      </div>
+    </div>
+  );
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-6 pt-1 sm:px-6 sm:pb-10">
@@ -161,7 +181,13 @@ export default async function RealtyPage({ params, searchParams }: LangParams & 
       </h1>
       {tiles0 && <CatTiles lang={lang} items={tiles} />}
 
-      <div className={`${tiles0 ? "mt-6 lg:mt-9" : "mt-3 lg:mt-6"} lg:grid lg:grid-cols-[264px_minmax(0,1fr)] lg:gap-8`}>
+      {bare && (
+        <div className="mt-6">
+          <CityPick lang={lang} city={city} className="mb-2 h-9 text-[14.5px] md:hidden" />
+          {empty}
+        </div>
+      )}
+      {!bare && <div className={`${tiles0 ? "mt-6 lg:mt-9" : "mt-3 lg:mt-6"} lg:grid lg:grid-cols-[264px_minmax(0,1fr)] lg:gap-8`}>
         <aside className="hidden lg:block">
           <nav className="mb-7 text-[15px]" aria-label={t.h1}>
             <ul>
@@ -204,19 +230,7 @@ export default async function RealtyPage({ params, searchParams }: LangParams & 
             items={list.map((l) => listingTile(l, lang, l.master_id ? byId.get(l.master_id) : null, true))}
             sort={sp.sort === "cheap" || sp.sort === "expensive" ? sp.sort : ""}
             hrefs={{ "": qs({ sort: undefined, page: undefined }), cheap: qs({ sort: "cheap", page: undefined }), expensive: qs({ sort: "expensive", page: undefined }) }}
-            empty={
-              <div className="rounded-2xl bg-cream px-5 py-10 text-center">
-                <p className="text-[15px] text-muted">{t.empty}</p>
-                <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  <Link href={href(lang, `/request?category=realtor${city !== "batumi" ? `&city=${city}` : ""}`)} className="btn-primary h-11 px-5">
-                    {t.req}
-                  </Link>
-                  <Link href={href(lang, "/realty/add")} className="btn-ghost h-11 px-5">
-                    {ADD_T[lang].btn}
-                  </Link>
-                </div>
-              </div>
-            }
+            empty={empty}
           >
             {lang === "ru" && <AlertButton city={city} defaultDeal={deal} label="Сообщать о новых" plain />}
           </RealtyResults>
@@ -228,7 +242,7 @@ export default async function RealtyPage({ params, searchParams }: LangParams & 
             </div>
           )}
         </section>
-      </div>
+      </div>}
       {projectsBlock}
 
       <p className="mt-12 max-w-[70ch] text-[15px] leading-relaxed text-muted">{ADD_T[lang].lead}</p>

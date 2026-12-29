@@ -481,7 +481,7 @@ export function Catalog({ masters: initial, lang, city, pageCat, pageSub, subPag
 
 /** Самая низкая цена специалиста в лари (курс примерный — только для порядка и фильтра). */
 function lowest(m: PublicMaster): number | null {
-  const n = m.price_from ?? Math.min(...(m.price_list ?? []).map((x) => x.from ?? Infinity));
+  const n = m.price_from || Math.min(...(m.price_list ?? []).map((x) => x.from || Infinity));
   return Number.isFinite(n) ? toGel(n, curOf(m)) : null;
 }
 

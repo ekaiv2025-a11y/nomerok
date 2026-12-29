@@ -84,7 +84,7 @@ export default async function ServicePage({ params, searchParams }: Props) {
   const masters = all.filter((m) => inScope(m.city, city) && (m.category === cat || m.extra_categories.includes(cat)));
   // Цена «от» — только по настоящим специалистам, примеры не считаем
   const priced = masters
-    .filter((m) => !m.demo && m.category === cat && m.price_from != null && curOf(m) === "GEL")
+    .filter((m) => !m.demo && m.category === cat && !!m.price_from && curOf(m) === "GEL")
     .sort((a, b) => a.price_from! - b.price_from!);
   const price = priced[0] ? priceText(priced[0], lang).toLowerCase() : null;
   const faq = [{ q: t.priceQ, a: t.priceA(price) }, ...t.faq];

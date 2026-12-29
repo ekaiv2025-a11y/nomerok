@@ -7,7 +7,7 @@ import { CatArt } from "./CatArt";
 export function CatTile({ item, className = "", onClick }: { item: SiteItem & { n?: number }; className?: string; onClick?: () => void }) {
   return (
     <Link href={item.href} onClick={onClick} className={`group relative block overflow-hidden rounded-2xl bg-[#f3f1ea] transition-colors hover:bg-[#e9e6dc] ${className}`}>
-      <span className="relative z-10 block hyphens-auto px-3 pt-2.5 text-[13.5px] font-medium leading-[1.2] [overflow-wrap:anywhere] sm:px-3.5 sm:text-[14.5px]">{item.label}</span>
+      <span className="relative z-10 block hyphens-auto px-3 pt-2.5 text-[13.5px] font-medium leading-[1.2] [overflow-wrap:anywhere] lg:px-3.5 lg:text-[14.5px]">{item.label}</span>
       {item.art && <CatArt id={item.art} className="absolute bottom-0 right-0 h-[56%] w-[78%]" />}
     </Link>
   );

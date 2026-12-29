@@ -27,9 +27,10 @@ export const PL = {
 export function priceText(m: Pick<PublicMaster, "price_from" | "price_unit"> & { price_list?: PublicMaster["price_list"]; price_currency?: string }, lang: Locale) {
   const t = getDict(lang).card;
   const cur = curOf(m);
-  if (m.price_from == null) {
+  // 0 в анкете — «цену не указал», а не «бесплатно»
+  if (!m.price_from) {
     // общей цены нет, но есть прайс — показываем самую низкую цену «от»
-    const min = Math.min(...(m.price_list ?? []).map((x) => x.from ?? Infinity));
+    const min = Math.min(...(m.price_list ?? []).map((x) => x.from || Infinity));
     return Number.isFinite(min) ? PL[lang].from(min, cur) : t.byAgreement;
   }
   return t.from(money(m.price_from, cur), unitLabel(m.price_unit, lang));
@@ -124,7 +125,7 @@ export function MasterCard({ m, lang, row = false, as }: { m: PublicMaster; lang
             <ul className="mt-2 hidden space-y-0.5 text-[14px] leading-snug lg:block">
               {prices.slice(0, 3).map((x, i) => (
                 <li key={i} className="line-clamp-1">
-                  {x.name}, <b className="font-semibold">{x.from == null ? PL[lang].deal : PL[lang].from(x.from, curOf(m))}</b>
+                  {x.name}, <b className="font-semibold">{!x.from ? PL[lang].deal : PL[lang].from(x.from, curOf(m))}</b>
                 </li>
               ))}
               {prices.length > 3 && <li className="text-muted">{PL[lang].more(prices.length - 3)}</li>}
